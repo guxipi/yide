@@ -1,11 +1,11 @@
 ---
 name: er-icon-gen
-description: ER(Extraction)出 icon 的规矩和 gemini 备用管线。勾哥定「用 codex 生成，减少使用 gemini」:icon 默认走 codex,本 skill 的 gemini 工具箱 CLI(er_icon_cli.py)只在 codex 做不了时用;第 1、4、5 节(攒批、给勾哥点选、入 Unity)两条路都适用。gemini 管线:攒批调本机 gemini 生图工具箱的无头 CLI,一张网格出 9~12 件、程序抠框切图、自动 QA、对照板在 Claude 窗口给勾哥点选,再入 Unity。Trigger on "出 icon" / "做图标" / "生成图标" / "画个图标" / "缺图标" / "这个物品没图" / "icon 攒一批" / "出图" / 物品、资源、货币、道具、弹药、奖励的 2D icon 需求。不管 3D 模型(gaoguang-3d)、KV/宣传图、UI 黑白 glyph。
+description: ER(Extraction)出 icon 的规矩和 gemini 管线。勾哥 11-30 定:icon 走 codex 或 gemini 都可以,参考图一律喂资源图标那一家(工程 Assets/Art/UI/CurrencyIcons/ 或 v4 母版),不喂底栏 tab 图标;第 1、4、5 节(攒批、给勾哥点选、入 Unity)两条路都适用。gemini 管线:攒批调本机 gemini 生图工具箱的无头 CLI,一张网格出 9~12 件、程序抠框切图、自动 QA、对照板在 Claude 窗口给勾哥点选,再入 Unity。Trigger on "出 icon" / "做图标" / "生成图标" / "画个图标" / "缺图标" / "这个物品没图" / "icon 攒一批" / "出图" / 物品、资源、货币、道具、弹药、奖励的 2D icon 需求。不管 3D 模型(gaoguang-3d)、KV/宣传图、UI 黑白 glyph。
 ---
 
-# ER icon 生成(默认 codex;gemini 工具箱 CLI 备用)
+# ER icon 生成(codex 或 gemini 工具箱 CLI 都可以)
 
-**默认通道(勾哥「用 codex 生成，减少使用 gemini」):** 物品 / 资源 / 货币 / 装扮 / 功能图标和头像默认走 codex 出图(管线照 `er-shop-mkt` 的 codex 出图做法;工具分工真源是 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`)。本 skill 的 gemini 工具箱只在 codex 明显做不了、或要接已在 gemini 管线里批过的成套母版续批时才用，用之前在汇报 / 派单里写明理由。下面的攒批规矩(第 1 节描述写法、只收勾哥原话要的)、给勾哥点选(第 4 节)、入 Unity(第 5 节)两条路都照用;已有同套成品可直接派生的先派生，不花钱。
+**通道(勾哥 11-30:「生产 icon 要喂 resources icon 的图，gemini / codex 都可以」):** 物品 / 资源 / 货币 / 装扮 / 功能图标走 codex(管线照 `er-shop-mkt` 的 codex 出图做法)或本 skill 的 gemini 工具箱都行，不用再写选哪条的理由;头像仍走 codex。工具分工真源是 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`。**参考图不分通道，一律喂资源图标那一家**:Unity 工程 `Assets/Art/UI/CurrencyIcons/` 里的资源图标(`Base_Resource_ScrapIron / SilicateCrystal / LuminousFungalGel`、`expedition_build_parts_256x256` 等)或下面的 v4 母版(同一家);功能入口图标也一样，不拿底栏 tab 图标当参考。下面的攒批规矩(第 1 节描述写法、只收勾哥原话要的)、给勾哥点选(第 4 节)、入 Unity(第 5 节)两条路都照用;已有同套成品可直接派生的先派生，不花钱。
 
 画风标准(两条路都一样):以仓库物品图标为准,母版是 vault `01 - 星际拓荒重构/011_基地星/art/基地星icon_v4_style_reference.png`,默认参考就用它(勾哥定的 v4 样张)。可读性标准也是勾哥原话:"过于复杂了,放在手机屏幕上会花"——单一粗轮廓主体、少零件、不要细纹/网格/电路线。
 

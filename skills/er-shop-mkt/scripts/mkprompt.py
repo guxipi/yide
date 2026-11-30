@@ -13,8 +13,11 @@ import json, os, sys
 VAULT = os.environ.get('ER_VAULT', 'I:/My Drive/Obsidian/ExtractionRaider/01 - 星际拓荒重构')
 ART = VAULT + '/013 美术'
 V4_ICON = VAULT + '/011_基地星/art/基地星icon_v4_style_reference.png'
-STYLE_KV = [ART + '/KeyVisual/Social/ER_YouTube横幅_补给舱拔河_无logo_2560x1440_2026-10-09.png',
-            ART + '/KeyVisual/ExtractionBattle/ER_ExtractionBattle_云海邀请_1672x941_2026-10-08.png']
+# KV style refs (勾哥 2026-11-30): store-listing feature graphics + official mo.co KV. KV always via codex.
+FEAT = os.path.dirname(VAULT) + '/06 - 发行/0604 - 商店页ASO/StoreListing/feature/'
+STYLE_KV = [FEAT + 'expedition_FeatureGraphic_云海邀请_无logo_1024x500.png',
+            FEAT + 'expedition_FeatureGraphic_驾驶舱送行_1024x500.png',
+            ART + '/mo.co截图/KV/moco_KV_城市天台三人_勾哥给_20261130.webp']
 B = ART + '/角色手册/img/'
 BIBLE = {  # finalized sheets only (er-character-sheet-ssot); verified md5 against W4 refs 2026-10-27
     'Rook':   [B + 'expedition_主角定稿_全身与俯视_1672x941.png', B + 'expedition_主角定稿_正脸微笑与无表情_1672x941.png'],
@@ -32,20 +35,20 @@ def head(refs, out, size):
             f"Use the built-in image_gen tool (not a CLI fallback). Generate ONE NEW image, {size}, quality high. "
             f"Save it to ./img/{out}.png, then report the real pixel size. Do not touch any other file.\n\n")
 
-KVSTY = ("Images 1 and 2 are STYLE REFERENCES ONLY: copy their rendering (large flat colour areas, simple two-tone shading with crisp "
+KVSTY = ("Images 1, 2 and 3 are STYLE REFERENCES ONLY: copy their rendering (large flat colour areas, simple two-tone shading with crisp "
          "light/shadow edges, cool blue-violet shadows, no black outlines, minimal surface texture). Do NOT copy their content, people, "
-         "layout, time of day, weather or lighting.")
+         "layout, time of day, weather, lighting, text or logos.")
 AVOID = ("AVOID: black outlines, realistic material texture, skin pores, fabric noise, brush noise, photographic lighting, lens blur, "
          "text, logos, UI, extra characters, extra limbs. Count arms and hands: exactly two arms and two hands per character.")
 
 # template A: character key art (popup header, BP header, 7-day / growth fund head)
 KV = ("WHAT THIS IS: key art for {what} in our mobile game shop. Character, props and background must look like ONE painting with the same light and colour.\n\n"
-      "REFERENCES: " + KVSTY + " Images 3 and 4 are the character bible of {name}: reproduce EXACTLY this character ({keep}). Do not invent or change any feature.\n\n"
+      "REFERENCES: " + KVSTY + " Images 4 and 5 are the character bible of {name}: reproduce EXACTLY this character ({keep}). Do not invent or change any feature.\n\n"
       "STORY: {story}\n\nCOMPOSITION: {comp}\n\nTIME AND LIGHT: {light}\n\n" + AVOID)
 
 # template C: horizontal top-up card face (monthly card, ad-free, lifetime)
 CARD = ("WHAT THIS IS: the printed face of a horizontal prepaid gift card for our mobile game shop ({what}). Character, props and background must look like ONE painting with the same light and colour.\n\n"
-        "REFERENCES: " + KVSTY + " Images 3 and 4 are the character bible of {name}: reproduce EXACTLY this character ({keep}). Do not invent or change any feature.\n\n"
+        "REFERENCES: " + KVSTY + " Images 4 and 5 are the character bible of {name}: reproduce EXACTLY this character ({keep}). Do not invent or change any feature.\n\n"
         "STORY: {story}\n\n"
         "COMPOSITION: landscape, like a credit card face. {name} in the LEFT 55%, framed from the waist up, slightly low camera, head near the top edge with a little headroom, "
         "turned three-quarter toward image right. The RIGHT 40% is a calm simple {bg} gradient with only a few soft shapes, because big UI text goes there. "
