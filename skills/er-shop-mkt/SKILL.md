@@ -63,7 +63,7 @@ gun badge、GUARANTEE 角标、价值贴纸、两段式价值句、人物出框 
 
 完整命令、prompt 模板、验收门在 `references/03-出图管线.md`,脚本在 `scripts/`;codex 通用调用和串行规矩见 `codex-executor`。两条硬规矩:
 
-- **两套参考不混。** 人物 KV/卡面插画:KV 一律 codex 出,画法参考喂商店页封面横图 2 张 + mo.co 官方 KV 1 张(`mkprompt.py` 的 `STYLE_KV`,11-30 勾哥定)+ 该角色手册定稿板 + 表情表,写 TIME AND LIGHT。物件/包装:只喂 v4 icon 母版,抄 icon 风格句,禁材质词,纯绿 #00FF00 底。
+- **两套参考不混。** 人物 KV/卡面插画:KV 一律 codex 出,画法参考固定喂勾哥点名的三张:GP 封面「看守者指人_黄昏」「驾驶舱送行」+ mo.co 官方 KV(`mkprompt.py` 的 `STYLE_KV`,11-30)+ 该角色手册定稿板 + 表情表,写 TIME AND LIGHT。物件/包装:只喂 v4 icon 母版,抄 icon 风格句,禁材质词,纯绿 #00FF00 底。
 - **codex 必须关 host skill 并点名参考图。** `codex exec --skip-git-repo-check --enable skip_host_skill_discovery -m <模型>`(模型用 `run_codex.sh` 的 `CODEX_MODEL` 默认值,不凭记忆手打);prompt 第一句"不读 skill、call image_gen with referenced_image_paths set to EXACTLY [绝对路径]";跑完 `scripts/check_rollout.py` 查 rollout 里 image_gen 真带了几张参考,对不上判失败重跑。
 
 ## 5. 交付格式

@@ -13,10 +13,10 @@ import json, os, sys
 VAULT = os.environ.get('ER_VAULT', 'I:/My Drive/Obsidian/ExtractionRaider/01 - 星际拓荒重构')
 ART = VAULT + '/013 美术'
 V4_ICON = VAULT + '/011_基地星/art/基地星icon_v4_style_reference.png'
-# KV style refs (勾哥 2026-11-30): store-listing feature graphics + official mo.co KV. KV always via codex.
-FEAT = os.path.dirname(VAULT) + '/06 - 发行/0604 - 商店页ASO/StoreListing/feature/'
-STYLE_KV = [FEAT + 'expedition_FeatureGraphic_云海邀请_无logo_1024x500.png',
-            FEAT + 'expedition_FeatureGraphic_驾驶舱送行_1024x500.png',
+# KV style refs, exactly these three (勾哥 2026-11-30 named them): two GP feature graphics + official mo.co KV. KV always via codex.
+ASO = os.path.dirname(VAULT) + '/06 - 发行/0604 - 商店页ASO/'
+STYLE_KV = [ASO + 'icon_FG重做_2026-11-25/第八版_黄昏加奖励/expedition_GP_feature_看守者指人_黄昏_1024x500.png',
+            ASO + 'StoreListing/feature/expedition_FeatureGraphic_驾驶舱送行_1024x500.png',
             ART + '/mo.co截图/KV/moco_KV_城市天台三人_勾哥给_20261130.webp']
 B = ART + '/角色手册/img/'
 BIBLE = {  # finalized sheets only (er-character-sheet-ssot); verified md5 against W4 refs 2026-10-27
