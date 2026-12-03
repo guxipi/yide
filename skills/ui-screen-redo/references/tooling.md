@@ -23,6 +23,7 @@
 - 给稿子加 hash 驱动:`#shot&st=<状态>&a=<data-act 或选择器>,…`,shot 模式下隐藏页面控件、去掉圆角和过渡动画,按顺序触发点击,间隔约 650ms。
 - 用 Chrome 无头逐状态截图:`chrome --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=3 --window-size=360,780 --virtual-time-budget=5000 --screenshot=<路径> "file:///…html#shot&…"`。无头 Chrome 的最小窗口比 360 宽,shot 模式里 body 要靠左对齐,不能居中。
 - 无头的虚拟时间里 `requestAnimationFrame` 会晚到,把已经关掉的卡又打开。打开动画用可取消的 `setTimeout`,关闭时一并清掉。
+- 拍动效中间帧:hash 里加 `&freeze=<毫秒>`,触发完出入场或切页后执行 `document.getAnimations().forEach(a => { a.pause(); a.currentTime = 毫秒; })`,把 CSS animation / transition 定在那一刻再截(取 80、160、240、400ms 这几档够看出错帧和叠透)。只对 CSS 动画和 Web Animations 有效,`setTimeout` 逐步改样式的动画定不住,稿里的出入场和切页尽量用 CSS 写。transition 要等样式改完下一帧才出现在 `getAnimations()` 里,所以定格放在触发后的下一个 `requestAnimationFrame`。(2026-12-03 无头 Chrome 实测:400ms 线性动画定在 200ms,位移和透明度都正好一半。)
 - `scripts/contact_sheet.py` 把所有状态拼成一张总览,自测时一次看完;疑点再按原分辨率裁出来看(缩略图会骗人,总览里发暗的状态裁出来可能是对的)。
 - 内置浏览器打不开 scratchpad 里的本地文件(只给静态快照、页面工具不能用);拷进 vault 再打开,JS 能跑。
 
