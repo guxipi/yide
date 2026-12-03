@@ -1,6 +1,6 @@
 ---
 name: codex-executor
-description: 主会话当大脑、OpenAI Codex CLI(gpt-5.6-sol)当执行手的协作工作法 — 派侦察/施工工单、串行调度、沙箱坑、工单模板、大脑侧验收纪律。Trigger — 用户说「让 sol 做」「codex 执行」「5.6 来干」「派给 codex」,或想把读大文档/扫码/批量改码/出图交给 OpenAI 侧跑时。
+description: 主会话当大脑、OpenAI Codex CLI(gpt-5.6-sol)当执行手的协作工作法 — 派侦察/施工工单、串行调度、沙箱坑、工单模板、大脑侧验收纪律。Trigger — 用户说「让 sol 做」「codex 执行」「5.6 来干」「派给 codex」「问 Astra」「问 chatgpt」,或想把读大文档/扫码/批量改码/出图交给 OpenAI 侧跑时。
 ---
 
 # Codex (gpt-5.6-sol) 执行手工作法
@@ -52,6 +52,8 @@ workdir = <路径>。共享工作树有别人 WIP——只改本工单列出的�
 - 不要调用 Coplay MCP(headless 下 approval 自动取消,报 user cancelled)
 - 读文件一律 shell(cat/rg/sed);命令超时原样重试一次再换分段小命令
 ```
+
+**咨询单(问 Astra 要想法,不施工)**:勾哥要的创意点 / 解决方案 / 地编空间位置问题先问 codex 的 Astra(什么时候问见 vault `07 - AI上下文/AI记忆/工作法/feedback-creative-points-consult-astra-first-20261130.md`)。调法同侦察,`-m` 填 `~/.codex/config.toml` 里 Astra 的实际名字(先 grep,手打版本号报过 400 model_not_found),`-c model_reasoning_effort=medium --sandbox read-only`。单子自带背景、勾哥已拍的硬规矩(这些不拿去问,Astra 给的数和它冲突就按规矩做)、在别人底稿上干活时附底稿作者的脚本和数据路径;一单问全所有点,每点要 2–3 个方向带成本和风险。回勾哥时分清哪条借鉴 Astra、哪条是自己的、两边哪里不同,原文存进方案目录。咨询单也占唯一的 codex 槽:先发挡住最多人的那单,施工线先做不依赖答案的部分。
 
 侦察工单同理:列输入源(文档+代码)、报告格式(总览表/逐项 file:line 证据/差距分级 P0-P2)、「每个结论给证据、不轻信文档与 commit message」、限 500 行。
 

@@ -33,6 +33,8 @@ description: Build or investigate/complete a feature in Extraction at high compl
 | D | 摸 UI 层:每个 panel 的 serialized 字段 + public API + 动态内容构建方式 |
 | E | 摸服务端:CloudCode 已有/缺哪些端点、部署方式 |
 
+**设计局内机制、表现或 UI 之前先查游戏已有的件**(勾哥 11-30:「你要看游戏内有什么再设计啊，不然每次都相当于设计不同的游戏」)。方案里每出现一个局内表现或 UI 件，先在 `Assets/Scripts/Gameplay` 按功能词 Grep(armor / shield / friendly / follow / escort / extraction…),按内容和按文件名两种搜;找到现成件就写「复用 X」并给文件名，在它上面设计，不另造一版。HTML 稿复刻这些件照游戏实拍画。当时漏掉的例子:`UnitBarView.SetArmor` 早就有护甲牌，方案却另画了一块钢片。
+
 **并行发射**:一条消息里多个 Agent 调用 → 同时跑。每个 agent prompt 要具体到"读哪些文件、报什么结构"。
 
 **铁律:独立核实 agent 输出**。实战里 agent 把 .asset 的 hex 字节解错(把 14400 秒说成 40 秒)。凡是要拿来做决策的关键数值/事实,亲自 Read 原文核实。工具偶发吐 ghost text 假结果,异常即判失败重调。

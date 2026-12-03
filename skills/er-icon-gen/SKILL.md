@@ -11,6 +11,8 @@ description: ER(Extraction)出 icon 的规矩和 gemini 管线。勾哥 11-30 �
 
 工具箱是私有仓 `guxipi/er-imagegen`。目录 = 环境变量 `ER_IMAGEGEN_DIR`(Claude 进程比 `setx` 先启动时 bash 里读不到这个变量,下面的取值写法会从注册表补读;各机装的位置不同,以这个变量为准),没设就是 `F:/AI/Claude/ER`;下文命令里的 `$T` 都指它,Bash 状态不跨调用,每条命令前带 `T="${ER_IMAGEGEN_DIR:-F:/AI/Claude/ER}"`。CLI 是 `$T/er_icon_cli.py`,同目录 `HANDOFF_生图工具箱.md` §0.0 记着每条设计的实测依据。开工先 `git -C "$T" pull --ff-only`;目录不存在就按第 0 节装。所有命令用 `PYTHONUTF8=1 py -3 "$T/er_icon_cli.py" ...`(Bash,不走 PowerShell 管道喂中文)。
 
+天气、昼夜这类说明性小图标(太阳、黄昏、月亮)例外:走 codex 出平涂,每个图形实色、两三色以内、不描边、没有渐变高光和投影,不喂旧的糖果描边版当参考(勾哥 11-30)。替换游戏里的旧图时原文件原地覆盖，保住 GUID。
+
 ## 0. 新机器装一次
 
 1. `git clone https://github.com/guxipi/er-imagegen.git F:/AI/Claude/ER`;没 F 盘就克隆到别处,再 `setx ER_IMAGEGEN_DIR <目录>`(setx 只对之后新开的进程生效,要重开 Claude)。
