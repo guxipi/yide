@@ -1,0 +1,92 @@
+# -*- coding: utf-8 -*-
+"""ER 生图 · 发单前查画法措辞和参考图角色(2026-12-10 勾哥:「总是画风笔触漂移,而且向 lowpoly 漂移」)。
+
+12 月 586 次 image_gen 调用的统计和对照实验见 SKILL.md 第 1 节。这里拦四类写法:
+  1. 几何词:low-poly / facet / polygon / planes of light / flat colour / hard-edged / crisp / two-tone / chunky / blocky / 3D render ...
+     正着写、否定着写都拦。「flat colour + hard-edged two-tone + chunky forms」合起来就是 low-poly 的文字定义;
+     「NO low-poly, no facets」把这个词又送进去一遍。画法只用正面的话写曲面(见 style_blocks.DRAWN)。
+  2. 太长、否定太多:正文超过 3200 字符,或否定词超过 14 个,或 AVOID / Leave out 段超过 450 字符。
+  3. 没有画法锚:必须有 HOW IT IS DRAWN 段并点名一张图当画法;没有 PALETTE 段(正面写这张图自己的颜色)。
+  4. 3D 截图 / 白模 / 模型渲染当参考,却没写「照画法锚重画」。
+警告(不拦):参考里有自己上一轮的成图(cur_ / _try / _r3 这类名字),只有改图单才该出现。
+
+不查的单子(自动跳过):paint-over 上色单、四视图单、抠图 / 去人改图单、纯绿底物件 / 图标单。它们各有自己的模板。
+  py -3 style_lint.py p_*.txt        退出码 0 = 全过;1 = 有违规;2 = 没给文件
+"""
+import re
+import sys
+from pathlib import Path
+
+GEOM = [r"low[- ]?poly", r"facet\w*", r"polygon\w*", r"\bplanes? of\b", r"\bflat planes?\b", r"\bpolygon planes?\b",
+        r"\bflat[- ](colou?r|colou?rs|shad\w*|cel|tone|tones|graphic|brush|blocks?|fills?)\b", r"\bflat,? (opaque|hard)",
+        r"hard[- ]edged?", r"\bcrisp\b", r"two[- ]tone", r"cel[- ]shad\w*", r"\bchunky\b", r"\bblocky\b", r"\bangular\b",
+        r"\bgeometric\b", r"3D[- ]render\w*", r"\bCG look\b", r"plastic (3D|CG|look)", r"\bcut[- ]paper\b", r"\bposteri[sz]ed\b"]
+SKIP = [(r"projected back onto the 3D models", "paint-over 上色单"), (r"orthographic model-sheet|image-to-3D reconstruction", "四视图单"),
+        (r"to EDIT the attached image", "改图单(cut / plate)"), (r"#00FF00", "纯绿底物件 / 图标单")]
+NEG = re.compile(r"\b(no|not|never|without|nor|don't|do not|must not|avoid)\b", re.I)
+ANCHOR = re.compile(r"HOW IT IS DRAWN[^\n]{0,80}\bimages? \d", re.I)
+MODEL_REF = re.compile(r"(screenshots? of (our|the) (game|3D)|game[- ]models?|3D models?|untextured model|whitebox|render of the (real )?level)", re.I)
+REDRAW = re.compile(r"\b(redraw|draw (it|them|these|him|her)\b[^.\n]{0,60}(manner|way|like) )", re.I)
+OWN = re.compile(r"(^|/)(cur_|prev_|src_)|_try\d|_r\d+\.|[-_][a-z]\d\.(png|jpg|webp)$", re.I)
+MAX_BODY, MAX_NEG, MAX_AVOID = 3200, 14, 450
+
+
+def body_of(t):
+    parts = t.split("\n\n", 2)
+    return parts[2] if len(parts) == 3 and "image_gen" in parts[0] else t
+
+
+def lint(path):
+    t = Path(path).read_text(encoding="utf-8")
+    for pat, why in SKIP:
+        if re.search(pat, t):
+            return None, [], why
+    b = body_of(t)
+    errs, warns = [], []
+    hits = sorted({m.group(0).lower() for p in GEOM for m in re.finditer(p, b, re.I)})
+    if hits:
+        errs.append("几何词(正写否定写都算,删掉,画法照 style_blocks.DRAWN 用曲面的话写): " + ", ".join(hits))
+    if len(b) > MAX_BODY:
+        errs.append(f"正文 {len(b)} 字符,上限 {MAX_BODY}:布局和造型留下,画法只留 DRAWN 一段,重复的禁令删掉")
+    n = len(NEG.findall(b))
+    if n > MAX_NEG:
+        errs.append(f"否定词 {n} 个,上限 {MAX_NEG}:能改成正面说「画成什么」的都改")
+    av = re.search(r"\n(AVOID|Leave out)[^\n]*(?:\n(?!\n)[^\n]*)*", b)
+    if av and len(av.group(0)) > MAX_AVOID:
+        errs.append(f"AVOID / Leave out 段 {len(av.group(0))} 字符,上限 {MAX_AVOID}:只留内容上的排除(字、logo、不该出现的东西),画法不进这段")
+    if not ANCHOR.search(b):
+        errs.append("缺画法锚:要有一段「HOW IT IS DRAWN: image N ...」点名哪张图是画法")
+    if not re.search(r"^(PALETTE|TIME AND LIGHT):", b, re.M):
+        errs.append("缺配色段:要有「PALETTE: ...」正面写这张图自己的颜色(商店 KV 模板的 TIME AND LIGHT 也算),不写画法锚的颜色会串进来")
+    if MODEL_REF.search(b) and not REDRAW.search(b):
+        errs.append("喂了 3D 截图 / 模型渲染,却没写照画法锚重画(Redraw ... in the manner of image N):模型的棱面会被原样画出来")
+    m = re.search(r"referenced_image_paths[^\[]*\[(.*?)\]", t, re.S)
+    refs = re.findall(r'"([^"]+)"', m.group(1)) if m else []
+    if len(refs) > 5:
+        errs.append(f"参考 {len(refs)} 张,image_gen 一次最多 5 张")
+    own = [r.replace("\\", "/").split("/")[-1] for r in refs if OWN.search(r.replace("\\", "/"))]
+    if own:
+        warns.append("参考里像是自己上一轮的成图(只有改图单才该喂,新图喂了画风会接力漂): " + ", ".join(own))
+    return errs, warns, None
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    files = [f for a in sys.argv[1:] for f in (sorted(Path().glob(a)) if any(c in a for c in "*?[") else [Path(a)])]
+    if not files:
+        print(__doc__)
+        sys.exit(2)
+    bad = 0
+    for f in files:
+        errs, warns, skip = lint(f)
+        if skip:
+            print(f"- {f}  跳过({skip})")
+            continue
+        print(("✗" if errs else "✓"), f)
+        for x in errs:
+            print("   -", x)
+        for x in warns:
+            print("   ! ", x)
+        bad += bool(errs)
+    print(f"{len(files) - bad}/{len(files)} 过画法 lint")
+    sys.exit(1 if bad else 0)

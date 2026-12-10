@@ -2,6 +2,12 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.18 — 2026-12-10 新增 er-image-gen:治生图画风往 low-poly 和碎笔触漂(勾哥:「总是画风笔触漂移,而且向 lowploy 漂移」)
+- 查了 12 月 586 次 image_gen 调用:参考都传到了,问题在工单。89% 写了 flat、75% 写了 crisp / hard edge、68% 写了 planes / chunky,合起来就是 low-poly 的文字定义;「NO low-poly」写了 110 次没用;3D 模型截图直接当参考;工单中位数 4176 字符、否定词 20 个。
+- er-image-gen(新):`style_blocks.py` 是画法段 `DRAWN` 和参考图角色句的唯一一份(只用正面的话写曲面,配色必填);`style_lint.py` 发单前拦几何词、超长、否定过多、缺画法锚、缺配色、3D 截图没写重画。3D 截图先重画成 2D 造型板再进场景图。
+- er-shop-mkt:`mkprompt.py` 的 KV / 卡面画法段改成取 `DRAWN`,AVOID 缩成一句;卡面和卡包模板里的 sunburst 放射图样删掉(撞日轮红线);`run_codex.sh` 发单前自动跑画法 lint,不过不调 codex。
+- 同一镜 S4 四张对照(codex 调了 4 次):旧工单有刻面和碎笔触;新工单 + 造型板 + 配色段后没有刻面、颜色回正;对照板在 vault `013 美术/生图画法排查_20261210/`。
+
 ### v0.80.17 — 2026-12-10 skill 描述压缩 + 通用拍板并进正文(勾哥给常驻上下文减负)
 - 21 个 skill 的 description 从 13816 字节压到 5304 字节:只留勾哥真会说的触发词,说明性文字和正文已有的分工删掉。ui-placement、ui-screen-redo、ui-visual-rework 按勾哥核准保留各自现有的全部界面触发词;er-icon-gen 删掉过宽的「出图」。删掉的分工说明正文里没有的先补进正文(er-city-map、er-icon-gen、er-frame-gen、er-lookdev、er-shop-mkt、gaoguang-3d);feature-development 里的 `qa-testing` 写明是 Unity 工程级 skill。
 - lead-orchestration:列范围每项写来历(12-09);落地批过的稿范围是全量状态清单、缺前置的开工当场弹窗问(12-08);子任务开成侧栏看得到的会话、第三方额度出片只出一次就交(12-07);收尾把欠账登记进欠账表(10-19);art-acceptance 加参考只取感觉按主目标取舍(12-05)、改前改后同一固定机位(12-03),reference-replicate 指过去。

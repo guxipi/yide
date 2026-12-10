@@ -35,24 +35,29 @@ def head(refs, out, size):
             f"Use the built-in image_gen tool (not a CLI fallback). Generate ONE NEW image, {size}, quality high. "
             f"Save it to ./img/{out}.png, then report the real pixel size. Do not touch any other file.\n\n")
 
-KVSTY = ("Images 1, 2 and 3 are STYLE REFERENCES ONLY: copy their rendering (large flat colour areas, simple two-tone shading with crisp "
-         "light/shadow edges, cool blue-violet shadows, no black outlines, minimal surface texture). Do NOT copy their content, people, "
-         "layout, time of day, weather, lighting, text or logos.")
-AVOID = ("AVOID: black outlines, realistic material texture, skin pores, fabric noise, brush noise, photographic lighting, lens blur, "
-         "text, logos, UI, extra characters, extra limbs. Count arms and hands: exactly two arms and two hands per character.")
+# Drawing manner comes from er-image-gen/scripts/style_blocks.py (one copy for KV, key frames and scene art). No geometry words here
+# (flat / two-tone / crisp / chunky): 12-10 audit showed they are what pushes the output toward low-poly.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'er-image-gen', 'scripts'))
+from style_blocks import DRAWN  # noqa: E402
+KVSTY = (DRAWN.format(a=1).replace('image 1 is the finish', 'images 1, 2 and 3 are the finish').replace('It is a 2D', 'They are 2D')
+         .replace('2D anime-style game illustration drawn', '2D game illustrations drawn').replace(', faces are drawn with clean simple anime features', '').replace('the way image 1 draws its people and its city', 'the way images 1, 2 and 3 draw theirs')
+         .replace('from image 1; its colours, people and city stay out', 'from them; their content, people, layout, time of day, light, text and logos stay out'))
+BIBLE_ROLE = ("Images 4 and 5 are the character sheet of {name}: who the character is. Reproduce EXACTLY this character ({keep}); add or change no feature. "
+              "Draw the character in the manner of images 1, 2 and 3.")
+AVOID = "Leave out: text, logos, UI, extra characters. Every character has exactly two arms and two hands."
 
 # template A: character key art (popup header, BP header, 7-day / growth fund head)
 KV = ("WHAT THIS IS: key art for {what} in our mobile game shop. Character, props and background must look like ONE painting with the same light and colour.\n\n"
-      "REFERENCES: " + KVSTY + " Images 4 and 5 are the character bible of {name}: reproduce EXACTLY this character ({keep}). Do not invent or change any feature.\n\n"
+      + KVSTY + "\n\n" + BIBLE_ROLE + "\n\n" +
       "STORY: {story}\n\nCOMPOSITION: {comp}\n\nTIME AND LIGHT: {light}\n\n" + AVOID)
 
 # template C: horizontal top-up card face (monthly card, ad-free, lifetime)
 CARD = ("WHAT THIS IS: the printed face of a horizontal prepaid gift card for our mobile game shop ({what}). Character, props and background must look like ONE painting with the same light and colour.\n\n"
-        "REFERENCES: " + KVSTY + " Images 4 and 5 are the character bible of {name}: reproduce EXACTLY this character ({keep}). Do not invent or change any feature.\n\n"
+        + KVSTY + "\n\n" + BIBLE_ROLE + "\n\n" +
         "STORY: {story}\n\n"
         "COMPOSITION: landscape, like a credit card face. {name} in the LEFT 55%, framed from the waist up, slightly low camera, head near the top edge with a little headroom, "
         "turned three-quarter toward image right. The RIGHT 40% is a calm simple {bg} gradient with only a few soft shapes, because big UI text goes there. "
-        "Background behind the character is a simple {bg} backdrop with a large soft sunburst, like a premium card print, not a detailed scene.\n\n"
+        "Background behind the character is a simple {bg} backdrop with a few wide soft diagonal light bands, like a premium card print, not a detailed scene.\n\n"
         "TIME AND LIGHT: studio card print. Key light warm from upper left, cool violet ambient, a soft pale rim light on the right edge of the character; shadows cool blue-violet, never black.\n\n" + AVOID)
 
 # template B: objects / packaging in er-icon-gen v4 style (packs, point cards, task icon grids)
@@ -68,7 +73,7 @@ ICON = ("The provided reference image is the STYLE reference: match its exact ar
         "Background: one flat solid pure green #00FF00, no gradient, no floor, no frame.")
 PACK = ("OBJECT: a sealed booster card pack, front view, upright, filling about 85% of the image height with clean margin. "
         "A puffy foil wrapper with zigzag crimped seals along the top and bottom edges, and a small round hang hole punched in the top seal. "
-        "Front face: {base} background printed with a bold sunburst of {rays} rays radiating from the exact center of the face, big simple wedges, "
+        "Front face: {base} background printed with a few wide diagonal bands in {rays}, big simple shapes, "
         "plus one wide plain {band} band across the lower fifth of the face left blank for a name. The center of the face has no object on it.")
 
 # template D: edits of an approved image (same file is the only reference, so the edit keeps identity)
@@ -87,7 +92,7 @@ def allow_text(body, job):
         return body
     if job['text'] not in job.get('story', ''):
         sys.exit(f"{job['name']}: STORY must name the allowed text {job['text']!r} and say it stays complete and unobstructed")
-    return body.replace('lens blur, text, logos, UI,', 'lens blur, logos, UI, any writing other than the exact text named in STORY,')
+    return body.replace('Leave out: text, logos,', 'Leave out: logos, any writing other than the exact text named in STORY,')
 
 def build(job):
     k, n = job['kind'], job['name']

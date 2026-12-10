@@ -10,6 +10,11 @@ W="$1"; N="$2"; R="$3"
 MODEL="${CODEX_MODEL:-gpt-6.1-sol}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$W" || exit 2
+# style lint before spending a call (er-image-gen): geometry words, length, negations, drawing-manner anchor, raw 3D refs.
+# Paint-over / four-view / cut / green-screen object jobs are skipped by the lint itself. STYLE_LINT=0 bypasses (say why in the report).
+if [ "${STYLE_LINT:-1}" != "0" ]; then
+  PYTHONIOENCODING=utf-8 py -3 "$HERE/../../er-image-gen/scripts/style_lint.py" "p_$N.txt" || { echo "REJECT $N: style lint failed, fix the prompt (no codex call made)"; exit 3; }
+fi
 codex exec --skip-git-repo-check --enable skip_host_skill_discovery -m "$MODEL" -C "$(cygpath -m "$PWD" 2>/dev/null || pwd)" \
   "$(cat "p_$N.txt")" < /dev/null > "log_$N.txt" 2>&1
 PYTHONIOENCODING=utf-8 py -3 "$HERE/check_rollout.py" "log_$N.txt" "$R" || { echo "REJECT $N: refs not passed or skill loaded, rerun"; exit 1; }
