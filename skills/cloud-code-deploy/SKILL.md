@@ -1,6 +1,6 @@
 ---
 name: cloud-code-deploy
-description: Change/build/deploy Extraction's UGS Cloud Code server module — deploy + discipline. Trigger on "改服务器" / "服务端代码" / "加个 cloud code 端点" / "部署服务器" / "deploy cloud code" / "服务端要改" / "CloudCode 报错" / "server endpoint" / "服务侧", also on silent-write symptoms "存档没保存" / "数据没存上服务器" / "进度/排行榜没更新" / "CloudSave 没写进去" / "云端数据没生效", or ANY change touching CloudCode/. Guards silent-fallback trap (endpoints write nothing when IGameApiClient is null). server-service-pattern.md = architecture; THIS = deploy layer.
+description: 改和部署 Extraction 的 UGS Cloud Code 服务端模块,动 CloudCode/ 下任何东西前先读。触发:改服务器、服务端代码、加 cloud code 端点、部署服务器、CloudCode 报错、存档没保存、数据没存上服务器、排行榜没更新。
 ---
 
 # Cloud Code: Change & Deploy (Extraction · UGS C# module)

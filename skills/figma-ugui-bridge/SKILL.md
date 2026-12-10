@@ -1,6 +1,6 @@
 ---
 name: figma-ugui-bridge
-description: Turn a Figma design into a Unity UGUI prefab using the self-built figma-ugui-bridge tool — NOT Figma MCP; multi-resolution anchors inferred. A THIN handbook; tool code lives in its own repo guxipi/figma-ugui-bridge. Trigger on "照figma摆" / "figma落地" / "从figma导UI" / "figma导ugui" / "figma到unity" / "figma2unity" / "配置figma2unity" / "我要配置 Figma2Unity" / 把 Figma 设计稿导成 Unity prefab. NOT for engine-direct UI work — write-MCP projects (e.g. Extraction) that say "摆UI/对齐" go to ui-placement instead.
+description: 用自建 figma-ugui-bridge 工具把 Figma 稿导成 Unity UGUI prefab(不是 Figma MCP)。触发:照 figma 摆、figma 落地、从 figma 导 UI、figma2unity。
 ---
 
 # figma-ugui-bridge (Figma → UGUI prefab)

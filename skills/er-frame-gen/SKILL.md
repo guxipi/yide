@@ -1,6 +1,6 @@
 ---
 name: er-frame-gen
-description: ER(Extraction)出头像框(avatar frame)的管线——调本机 gemini 工具箱的无头 CLI(er_frame_cli.py),白底网格一次出 ≤12 个圆框、程序抠外圈和中间开口、按开口归一化算 RefFrameToFace、查方头像四角有没有被盖住、对照板(圆脸/方脸/手机档)在 Claude 窗口给勾哥点选,再入 Unity 的 AvatarFrameDefinition + Registry。Trigger on "出头像框" / "做头像框" / "头像框储备" / "新赛季头像框" / "frame 没图" / "avatar frame" / 任何 frame.* 装扮缺图或要重做。物品/资源 icon 走 er-icon-gen;聊天气泡、称号、名字色不归这里。
+description: ER 出头像框(avatar frame)的 gemini 管线:网格出框、抠图、对照板点选、入 Unity。触发:出头像框、做头像框、新赛季头像框、frame 没图、avatar frame。
 ---
 
 # ER 头像框生成(gemini 工具箱 CLI)
@@ -11,6 +11,8 @@ description: ER(Extraction)出头像框(avatar frame)的管线——调本机 ge
 - **金、红、橙是高阶色,只给 BP 付费线的框。** 其余框按品阶色定主色:Common 灰蓝 #C9D6E6、Uncommon 绿 #4CC26B、Rare 蓝 #3B8BEA、Epic 紫 #9A3CF5(CARGO tokens)。描述里对非 BP 框写明 `no gold, no yellow, no orange, no red`。
 - **不描黑边**,轮廓用本色压暗(ER 美术规范 + CARGO 物件画法)。
 - 手机可读:每个框最多两三个装饰,不要细纹、小雕刻、文字。
+
+不归这里的:聊天气泡、称号、名字色;物品、资源、货币 icon 走 er-icon-gen。
 
 工具是私有仓 `guxipi/er-imagegen` 里的 `er_frame_cli.py`(复用同目录 er_icon_cli / er_enemy_engine 的 key、限流和模型调用),目录 = `${ER_IMAGEGEN_DIR:-F:/AI/Claude/ER}`,下文记作 `$T`,每条 Bash 命令前带 `T="${ER_IMAGEGEN_DIR:-F:/AI/Claude/ER}"`。开工先 `git -C "$T" pull --ff-only`;目录不在就按 er-icon-gen 第 0 节装。头像框默认走这个工具箱;想试别的通道(如 codex),和已批的框放同一张对照板给勾哥判。默认头像样张从 Unity 工程里取(`ER_UNITY_PROJECT` 或扫盘找 `<盘>:\GitManagedUnityProjects\Extraction`)。命令一律 `PYTHONUTF8=1 py -3 "$T/er_frame_cli.py" ...`,走 Bash。
 

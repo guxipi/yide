@@ -1,6 +1,6 @@
 ---
 name: er-icon-gen
-description: ER(Extraction)出 icon 的规矩和 gemini 管线。勾哥 11-30 定:icon 走 codex 或 gemini 都可以,参考图一律喂资源图标那一家(工程 Assets/Art/UI/CurrencyIcons/ 或 v4 母版),不喂底栏 tab 图标;第 1、4、5 节(攒批、给勾哥点选、入 Unity)两条路都适用。gemini 管线:攒批调本机 gemini 生图工具箱的无头 CLI,一张网格出 9~12 件、程序抠框切图、自动 QA、对照板在 Claude 窗口给勾哥点选,再入 Unity。Trigger on "出 icon" / "做图标" / "生成图标" / "画个图标" / "缺图标" / "这个物品没图" / "icon 攒一批" / "出图" / 物品、资源、货币、道具、弹药、奖励的 2D icon 需求。不管 3D 模型(gaoguang-3d)、KV/宣传图、UI 黑白 glyph。
+description: ER 出物品、资源、货币、奖励 2D icon 的规矩和管线(codex 或 gemini 都行)。触发:出 icon、做图标、缺图标、这个物品没图、icon 攒一批。
 ---
 
 # ER icon 生成(codex 或 gemini 工具箱 CLI 都可以)
@@ -79,6 +79,6 @@ cut 做的事:按蓝色面板程序抠框(不再调 AI 去框)、切图、按 `�
 
 ## 6. 现在不覆盖的
 
-CLI 只包了物品 icon 工具的 prompt。装备整套(编辑真实截图那套)、枪械、UI 黑白 glyph、buff 九宫格仍在 GUI(`er_launch.pyw` 双击开 hub),要用这些先告诉勾哥 CLI 还没接,别拿物品 prompt 硬套。头像框(中间镂空、套头像)走 er-frame-gen。
+CLI 只包了物品 icon 工具的 prompt。装备整套(编辑真实截图那套)、枪械、UI 黑白 glyph、buff 九宫格仍在 GUI(`er_launch.pyw` 双击开 hub),要用这些先告诉勾哥 CLI 还没接,别拿物品 prompt 硬套。头像框(中间镂空、套头像)走 er-frame-gen。3D 模型走 gaoguang-3d,礼包 KV、宣传图走 er-shop-mkt。
 
 非 icon 的单张图(概念图、场景图、宣传图、拿一张图改图)默认走 codex terra(见 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`);gemini 这边的备用是同目录的通用生图 CLI `er_gen_cli.py`:prompt 原样发、不加风格词,`gen "<prompt>" [--ref 图 ...] [--aspect 16:9] [--size 1K|2K] [--n 1~4] [--name xxx] --yes`,改图把原图放第一张 `--ref`。key / 32s 限流 / 估价和本 CLI 共用,产物在 `$T/imagegen_out/_cli/`,每张旁边有记 prompt 的 .json。细节见 HANDOFF §0.00。

@@ -1,6 +1,6 @@
 ---
 name: er-blender
-description: ER 非角色 Blender 活总入口:POI 建筑 / 联邦小件部件化建模与按设计坐标拼装、小 POI 15 分钟一轮(拆解单 → 体块 → 叠概念图)、干净上色 paint-over、Tripo 件清理与风格化、评审对照图与验收门、导出 Unity、VFX mesh 等离线件、bpy 坑表与 Blender MCP。Trigger on "blender 建模" / "POI 建模" / "建筑建模" / "体块" / "blockout" / "叠概念图" / "建模不准" / "paint over" / "干净上色" / "tripo 模型精修" / "模型太 basic" / "看得出刻面" / "减面" / "导出 FBX 进 Unity" / "道具风格化" / "拆成墙再组合" / "blender 出图" / "blender mcp" / "bpy 报错" / "POI 检查表" / "POI 交付前" / "雕像" / "生成器批量楼断点"。角色走 er-character-pipeline;Unity 里修材质 / pivot 走 gaoguang-3d;树草崖地块默认走 Unity 生成器。
+description: ER 非角色的 Blender 活:POI / 建筑 / 小件建模、paint-over 上色、Tripo 件精修、导出 FBX 进 Unity、bpy 和 Blender MCP。触发:blender 建模、POI 建模、体块、叠概念图、paint over、tripo 模型精修、模型太 basic、减面、导出 FBX、bpy 报错、雕像。角色不归这里。
 ---
 
 # ER Blender 总入口

@@ -1,6 +1,6 @@
 ---
 name: todo-to-planyway
-description: Bulk-import a todo list into Jira project KAN so issues appear in Planyway for scheduling; also single "mark-done" uploads (status→Done, Epic auto-picked). Trigger — "翼德 发 Planyway" / "发到 Planyway" / "导入 todo 到 Planyway" / "把 todo 进 Jira" / "把这些 todo 建成 Jira issue" / "整理 inbox 发 Planyway" / "上传 Planyway 吗" / "传一下 Planyway" / "标记完成发 Planyway". Planyway has no public API — just a Jira view; prefer Atlassian Rovo MCP. Invoke BEFORE creating KAN issues.
+description: 把 todo 批量建成 Jira KAN issue 进 Planyway 排期,也做单条标记完成;建 KAN issue 前先读。触发:发 Planyway、发到 Planyway、导入 todo 到 Planyway、把 todo 进 Jira、标记完成发 Planyway。
 ---
 
 # Todo → Planyway (Jira KAN bulk import)

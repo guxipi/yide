@@ -1,6 +1,6 @@
 ---
 name: er-character-pipeline
-description: ER(Extraction Raider)角色从定稿设计图到游戏里能跑能打能看的完整管线——建模四视图 → 结构参考 → Tripo 网页生成白模/上贴图/绑骨/预设动作 → 灰模与贴图验收 → Blender 修骨加马尾裙摆背包链 → 换脸表情图集 → Unity Humanoid 入库(T-pose、LabLit 材质 + remap、SpringBone、换主角、枪挂点)→ 装备页+远征实机验收 → 归档。每步有脚本和可判定的门。只要用户说"做角色模型 / 出建模四视图 / 上 Tripo / 角色进 Unity / 给某角色建模绑骨 / 换主角模型 / 给 Harrow(Vesper/Tuba/Coda…)做 3D / 角色表情换脸 / 马尾裙子物理"或任何 ER 人物从图到 3D 到游戏的活,都用这个 skill;只修一个已入库模型的着色也先看这里的阶段 8。
+description: ER 角色从定稿设计图到进游戏的整条管线(四视图、Tripo、绑骨、换脸、Unity Humanoid 入库、实机验收)。触发:做角色模型、出建模四视图、上 Tripo、角色进 Unity、换主角模型、角色表情换脸、马尾裙子物理、给 Harrow / Vesper 这类角色做 3D。
 ---
 
 # ER 角色模型管线(设计图 → Tripo → 绑骨 → 表情 → Unity → 实机)

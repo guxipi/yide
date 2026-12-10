@@ -1,6 +1,6 @@
 ---
 name: er-lookdev
-description: ER 局内 3D 画面的光、影、遮蔽、shader、后处理和地编画面的知识底子和做法:光色原理和截图自查、URP 手写 shader、AO 烘焙与叠法、Unity 光照选型、后处理调色、Blender 建模表面与导出、城市专项(玻璃反射 / 假室内 / 发光招牌 / 贴花)、构图可读性、手机性能、three.js 到 Unity 的换算。Trigger on "调光" / "光影" / "阴影不对" / "发灰" / "发脏" / "AO" / "遮蔽" / "软阴影" / "烘焙" / "lightmap" / "写 shader" / "CityLit" / "玻璃反射" / "点光源" / "画面 plain" / "没有 mo.co 的质感" / "后处理" / "调色" / "tonemap" / "bloom" / "招牌发光" / "贴花" / "可读性" / "画面乱" / "倒角" / "合批" / "three.js"。只修导入模型的材质和 pivot 走 gaoguang-3d;建模和 paint-over 走 er-blender;粒子特效走 vfx-production。
+description: ER 局内 3D 画面的光、影、AO、shader、后处理和城市画面专项。触发:调光、光影、阴影不对、画面发灰发脏、AO、烘焙、写 shader、CityLit、玻璃反射、后处理、调色、bloom、招牌发光、贴花、画面 plain、没有 mo.co 的质感。
 ---
 
 # ER 画面光影与 shader(lookdev)
@@ -27,6 +27,8 @@ description: ER 局内 3D 画面的光、影、遮蔽、shader、后处理和地
 | 画面乱、角色融进背景、看不出哪里能走;明度分层、一屏一个重点、细节密度、强调色;十二条截图自查 | `references/08-地编构图与可读性.md` |
 | 合批、合网格、贴图压缩、透明和镂空、面数、shader 精度、分辨率、剔除、怎么量 | `references/09-手机性能.md` |
 | three.js 里的颜色、灯、环境光、aoMap、雾、色调映射搬到 URP 怎么换算 | `references/10-threejs到Unity的光照差异.md` |
+
+不归这里的:导入模型自己的材质、pivot、发灰走 gaoguang-3d;建模和 paint-over 走 er-blender;粒子、光环、拖尾这类特效走 vfx-production。
 
 ## 每次交付前的五个取色自查
 

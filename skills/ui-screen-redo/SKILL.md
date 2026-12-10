@@ -1,6 +1,6 @@
 ---
 name: ui-screen-redo
-description: ER 新做或改任何 UI 屏 / 弹窗之前的前置评审流程，目标是一次成形、不靠勾哥来回打回。页面卡 → 三路互不看结论的独立评审(大中小 R + 搜打撤玩家盲看盲玩、UI/UX lead 重排信息结构、主美按绝区零 + ER 画风审计每个 visual)→ 主控合成可点击 HTML(含点击和出入场动效、visual 全部成品)→ 同一批玩家第二轮盲测 → 一份评审页交勾哥批。批了才接 ui-placement / ui-visual-rework 进 Unity。Trigger on "改 XX 屏" / "redo 界面" / "重做这个 screen / pop up" / "改版" / "优化这个页面" / "新做一个界面" / "出 UI 稿" / "界面返工" / "UI 一次成形" / "盲测这个页面" / "UI screen redo".
+description: 新做或改版 UI 屏 / 弹窗前的评审流程:三路独立评审、可点击 HTML 稿、二轮盲测,勾哥批了才进 Unity。触发:改 XX 屏、redo 界面、重做这个 screen / pop up、改版、优化这个页面、新做一个界面、出 UI 稿、界面返工、UI 一次成形、盲测这个页面、UI screen redo。
 ---
 
 # UI 屏改版前置流程(ui-screen-redo)

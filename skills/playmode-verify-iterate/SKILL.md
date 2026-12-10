@@ -1,6 +1,6 @@
 ---
 name: playmode-verify-iterate
-description: Drive the Unity game in Play Mode via Unity CLI (Coplay MCP as fallback), observe REAL behavior, fix, re-test, and iterate until the player experience is flawless — or the verification step of any gameplay/UI/data/server change. Trigger on "测一下" / "进 play 测" / "验证这个改动" / "确保好用" / "跑起来看看" / "自己测到满意" / "测到满分".
+description: 进 Unity Play 真实操作验证改动,修了再测直到没问题;玩法 / UI / 数据 / 服务端改动的验证步骤。触发:测一下、进 play 测、验证这个改动、跑起来看看、自己测到满意。
 ---
 
 # Play Mode Verify & Iterate (Extraction · Unity CLI 主路)

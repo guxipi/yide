@@ -1,6 +1,6 @@
 ---
 name: ui-visual-rework
-description: Rework an Extraction UI screen to production quality (成品级 = clear hierarchy, calm and crisp per ER美术规范, not busier or rounder), SuperCasual kit as one toolset; also the design-reference PARITY flow (原 ui-design-match). Trigger — "逐屏优化" / "优化这个 screen / pop up" / "refine XX 界面" / "visual 太 cheap" / "成品级 visual" / "界面太丑" / "美化一下界面" / "和mockup不同" / "跟设计稿不一样" / "照 UIDesign_Gameplay 对齐" / "像素级对齐". Companion to ui-placement.
+description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或按设计稿像素级对齐。触发:逐屏优化、优化这个 screen / pop up、refine XX 界面、visual 太 cheap、成品级 visual、界面太丑、美化一下界面、和 mockup 不同、跟设计稿不一样、照 UIDesign_Gameplay 对齐、像素级对齐。
 ---
 
 # UI Visual Rework (Extraction · SuperCasual kit)

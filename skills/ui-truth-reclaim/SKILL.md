@@ -1,6 +1,6 @@
 ---
 name: ui-truth-reclaim
-description: 把一个 Extraction UI 屏从"四个作者抢着写同一批 RectTransform"收成单一真源——prefab 是唯一真源、运行时零坐标写入、场景零 override,收完就能所见即所得手摆。Trigger — "收屏" / "把这个屏收成真源" / "UI 真源" / "所见即所得" / "手摆 UI 被回写" / "改了又弹回来" / "这个屏改了又弹回来" / "override 太多" / "prefab 拍平" / "reclaim screen truth" / "single source of truth for a screen". 机械活走 `Tools/UI Truth/Reclaim Window`;本 skill 只管判断题和流程。
+description: 把一个 UI 屏收成单一真源(prefab 唯一、运行时不写坐标、场景无 override)以便手摆。触发:收屏、UI 真源、所见即所得、手摆被回写、改了又弹回来、override 太多。
 ---
 
 # UI Truth Reclaim (Extraction)

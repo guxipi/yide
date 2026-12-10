@@ -1,6 +1,6 @@
 ---
 name: er-shop-mkt
-description: ER(Extraction)商店礼包营销视觉(MKT visual)和商业化 UI 的固定做法——礼包弹窗、gacha 卡包/挂墙点数卡、通行证 BP、月卡/免广告这类横版充值卡、7 日/成长基金、新手礼包。写死了勾哥历次改稿的通用口径、可复用部件、codex 出图管线(人物 KV 一套、物件包装一套,防画风漂移)、交付格式(HTML 评审稿)。Trigger on "做礼包" / "礼包弹窗" / "商店礼包 visual" / "mkt visual" / "营销图" / "卡包" / "gacha 包装" / "充值卡" / "月卡" / "免广告卡" / "通行证/BP 屏" / "7 日礼包" / "成长基金" / "新手礼包" / "礼包 KV" / "商业卡" / "W4 商业化屏",或任何 ER 付费/领奖屏要出 key art 或改版式。只出 icon 走 er-icon-gen;头像框走 er-frame-gen;Unity 接线走 ui-placement;非商业屏的整屏改版走 ui-visual-rework。
+description: ER 商店礼包营销视觉和商业化屏的固定做法,含出图管线和 HTML 评审稿。触发:做礼包、礼包弹窗、营销图、mkt visual、卡包、充值卡、月卡、通行证 / BP 屏、成长基金、新手礼包、礼包 KV。
 ---
 
 # ER 商店礼包 MKT visual + UI
@@ -77,5 +77,6 @@ gun badge、GUARANTEE 角标、价值贴纸、两段式价值句、人物出框 
 ## 6. 不做的事
 
 - 不改 Unity 工程、不接线(那是 ui-placement 的活:CARGO 屏一律改 builder 重跑)。
+- 不出头像框(走 er-frame-gen),不做非商业屏的整屏改版(走 ui-visual-rework)。
 - 不在 tokens 第十七节以外的地方加纹样和渐变。
 - 不自造数值和内容。卡面上的 gems、天数、价格、礼包内容从 Config Hub / BP 表 / 礼包表读(经济口径见现行口径_商店);没读到就写占位并在页头标"待真源"。

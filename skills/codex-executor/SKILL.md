@@ -1,6 +1,6 @@
 ---
 name: codex-executor
-description: 主会话当大脑、OpenAI Codex CLI(gpt-5.6-sol)当执行手的协作工作法 — 派侦察/施工工单、串行调度、沙箱坑、工单模板、大脑侧验收纪律。Trigger — 用户说「让 sol 做」「codex 执行」「5.6 来干」「派给 codex」「问 Astra」「问 chatgpt」,或想把读大文档/扫码/批量改码/出图交给 OpenAI 侧跑时。
+description: 把活派给 OpenAI Codex CLI(sol)执行的工作法:工单模板、串行调度、沙箱坑、验收。触发:让 sol 做、派给 codex、codex 执行、问 Astra、问 chatgpt。
 ---
 
 # Codex (gpt-5.6-sol) 执行手工作法

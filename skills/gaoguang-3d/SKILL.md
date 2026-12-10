@@ -1,11 +1,13 @@
 ---
 name: gaoguang-3d
-description: 高光3D — intake/fix pipeline for AI-generated 3D models (Tripo, Meshy, text-to-3D) into Extraction to match its mo.co-style painted toon look (Lab/LabLit material remap + pivot centering + rig/animation + real-lighting verify). Trigger — "高光3D" / "模型太灰暗" / "模型发灰" / "新模型不好看" / "像 mo.co 那样干净鲜亮" / "把XX替换成这个模型" / 新导入的 FBX 看起来灰、暗、塑料感 / pivot 轴心不在模型中间、转身会甩 / 模型有骨架没动画需要配动画. NOT particle/aura/trail/burst/光环拖尾爆开 VFX (→ vfx-production); model intake + look-fix only.
+description: AI 生成的 3D 模型(Tripo / Meshy)进 Extraction 的收件和修外观:LabLit 材质 remap、pivot 居中、配动画、实光验证。触发:高光3D、模型发灰、模型太灰暗、新模型不好看、把 XX 替换成这个模型、pivot 不在中间、模型没动画。
 ---
 
 # 高光3D — AI 模型进项目的入库与修观感流水线 (Extraction)
 
 **目标水准和验收以 ER 美术规范为准**:vault `01 - 星际拓荒重构/013 美术/ER美术规范.md`(对标 mo.co 游戏内画面的质量和质感)。和本 skill 最相关的结果要求是:3D 世界里看不到黑描边(角色、怪也一样),阴影和暗面不灰黑,看不出硬刻面,饱和度按"地面低、主体高"的预算走。角色长相和头身以 vault `013 美术/角色手册/` 为准。下面写的是一种验证过的做法,不是唯一做法;换别的路线也行,结果过总纲门槛即可。
+
+粒子、光环、拖尾、爆开这类特效不归这里,走 vfx-production;本 skill 只管模型入库和修模型自己的外观。
 
 AI 生成的模型(Tripo 等)直接进项目必灰。原因是固定的三连:**embedded material 是 URP/Lit(PBR)** + **_BaseColor 常为 (0.8,0.8,0.8) 把贴图乘暗 20%**(也有白的,但 PBR 本身就压灰) + **_Smoothness 0.5 塑料高光**。工程里 3D 模型统一用 `Assets/Shaders/Lab/LabLit.shader`(`Lab/LabLit`:NdotL 两阶明暗 + 暗部 tint + rim,没有描边)。这里的修法 = 换材质 + 对轴心 + 配动画 + 真光照验证,默认在 Unity 内做完;几何本身有问题就回 Blender(er-blender)。LabLit 是现行统一 shader,不是上限:要试别的 shader、法线图或新路线,和 LabLit 版同机位实拍并排给勾哥看。
 

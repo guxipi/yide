@@ -1,6 +1,6 @@
 ---
 name: feature-development
-description: Build or investigate/complete a feature in Extraction at high completion + verified quality, plus the anti-stuck triage. Trigger — "做功能" / "补全功能" / "调查这个功能缺什么" / "把XX功能做完整" / "实现XX系统" / "这块没接通" / "refine XX 并补全 implementation" / "卡住了" / "原地打转" / "试了几次都不行" / "无从下手" / "给点思路". Pipeline — recon → breakdown → build → close half-wired V2 gaps → Play self-verify. Companions — ui-placement, ui-visual-rework, cloud-code-deploy, playmode-verify-iterate, qa-testing.
+description: 在 Extraction 里把一个功能做完整并自测,外加卡住时的破局。触发:做功能、补全功能、把 XX 功能做完整、实现 XX 系统、这块没接通、卡住了、原地打转、试了几次都不行。
 ---
 
 # Feature Development (Extraction · 分块 / 规划 / good practice / 卡住急救)
@@ -50,7 +50,7 @@ description: Build or investigate/complete a feature in Extraction at high compl
 4. **补客户端功能缺口**(接通 V2 断点)。
 5. **服务端**:修 + 实现 + 编译(见 `cloud-code-deploy`)。
 6. **部署服务端**(只部 `-e development`,见 `cloud-code-deploy`)。
-7. **进 Play 端到端验证**(见 `playmode-verify-iterate`,测什么见 `qa-testing`)。
+7. **进 Play 端到端验证**(见 `playmode-verify-iterate`,测什么见 Unity 工程里的 `qa-testing`,在工程 `.claude/skills/qa-testing/`,不在翼德里)。
 
 每块实时更新状态,让你和勾哥都看得见"全局还剩什么 + 不漏步"。
 
@@ -85,7 +85,7 @@ dump 真相的方法:写一次性探针 .cs 放 **Assets 外**(项目根 `Temp/`
 ## 第五步:验证 → 收尾(不测不算完)
 
 1. **编译干净**:按 `playmode-verify-iterate` 第〇步交叉验证(`console status` + grep `error CS`;`unity recompile` 非 0 当失败)。
-2. **进 Play 端到端真测 + 迭代到满分**:这是头号铁律,驱动方法见 `playmode-verify-iterate`,测哪些 flow、过哪些门禁见 `qa-testing`——不是截一张图就完,是真点击走全链路、发现问题回来一轮轮修到玩家体验满分。
+2. **进 Play 端到端真测 + 迭代到满分**:这是头号铁律,驱动方法见 `playmode-verify-iterate`,测哪些 flow、过哪些门禁见工程级 skill `qa-testing`——不是截一张图就完,是真点击走全链路、发现问题回来一轮轮修到玩家体验满分。
 3. **收尾**:按三层分法回写——这次定下的规则、数值、内容(游戏是什么)改 vault 设计文档;读代码和文档也推不出、不知道会做错的事(引擎和工具的隐藏事实、勾哥对做法的纠正)才写进 vault 对应系统的 `AI记忆/`;进度和状态不记(分法见 vault `07 - AI上下文/AI记忆/工作法/feedback-what-goes-where-skill-memory-gdd-20261127.md`)。推进了 ER 产品就 `progress.js bump`;玩家可见的推进按 `todo-to-planyway` 模式 B 直接上传 Planyway,不用问(工具/文档/纯重构不发)。
 4. 非琐碎改动跑一次内置 `/code-review`(或"翼德 评审")让独立上下文挑正确性/耦合。
 

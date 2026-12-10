@@ -1,6 +1,6 @@
 ---
 name: ui-placement
-description: Wiring, placing, aligning or building Unity uGUI UI in Extraction — RectTransform/anchors, panels, HUD, popups, item slots, safe-area, plus the CARGO builder wiring recipes. Trigger — "接线" / "接数据" / "摆UI" / "摆界面" / "调界面" / "做个界面" / "改UI" / "弄个面板/弹窗/HUD" / any UI、界面、面板、格子、安全区、对齐 task. Verify via `unity command capture game_view` + numeric worldPos (Coplay capture is blind to screen-space UI). Invoke BEFORE touching .unity/.prefab UI.
+description: 在 Extraction 里接线、摆放、对齐、搭建 uGUI 界面(锚点、面板、HUD、弹窗、格子、安全区);动 .unity / .prefab 的 UI 前先读。触发:接线、接数据、摆UI、摆界面、调界面、做个界面、改UI、弄个面板 / 弹窗 / HUD、对齐、安全区。
 ---
 
 # UI Placement (Extraction)
