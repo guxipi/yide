@@ -2,6 +2,12 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.17 — 2026-12-10 skill 描述压缩 + 通用拍板并进正文(勾哥给常驻上下文减负)
+- 21 个 skill 的 description 从 13816 字节压到 5304 字节:只留勾哥真会说的触发词,说明性文字和正文已有的分工删掉。ui-placement、ui-screen-redo、ui-visual-rework 按勾哥核准保留各自现有的全部界面触发词;er-icon-gen 删掉过宽的「出图」。删掉的分工说明正文里没有的先补进正文(er-city-map、er-icon-gen、er-frame-gen、er-lookdev、er-shop-mkt、gaoguang-3d);feature-development 里的 `qa-testing` 写明是 Unity 工程级 skill。
+- lead-orchestration:列范围每项写来历(12-09);落地批过的稿范围是全量状态清单、缺前置的开工当场弹窗问(12-08);子任务开成侧栏看得到的会话、第三方额度出片只出一次就交(12-07);收尾把欠账登记进欠账表(10-19);art-acceptance 加参考只取感觉按主目标取舍(12-05)、改前改后同一固定机位(12-03),reference-replicate 指过去。
+- playmode-verify-iterate:第〇步加进 Play 拍图先开无敌(11-10)、进 Unity 一律在 main 落地和验、会动的件动起来拍(12-04);重编译返回 0 也可能没编(12-03);自写探针只有 QueueStateEvent 有效;坑表加量卡顿不跑 eval 读 Editor.log(12-03)、PlayerPrefs.DeleteAll 清掉所有 UGS 令牌(12-05)。
+- ui-screen-redo:要「全新」时上一版只当素材库(12-05)。ui-visual-rework:某屏不对先查已批稿和提交历史、第一句说来历(12-04)。er-city-map:施工板按地理 block 记、每块改前改后(12-03)。
+
 ### v0.80.16 — 2026-12-06 新增 er-city-map:新城市地图从城市名到能认出来的可玩图
 - er-city-map(新):认城清单、六条并行线、四批进引擎的节拍、每批的闸、城市图常犯毛病检查表、派单骨架和曼哈顿样板脚本清单。5 小时是目标排期，前提写在第 0 节(生成器先参数化、沿用已批的光、有名的楼不超过 6 栋),还没有在第二座城市上跑过。
 - lead-orchestration:转述的同意要看到原话;子会话被权限拦下时总控不代跑;新规矩出来后回头扫旧件;数字量玩家看到的那部分、颜色看屏上读数。

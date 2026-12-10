@@ -13,9 +13,11 @@ CC 自己进 Play Mode 真测 → 发现问题 → 回来修 → 重测 → **�
 
 ## 第〇步:进 Play 前
 
-> **ER 进 Play 前要知道的两件事**:
+> **ER 进 Play 前要知道的几件事**:
 > - `playModeStartScene` 的真持久层是 EditorPrefs 键 `PlayModeSceneSelector.StartScenePath.<dataPath>`,每次 domain reload 重新套用;pin / 还原都写这个键,还原值 = 开工时实读的原值(在 Boot 和 HomeScreen 之间来回变,从不是 Expedition)。测远征临时 pin `Expedition`。
 > - Enter Play Mode Options 关了 domain reload 和 scene reload,静态量跨 Play 存活;测"第二次进 Play"类 bug 先想到这条。
+> - 进 Play 拍图、实地验收先开无敌：等 `GameManager.HasPlayer` 为 true 立刻调 `DebugTools.GameDebugCommands.GodOn()`(就是控制台 `god`),回读 `Player.Health.IsInvulnerable` 为 true 再传送拍图，每拍完一处核一次玩家还在。测的就是战斗、受伤、死亡时不开(11-10 勾哥)。
+> - 「进 Unity 看」一律在主工程 main 那台编辑器落地和验：主编辑器被占就按 `Tools/cargo_lock.sh` 排队等锁，不换去 w1 / w2 或别的 client;万一只能先在别处验，回话第一句说清 main 还是旧的、几点落进去。载具、门、盖这类会动的件，在游戏镜头下把整套动作跑一遍录帧发，静态摆放图只当附图(12-04 勾哥)。
 
 > **通道**:**Unity 官方 CLI 是主路,Coplay MCP 只兜底**(Coplay dev MCP 已停更)。Pipeline 包 **0.9.0-exp.1 起命令全部分组命名,旧扁平名直接报错**(`editor_play`→`editor.playmode start`、`eval`→`script eval`、`console`→`console get`…;全表 `unity command --obsolete-command-names`)。多编辑器并存时**每条命令都带 `--project-path <工程路径>`**(包括 playmode、console、eval_file;cwd 不能当依据,不带时可能连到另一台编辑器且照样返回成功),写类操作前先 eval `return UnityEngine.Application.dataPath;` 确认连的是要动的那台;Pipeline 自有参数放 `--` 之后(`script eval` 的 `timeout` 是毫秒,会被 CLI 自己的 `--timeout` 秒吞掉);`--format json` 的输出末尾可能多一行 `<claude-code-hint …/>`,解析前 `grep -v claude-code-hint`。eval 走 Bash 不走 PowerShell,代码写成 `return <expr>;`,eval 里绝不同步等异步(会把编辑器锁死)。
 
@@ -30,11 +32,11 @@ CC 自己进 Play Mode 真测 → 发现问题 → 回来修 → 重测 → **�
 | 截游戏画面(含 UI) | `unity command capture game_view -- --source screen --width 1080 --height 2340`(不带宽高出的是 1280×720 横向拉伸图;`--save_path` 会被当成 Assets 下的相对路径、在 Assets 里建目录和 .meta,存工程外或 ArtWork 时不带它,用 `--result-only` 取内联 base64 自己落盘;需内联缩略加 `--include_inline_image true --max_resolution 512`) | **含 Screen Space-Overlay UI**,Coplay capture 看不见屏幕空间 UI;`capture scene_view` 拍 Scene 视图 |
 | 读 Console | `unity command console get -- --tail 50 --level error`;只要编译红/计数用 `console status`;流式看 `unity logs --console --follow --project-path <path>` | 带 cursor/level 过滤,不用 tail Editor.log;`console status` 给编译失败标志 |
 | 跑 C# | 一行 `unity command script eval 'return …;'`;多行走文件 `script eval_file --file <path>`;批量建对象用 `script run --file <Assets 外的 .cs> --entry Type.Method`(内存编译,无域重载,`--dry_run true` 只编不跑);新加 .cs 后 eval 常看不到新类型(报 CS0234 / 找不到),改用 `MonoScript.GetClass()` 反射调;eval 里的输出路径填正斜杠绝对路径 | Roslyn 内存编译,不触发域重载;`script run` 就是 builder 模式 |
-| 重编译 | `unity recompile`(失焦也能编;`--strict` 把 warning 当错) / `unity command recompile_status` 轮询;**返回非 0(如 `No Pipeline instance`)= 重编没发生**,之后查到的 `scriptCompilationFailed=false` 和单测都是旧 dll 的结果,一律当失败;跑测前先反射确认新加 / 改名的测试方法在程序集里 | 不用切窗口让编辑器拿焦点 |
+| 重编译 | `unity recompile`(失焦也能编;`--strict` 把 warning 当错) / `unity command recompile_status` 轮询;**返回非 0(如 `No Pipeline instance`)= 重编没发生**,之后查到的 `scriptCompilationFailed=false` 和单测都是旧 dll 的结果,一律当失败;跑测前先反射确认新加 / 改名的测试方法在程序集里;**返回 0 也可能没编**(改过的 .cs 没被导入):进 Play 前比 `Library/ScriptAssemblies/Assembly-CSharp.dll` 和 .cs 的修改时间或反射查新方法，不在就 eval `AssetDatabase.ImportAsset("<.cs>", ImportAssetOptions.ForceUpdate); CompilationPipeline.RequestScriptCompilation();` 再等 dll 更新(12-03) | 不用切窗口让编辑器拿焦点 |
 | 跑 NUnit | 编辑器内 `unity command test run -- --mode playmode --filter <Fixture>`(长跑 `--async_tests true` + `test status`);无头 `unity test <project> --mode PlayMode --output r.xml`(退出码 8=有用例失败,其它非 0=没跑完) | Coplay 根本没有测试运行器 |
 | 找对象/读写字段 | `gameobject find -- --name X --include_inactive true` → `component get_fields -- --target <handle> --component <Type>` / `component set_field` | 返回可复用 handle,不用每次反射 Find |
 | 场景 | `scene open -- --path Assets/Scenes/Meta/HomeScreen.unity` / `scene save` / `scene list_open` / `scene get_hierarchy` | `scene save` 写回原路径,没有 Coplay `save_scene(scene_name)` 存错地方的坑 |
-| 输入模拟 | `unity command simulate_pointer -- --x --y --action` / `simulate_key`(runtime 组) | 真 Input System 事件 |
+| 输入模拟 | `unity command simulate_pointer -- --x --y --action` / `simulate_key`(runtime 组);自写探针只有 `InputSystem.QueueStateEvent` 有效，往名叫 `Mouse` 的真设备上每帧打，不另加虚拟鼠标;`SetCursorPos` / `SendInput` 这类 OS 级注入进不了 game view | 真 Input System 事件 |
 | 等条件 | `job wait`(短同步)/ `job wait -- --async true` + `job wait_status`;CLI 侧长命令 `unity command --detach …` + `unity job wait <id>` | 服务端等待不占 MCP 往返 |
 
 Coplay 工具只在 CLI 没对应命令时用,且要先 `unity command --query <关键词>` 确认真没有。Coplay 独有且还在用的:`capture_scene_object` / `capture_ui_canvas`(可用 `script eval_file` 自己写 `RenderTexture` 截法替代)、`get_worst_cpu_frames` / `get_worst_gc_frames`、`generate_*` 生成类(项目不靠它,走 Tripo 网页 / sol / astra)。
@@ -125,6 +127,8 @@ Debug.Log($"YIDE: mode={panel.CurrentMode} alpha={cg.alpha:F2} " +
 | Coplay 通道全超时:`get_unity_editor_state` 秒回,但 `execute_script`/`stop_game`/`get_unity_logs` 全 60s 超时,Unity 窗口仍 responding、CPU 三核满转 | **不是编译死锁,是每帧日志风暴**(实例:玩家旁金币 + PlayerData service 缺失,CoinPickup 每帧刷警告+提栈)。鉴别:绕开 MCP 直接 tail `%LOCALAPPDATA%\Unity\Editor\Editor.log`。**卡住时 `stop_game` 只发一次然后等**——超时期间发的会排队迟到生效,连发几发会莫名掐断后续几次 Play。预防:playtest 驱动 warp 后顺手 Destroy 玩家周围 `PickupBase` |
 | `save_scene("Name")` 存出 `Assets/Name.unity` 垃圾文件、真场景没动 | 它把 `scene_name` 当相对 Assets 路径;改用 `EditorSceneManager.SaveScene(scene)`(无 path,写回 `scene.path` 原路径),流程 `OpenScene(canonicalPath,Single)`→改→`MarkSceneDirty`→`SaveScene`;改完 `Grep` 真 YAML 核实落地,**别只信工具返回串** |
 | 截出来是横屏 / 尺寸不对 | 脚本切过 Game 视图尺寸;切完回读 `Screen.width/height` 是竖屏再拍,下标只取当前尺寸组,收工留在 1080×2340 |
+| 量出来的卡顿一半是假的 | Play 中每跑一次 `script eval` / `capture game_view` / `console get`,编辑器那帧卡 100~800 ms,还被记成游戏自己的卡顿。量帧时间时开头打一条驱动，之后整段不碰编辑器，tail `Editor.log` 等结束标记读结果;量的那局和截图的那局分开跑;要找哪段代码卡用 `ProfilerDriver` 录完再逐帧导出(12-03) |
+| 测试号在本机登不回 | `PlayerPrefs.DeleteAll` / `LocalDataCache.ClearAll` 会清掉本机所有 UGS profile 的匿名会话令牌,default 和 qa_* 号永久回不去。新代码按键删;Play 里跑换号、清缓存、新用户类作弊之前先 `reg export "HKCU\Software\Unity\UnityEditor\DuckGames\Extraction" <scratchpad>\prefs_backup.reg`,出事 `reg import` 还原(12-05) |
 
 ---
 

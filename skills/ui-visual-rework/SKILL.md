@@ -72,6 +72,8 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 
 ## 第〇步:侦察永远先行,别急着写代码
 
+勾哥说某屏难看、不对、「想办法 fix」时，动手前先查这屏的来历：找已批稿(vault mock 目录、落地提交的说明里有路径),`git log --all` 看落地后谁动过，只读 eval 或实拍看缺的那块在数据里有没有。第一条回复就说清：这屏是现有的还是新做的、哪次提交落的、和已批稿差在哪、是丢了、被改了还是没显示对。稿里有的按稿修回来，不另起版式;他问什么弄坏的，给提交号和原因，并按同一原因把同类读取点扫一遍(12-04)。
+
 1. 读目标界面的 **runtime 脚本**(serialized 字段 = 你必须保留的 wiring 接口;public API = 调用方依赖)。
 2. 找它的**建造方式**并判轨(规则见 `ui-placement`「真源模型」):**已 prefab 化的屏**直接改 prefab,对应 builder 已退役(菜单带 `(retired)`),禁止重跑;**还没迁的旧屏**由 `Assets/Scripts/Editor/Setup/*Setup.cs` 生成,改 builder + Rebuild 菜单,顺手 prefab 化。两种都不在场景实例上手摆;勾哥手摆过的几何不动。
 3. 若界面在场景里被人手改过,先 dump 场景实例(hierarchy+sprite+color+rect)拿真相,再决定重建。
