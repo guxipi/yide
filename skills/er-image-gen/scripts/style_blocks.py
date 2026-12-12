@@ -9,12 +9,13 @@
     job.json = [{"name": "S4-a", "size": "portrait",
                  "what": "一句话:这张图是什么、画面里在发生什么",
                  "anchor": "<画法锚图的绝对路径>",                     # 永远是 image 1
-                 "refs": [["<路径>", "film", "只取什么"],               # kind: film / model / bible / base
+                 "refs": [["<路径>", "film", "只取什么"],               # kind: film / model / bible / sheet / base / finish
                           ["<路径>", "model", "这是谁、有哪些部件和本色"]],
                  "layout": "机位、主体位置和大小、安全带",
                  "palette": "正面写这张图的颜色:天、远近的楼、地面、每个主体的本色各是什么,强调色只出现在哪",  # 必填:不写,画法锚的颜色会串进来
                  "light": "主光是什么、从哪来",
-                 "leave_out": "text, numbers, logos, UI; cars"}]        # 只写内容上的排除,不写画法
+                 "leave_out": "text, numbers, logos, UI; cars",        # 只写内容上的排除,不写画法
+                 "hard": true}]                                        # 可省;硬物(箱子、装备、载具、机器)写 true,画法段换成硬壳那一句
 """
 import json
 import os
@@ -25,12 +26,20 @@ SIZE = {"portrait": "portrait 1024x1536", "landscape": "landscape 1672x941", "gr
 
 # 画法段。只用正面的话写曲面;几何词(flat / planes / facets / hard-edged / crisp / chunky / low-poly / 3D)
 # 正写否定写都不进,style_lint 会拦。image {a} 是画法锚(mo.co 官方 KV 那一家)。
-DRAWN = ("HOW IT IS DRAWN: image {a} is the finish to match. It is a 2D anime-style game illustration drawn by one artist: "
-         "every form is round and soft, shading is a smooth gradient that wraps around the form, shadow shapes have curved edges, "
-         "hair is drawn as soft curved locks, cloth as soft rounded folds, faces are drawn with clean simple anime features. "
-         "Colour areas are large and calm; small detail sits only on the focal point. Draw every person, creature, building and "
-         "vehicle in this picture the way image {a} draws its people and its city. Take only the drawing manner from image {a}; "
-         "its colours, people and city stay out.")
+SOFT_FORMS = ("every form is round and soft, shading is a smooth gradient that wraps around the form, shadow shapes have curved edges, "
+              "hair is drawn as soft curved locks, cloth as soft rounded folds, faces are drawn with clean simple anime features. ")
+# 硬物(箱子、装备、载具、机器、建筑件)用这一句换掉上面那句:SOFT_FORMS 是给人和城市写的,拿去画箱子会画成软塌的一团
+# (2026-12-12 勾哥看联邦箱概念图第一版:「不要这种软塔塔的」)。job 里写 "hard": true。
+HARD_FORMS = ("this object is a rigid, heavy, manufactured hard shell: thick walls, large calm straight faces that meet at narrow even "
+              "bevels, like fired ceramic and milled metal; nothing swollen, puffy, pillowy or squishy; shading is a smooth gradient "
+              "across each face. ")
+_DRAWN = ("HOW IT IS DRAWN: image {{a}} is the finish to match. It is a 2D anime-style game illustration drawn by one artist: "
+          "{forms}"
+                   "Colour areas are large and calm; small detail sits only on the focal point. Draw every person, creature, building and "
+          "vehicle in this picture the way image {{a}} draws its people and its city. Take only the drawing manner from image {{a}}; "
+          "its colours, people and city stay out.")
+DRAWN = _DRAWN.format(forms=SOFT_FORMS)
+DRAWN_HARD = _DRAWN.format(forms=HARD_FORMS)
 
 # 每种参考图只说「从它取什么」和「怎么画出来」,不列一串不许学的东西。
 ROLE = {
@@ -46,6 +55,9 @@ ROLE = {
     "sheet": ("Image {k} (our own 2D design sheet, already drawn in our manner): {note} "
               "Every such subject in the picture is drawn exactly as it is drawn in image {k}, in new poses."),
     # 构图底稿(实机截图拼的、白模摆的):锁位置,材质和明暗照锚重画
+    # 硬壳质感参考(mo.co 车辆的裁区):只取硬壳怎么收边,不取形状、颜色、光。配 "hard": true 用
+    "finish": ("Image {k} (mo.co game vehicle, cropped): only how a hard shell is finished: the large calm top and side faces, "
+               "the narrow bevel at each turn, the thick handles and frames. Not its shape, not its colours, not its light. {note}"),
     "base": ("Image {k} (layout draft built from game screenshots): where everything stands and how large it is. {note} "
              "Redraw every surface in the manner of image {a}."),
 }
@@ -72,7 +84,7 @@ def build(job):
         if not os.path.exists(r):
             sys.exit(f"{job['name']}: missing reference {r}")
     roles = "\n".join(role(kind, i + 2, note) for i, (_, kind, note) in enumerate(job.get("refs", [])))
-    parts = [job["what"].strip(), DRAWN.format(a=1)]
+    parts = [job["what"].strip(), (DRAWN_HARD if job.get("hard") else DRAWN).format(a=1)]
     if roles:
         parts.append("WHAT EACH OTHER IMAGE GIVES:\n" + roles)
     parts.append("LAYOUT: " + job["layout"].strip())
