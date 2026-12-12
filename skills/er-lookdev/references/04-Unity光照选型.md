@@ -148,6 +148,39 @@ APV:
 
 数字和结论在 03 第四节(After Opaque 是相乘,shader 内是取 min;Falloff 按相机距离衰减,60 在我们的镜头距离上只剩一两成)。
 
+## 七、实测(2026-12-12,曼哈顿窄巷街块,真实街区的件,RTX 5080)
+
+工地和脚本:vault `013 美术/城市Lab/Manhattan_精模替换_20261201/polish/softlight_misfitz_20261211/sf/`(`sf_bake.cs`、`sf_lab.cs`)。全在副本场景和副本材质上做。
+
+### 只烘一小块要多久
+
+- 124 米见方的街块,321 个渲染器进光照图(39 万顶点),外围 193 个只投影不占图(`scaleInLightmap = 0`)。Progressive GPU、Shadowmask 模式、直接光 32 采样、间接光 256、环境 256、2 次反弹、遮蔽 1.5 m、不压缩。
+- 每米 6 像素、单张上限 2048:生成光照图 UV 8.0 秒(`Unwrapping.GenerateSecondaryUVSet`,逐网格),同步 `Lightmapping.Bake()` 57.9 秒,出 2 张 2048 加 3 张 1024。
+- 每米 12 像素、单张上限 4096:80.9 秒,出 2 张 4096 加 2 张 256。
+- 所以「局部街块真烘焙做参照」是一两分钟的事,可以随手做,不用回避。
+
+### 烘之前先查的两件事
+
+- **场景里上千米的大片(海面、远景地台)要先设 `scaleInLightmap = 0`。** 第一次没设,海面两个三角形按每米 0.8 像素也占掉一整张 2048,把街块里的地面挤到每米 2 到 4.6 像素(设的是 6),人行道影边成台阶。烘完用「三角形世界面积对光照图 UV 面积」算每个渲染器实际拿到的每米像素数,比设置值低很多就是被挤了(`sf_bake.cs` 的 `Diag`)。
+- **不是为光照图做的网格,自动 UV 能烘但有毛病。** 150 米一块、好几层叠着的地面:叠在下面那层整片烘成全影(shadowmask 0,正常,它被上层挡着);图块接缝在人行道上留细黑线。有一层沥青烘出来的数据是对的(取点核对过),画面上却没显示出楼影,原因没查清。
+
+### Unity 的烘焙软影和自己用射线算的对不对得上
+
+太阳 `shadowAngle = 9.2`(度)烘出的 shadowmask,和自己用 `RaycastCommand` 按太阳盘半径 0.08 弧度(直径 9.2 度)算的地面可见度图,在露天铺砖和沥青上随机取 3 万点:判成影还是光一致的占 93.1%,数值平均差 0.096。所以 `shadowAngle` 是太阳盘的直径(度),两条路出的软影形状可以互相替代。〔测〕
+
+### 自写 shader 接 shadowmask 和间接光照图的最小写法
+
+试验 shader(CityLit 的副本)加这几样就能吃 Unity 的烘焙结果,不用整套换成 URP Lit:
+
+- `#pragma multi_compile _ LIGHTMAP_ON`;顶点里 `lmUV = uv2 * unity_LightmapST.xy + unity_LightmapST.zw`。
+- 片元:太阳可见度取 `SAMPLE_TEXTURE2D(unity_ShadowMask, samplerunity_ShadowMask, lmUV).r`(太阳占第 0 通道时),环境光换成 `SampleLightmap(lmUV, normalWS)`。
+- 加一个 Meta pass(`LightMode = Meta`,顶点用 `UnityMetaVertexPosition(positionOS, uv1, uv2)`,片元把固有色交给 `UnityMetaFragment`),不然反弹光没有颜色。
+- 渲染器要 `ContributeGI`、`receiveGI = Lightmaps`,网格要有第二套 UV。
+
+### 编辑器里脚本拍图,新 shader 和新变体的第一拍不可信
+
+刚写出来的 shader,或者第一次用到的关键字组合(这次是第一次带 `LIGHTMAP_ON`),第一拍整片是淡蓝青色:编辑器在后台编译这个变体,先拿占位 shader 画。`ShaderUtil.allowAsyncCompilation = false` 设了也没挡住。做法:同一组参数拍两遍,用第二遍;交图前查整图蓝通道均值是不是比红通道高出一截(这次用的门槛是 15)。
+
 ## 没读到、待补
 
-Arm「Real-time 3D Art Best Practices: Lighting」原文(页面空壳);URP light cookie 专页(404);环境光 Gradient / Color 模式的专页;blob 影、加色面片霓虹光晕没找到专门资料。第六节的实测用的是 URP Lit 和预览场景,没有在 CityLit 和真实街区上重复;4096 阴影图、Shadowmask 和 Subtractive 没试;全部是编辑器里的画面对比,没有真机耗时。
+Arm「Real-time 3D Art Best Practices: Lighting」原文(页面空壳);URP light cookie 专页(404);环境光 Gradient / Color 模式的专页;blob 影、加色面片霓虹光晕没找到专门资料。第六节的实测用的是 URP Lit 和预览场景,没有在 CityLit 和真实街区上重复(第七节是在真实街块上做的另一组);4096 阴影图、Shadowmask 和 Subtractive 没试;全部是编辑器里的画面对比,没有真机耗时。
