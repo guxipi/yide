@@ -1,6 +1,6 @@
 ---
 name: playmode-verify-iterate
-description: 进 Unity Play 真实操作验证改动,修了再测直到没问题;玩法 / UI / 数据 / 服务端改动的验证步骤。触发:测一下、进 play 测、验证这个改动、跑起来看看、自己测到满意。
+description: 进 Unity Play 真实操作验证改动,一次测全、一波改完、两轮落地;玩法 / UI / 数据 / 服务端改动的验证步骤。触发:测一下、进 play 测、验证这个改动、跑起来看看、自己测到满意。
 ---
 
 # Play Mode Verify & Iterate (Extraction · Unity CLI 主路)
@@ -91,11 +91,13 @@ Debug.Log($"YIDE: mode={panel.CurrentMode} alpha={cg.alpha:F2} " +
 
 ---
 
-## 第三步:迭代闭环(每发现一个问题转一圈)
+## 第三步:两轮落地(一次测全、一波改完,不是发现一个改一个)
 
 ```
-进 Play → 真测 → 发现问题 → 停 Play → 修 → 重编译 → (改了builder就)重跑builder → SaveScene → 再进 Play → 再测
+第一轮:进 Play → 把这个 goal 要的测试全部跑完,问题只记不修 → 停 Play → 整张问题清单一波改完 → 重编译 →(改了builder就)重跑builder → SaveScene
+第二轮:进 Play → 全量复测 → 清单应该是空的,剩下的再修一次收掉
 ```
+进 Play 之前先列全这次要测的清单(每条流程、每种状态、每个数),一次进去全跑完。发现问题记进清单(现象、复现步骤、state dump、猜的原因)接着往下测,**不为一个问题退出去改**:停 Play、重编译、再进图一趟要几分钟,发现一个改一个会把一个功能拖成十几轮。只有问题挡住了后面所有测试(进不了图、必崩)才提前退出,退出前把它挡不到的项先测完。再复杂的功能也按两轮收:能不能两轮收,取决于第一轮测得全不全、清单列得全不全、改得完不完整。
 **关键:停 Play 会切回 Boot 场景**(首场景)。重跑 builder/存场景前**必须先 `open_scene` 回目标场景**(如 HomeScreen),否则 builder 报 "X not found"、SaveScene 存错场景。
 
 - 停 Play:`unity command editor.playmode stop`(Coplay `stop_game` 偶尔说 "not playing";兜底 eval `EditorApplication.isPlaying = false`),然后 `unity status --until-ready` 等域重载。
@@ -103,7 +105,7 @@ Debug.Log($"YIDE: mode={panel.CurrentMode} alpha={cg.alpha:F2} " +
 - 改了 builder C#:停 Play → `unity recompile` 等编译 → `unity command scene open -- --path <场景>` → 跑 builder(`script run` / `editor invoke_menu`)→ `scene save`。
 - 写操作回读验证落盘:`grep` 场景文件确认新对象进去了。
 
-一轮只修能定位根因的问题,别盲改。修完那个问题,下一轮 Play 专门复验它 + 扫有没有引入新问题。**直到玩家从进入到完成整个 loop 都顺、好看、无报错。**
+清单里每条都要先定位根因再改,别盲改;定位不了的单列出来说明,不混在「已修」里。第二轮逐条复验清单,再把整条 loop 从头走一遍扫有没有引入新问题。**直到玩家从进入到完成整个 loop 都顺、好看、无报错。**
 
 > **收尾铁律:测完(无论通过还是这一回合先告一段落)立刻停 Play,别把 Editor 晾在 Play 状态。** 退出本身要 ~8s 重编译 + domain reload,留着它挂着 = 勾哥那头一直卡在 Play 里、下次操作还得先等它退。判定「这一轮自测做完」的最后一个动作**固定是停 Play**(写法同上),跟「MCP 改完必 SAVE」同级。只有「马上要进下一轮 fix→replay、停了又得重进」时才允许暂时留着——但回话给勾哥前必须已停。
 
