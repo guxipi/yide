@@ -191,6 +191,9 @@ APV:
 - 草坪顶白只改颜色就能修(12-12 实测):曼哈顿草坪底面是单独的材质 `MH_ParkLawnGround`(CityLit),草丛是 `JL_Meadow_City_Light / Mid / Dark`(LabLit),都在 `Assets/Art/City/ParkLawn/`。树叶在提亮后好看是因为它在中间调(明度 0.44 → 0.49)、红色分量低;草坪原来明度 0.9、红色分量高,暖光一打红绿一起顶头变纯黄。把四个材质的固有色在线性空间乘 (0.37, 0.645, 0.37),草坪落在 rgb(150,205,63) 上下、明度 0.8、顶白 0%;只想回到原样就乘 (0.70, 0.83, 0.75)。做法:先乘一档保证不顶白的试探值(0.55)拍一张,用「目标色的线性值 ÷ 试探图的线性值」算每个通道的倍数,一次就准。〔测〕
 - 找「地面上那片颜色到底是哪个材质」别按名字猜:在 Play 里列主角脚下 40 米内的渲染器按材质分组(名字、shader、`_BaseColor`、顶点色均值),编辑模式里的场景和 Play 里流式加载出来的不一样(草丛是进图后才生成的)。〔测〕
 
+- 游戏内改前改后开关(给勾哥自己看,12-13 实测):`unity command script run` 内存编译的脚本里可以定义 MonoBehaviour 并 `AddComponent`,挂上去的对象在之后的 `script run` 之间一直活着;但每次 `script run` 都是新程序集,类型对不上,所以后续调用按 GameObject 名字找、用 `SendMessage` 控制。开关只改 Play 内存:LabLook 场景实例的字段(它每帧回写太阳,改字段就行;太阳强度在 `Presets[i].SunIntensity`)、运行时新建的方向光、渲染器的 `sharedMaterial` 换成 `new Material(原材质)` 的克隆(不要改资产材质本身,Play 里改资产会留在编辑器内存里)。按钮用 `OnGUI`(`GUI.matrix` 按屏高缩放,中文默认字体能显示),键盘用 `Event.current` 的 KeyDown。进图前先挂一个 `DontDestroyOnLoad` 的监视器,主角一出现就开无敌并自动装开关。给勾哥的入口是一行 PowerShell:`& "C:\Program Files\Git\bin\bash.exe" "<脚本绝对路径>"`(中文路径能传)。写好的例子在 vault 曼哈顿 `polish/softlight_misfitz_20261211/sf/` 的 `e_toggle.cs`、`guge_preview.sh`、`guge_preview_stop.sh`。〔测〕
+- 「顶到 250 的像素比例」要分通道报:暖色的面(现状红通道已在 210 以上的沙色路面、红色公交道、橙墙)在主光提亮后先顶满的是红色通道,三通道一起顶的纯白几乎不变;眼睛看到的是变色和面上的细线变淡(34 街沙色路面的车道虚线,和路面的亮度差 28 → 6),不是发白。收法:降太阳强度比降暖侧光管用(太阳 1.3 → 1.15 加暖侧光 1.0 → 0.3,顶红 22% → 5%)。〔测,只在一个点位〕
+
 ## 没读到、待补
 
 Arm「Real-time 3D Art Best Practices: Lighting」原文(页面空壳);URP light cookie 专页(404);环境光 Gradient / Color 模式的专页;blob 影、加色面片霓虹光晕没找到专门资料。第六节的实测用的是 URP Lit 和预览场景,没有在 CityLit 和真实街区上重复(第七节是在真实街块上做的另一组);4096 阴影图、Shadowmask 和 Subtractive 没试;全部是编辑器里的画面对比,没有真机耗时。
