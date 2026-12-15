@@ -2,6 +2,10 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.26 — 2026-12-15 新 skill gemini-blind-idea:创意环节盲问 Gemini(勾哥:「Claude 很多时候的想法都比较的雷同……让他独立思考,不要给他 brief 你的 perspective」)
+- 到了要创意的地方(玩法、视觉方向),用 Antigravity CLI `agy -p` 把一道不带 Claude 观点的题发给 Gemini,原话拿回来和自己的并排给勾哥。一个创意点只问一次,不让它写代码。
+- `scripts/ask.js`:题目过 lint(拦倾向和举例)、在空临时目录里跑(不让它看到 vault 和工程)、固定 `--mode plan`、原话和用量落盘;支持看图意见(`--kind critique`)和追问(`--resume`)。
+
 ### v0.80.23 — 2026-12-12 er-image-gen:硬物有了自己的画法段(勾哥看联邦箱概念图:「不要这种软塔塔的」)
 - style_blocks 加 `DRAWN_HARD`(job 里写 `"hard": true`)和参考角色 `finish`:箱子、装备、载具、机器用「厚壁、平面、窄倒角」那一句,不再套给人和城市写的「形是圆的软的」。原来的 `DRAWN` 一字没动。
 - cyber-psycho 第 2.6 节同日的几次改动:图标 glitch 定中档、只给 glitch 专属的物品图标、图标按实际尺寸看。
