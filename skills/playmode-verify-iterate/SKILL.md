@@ -98,6 +98,7 @@ Debug.Log($"YIDE: mode={panel.CurrentMode} alpha={cg.alpha:F2} " +
 第二轮:进 Play → 全量复测 → 清单应该是空的,剩下的再修一次收掉
 ```
 进 Play 之前先列全这次要测的清单(每条流程、每种状态、每个数),一次进去全跑完。发现问题记进清单(现象、复现步骤、state dump、猜的原因)接着往下测,**不为一个问题退出去改**:停 Play、重编译、再进图一趟要几分钟,发现一个改一个会把一个功能拖成十几轮。只有问题挡住了后面所有测试(进不了图、必崩)才提前退出,退出前把它挡不到的项先测完。再复杂的功能也按两轮收:能不能两轮收,取决于第一轮测得全不全、清单列得全不全、改得完不完整。
+**多会话共用编辑器时,Play 锁跟着这一轮走,不跟着一条命令走**(12-15 勾哥):拿到锁就在这一回合里把清单跑完,中间跨多条命令不放锁,每条命令开头核 owner 是自己、用 `Tools/cargo_lock.sh phase play verify <分钟>` 续 eta;跑完、退到能安全停的状态、stop Play、release,再结束回合。不要测一项放一次锁:放了就得重排,别的线一插进来,你下一项要等十几分钟,还要重新进图摆状态。回合结束时锁还在自己名下,Stop 钩子会拦。
 **关键:停 Play 会切回 Boot 场景**(首场景)。重跑 builder/存场景前**必须先 `open_scene` 回目标场景**(如 HomeScreen),否则 builder 报 "X not found"、SaveScene 存错场景。
 
 - 停 Play:`unity command editor.playmode stop`(Coplay `stop_game` 偶尔说 "not playing";兜底 eval `EditorApplication.isPlaying = false`),然后 `unity status --until-ready` 等域重载。

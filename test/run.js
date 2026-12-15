@@ -643,6 +643,56 @@ t('9.6 标 UNVERIFIED 是合规出口 → 放行', () => {
   assert(stopAudit({ transcript_path: tp, stop_hook_active: false }) === 'pass', 'UNVERIFIED 标注不该被当成完成声明 block');
 });
 
+// 9.7–9.10 持锁闸:本会话拿过 Unity 锁,收尾时锁还在自己名下才拦。
+function fakeUnityRoot(name, locks) {
+  const root = path.join(TMP, 'unityroot-' + name);
+  fs.mkdirSync(path.join(root, 'Library'), { recursive: true });
+  for (const [kind, owner] of Object.entries(locks || {})) {
+    fs.writeFileSync(path.join(root, 'Library', 'cargo_' + kind + '.lock'),
+      JSON.stringify({ owner, phase: kind, since: '2026-12-15T09:00:00Z', eta: '2026-12-15T09:25:00Z', note: 'test' }) + '\n');
+  }
+  return root;
+}
+t('9.7 拿过 Play 锁、收尾时还在自己名下 → block', () => {
+  const root = fakeUnityRoot('held', { play: 'lock-t1' });
+  const tp = writeTranscript('lock-held', [
+    { type: 'user', message: { role: 'user', content: '进去测一下' } },
+    asstTool('Bash', { command: 'OWNER=lock-t1 Tools/cargo_lock.sh acquire play verify 30 "round1" || exit 1' }),
+    asstText('第一轮测了一半,先停一下。'),
+  ]);
+  assert(stopAudit({ session_id: 'lock-t1', transcript_path: tp, cwd: root, stop_hook_active: false }) === 'block', '持锁收尾应 block');
+});
+t('9.8 锁已经放了 → 放行', () => {
+  const root = fakeUnityRoot('released', {});
+  const tp = writeTranscript('lock-released', [
+    asstTool('Bash', { command: 'OWNER=lock-t2 Tools/cargo_lock.sh acquire play verify 30 x && run; OWNER=lock-t2 Tools/cargo_lock.sh release play' }),
+    asstText('这一轮跑完了,问题清单在下面。'),
+  ]);
+  assert(stopAudit({ session_id: 'lock-t2', transcript_path: tp, cwd: root, stop_hook_active: false }) === 'pass', '锁文件不在应放行');
+});
+t('9.9 锁在别人名下 → 放行', () => {
+  const root = fakeUnityRoot('others', { play: 'someone-else' });
+  const tp = writeTranscript('lock-others', [
+    asstTool('Bash', { command: 'OWNER=lock-t3 Tools/cargo_lock.sh acquire play verify 30 x' }),
+    asstText('拿不到锁,先做离线的。'),
+  ]);
+  assert(stopAudit({ session_id: 'lock-t3', transcript_path: tp, cwd: root, stop_hook_active: false }) === 'pass', '别人的锁不该拦我');
+});
+t('9.10 只替别人 release 过、没拿过锁 → 放行;命令里带工程路径也认得出', () => {
+  const root = fakeUnityRoot('lead', { play: 'zombie-line' });
+  const tpLead = writeTranscript('lock-lead', [
+    asstTool('Bash', { command: 'OWNER=zombie-line Tools/cargo_lock.sh release play' }),
+    asstText('僵尸锁放掉了。'),
+  ]);
+  assert(stopAudit({ session_id: 'lock-t4', transcript_path: tpLead, cwd: root, stop_hook_active: false }) === 'pass', '只 release 不算持有人');
+  const root2 = fakeUnityRoot('bypath', { compile: 'lock-t5' });
+  const tpPath = writeTranscript('lock-bypath', [
+    asstTool('Bash', { command: 'cd "' + root2.replace(/\\/g, '/') + '" && OWNER=lock-t5 Tools/cargo_lock.sh acquire compile compile 8 merge' }),
+    asstText('补丁写进去了。'),
+  ]);
+  assert(stopAudit({ session_id: 'lock-t5', transcript_path: tpPath, cwd: TMP, stop_hook_active: false }) === 'block', 'cwd 不在工程里时靠命令里的 cd 找到锁');
+});
+
 // === 10. honesty(诚实性)lint 规则:欺骗指纹当场点破,不受 expertLevel 过滤,Mock 路径跳过 ===
 const { lint } = require(path.join(SCRIPTS, 'lint-unity.js'));
 const hasRule = (fs2, rule) => fs2.some(f => f.rule === rule);

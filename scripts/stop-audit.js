@@ -9,6 +9,8 @@
 //      (改动:验证证据的扫描范围从"全会话"收窄到"本回合" —— 否则会话早期跑过一次 Play,
 //       后面每个回合都白嫖那次证据直接放行。)
 //
+//   ⑤ 持锁闸(2026-12-15):本会话拿过 Unity 的编译锁 / Play 锁,收尾时锁还在自己名下 → block(见 lock-held.js)。
+//
 // 防死循环:Claude Code 对 Stop hook 有连续 8 次 block 的硬上限,撞满是最糟的失败形态。
 //   - 按 session 计数,连续 block 达 MAX_BLOCKS 次后放行(最后一次 block 的 reason 里预告"下次放行,如实报告卡在哪")。
 //   - 两次 block 之间未完成签名没变(= 空转)也提前退化。
@@ -21,6 +23,7 @@ const scope = require(path.join(__dirname, 'scope.js'));
 const { readLocalJson, writeLocalJson } = require(path.join(__dirname, 'store.js'));
 const host = require(path.join(__dirname, 'host.js'));
 const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
+const lockHeld = require(path.join(__dirname, 'lock-held.js'));
 
 // 本机附加脚本(~/.yide-local/local-hooks.json;没有就不跑,后台分离、不影响审计)
 try { require(path.join(__dirname, 'local-hooks.js')).fire('Stop'); } catch {}
@@ -211,6 +214,17 @@ try {
       }
     }
   }
+
+  // ⑤ 持锁闸 —— 本会话拿过 Unity 锁,收尾时还挂在自己名下。续跑(stop_hook_active)时也复查,靠下面的计数退化。
+  try {
+    const entriesForLock = entries.slice();
+    const agentFp = input.agent_transcript_path;
+    if (agentFp && typeof agentFp === 'string' && agentFp !== fp && fs.existsSync(agentFp)) {
+      for (const line of readTranscriptTail(agentFp).text.split(/\r?\n/)) { const s = line.trim(); if (s) { try { entriesForLock.push(JSON.parse(s)); } catch {} } }
+    }
+    const held = lockHeld.heldLocks(entriesForLock, input.cwd);
+    if (held.length) reasons.push(lockHeld.reason(held));
+  } catch {}
 
   // 全过 → 清零计数,放行。
   if (!reasons.length) { writeBlocks(sid, null); process.exit(0); }
