@@ -5,7 +5,7 @@ description: 把活派给 OpenAI Codex CLI(sol)执行的工作法:工单模板�
 
 # Codex (gpt-5.6-sol) 执行手工作法
 
-核心分工:**主会话=大脑**(读设计 SSOT 做裁决、写工单、抽查报告、Unity Play 验收、commit/deploy);**sol=手**(读大文档、扫代码、按工单写码、出图)。什么活派给 sol 由勾哥当次说;美术工具分工见 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md`(概念图、paint-over 上色和其余 2D 件走 terra,不默认派 sol)。想让一个 Claude 子 agent 代为调度和核对 diff,派项目里的 `codex-executor` agent。
+核心分工:**主会话=大脑**(读设计 SSOT 做裁决、写工单、抽查报告、Unity Play 验收、commit/deploy);**sol=手**(读大文档、扫代码、按工单写码、出图)。什么活派给 sol 由勾哥当次说;美术工具分工见 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md`(概念图、paint-over 上色和其余 2D 件走 terra,不默认派 sol)。想让一个 Claude 子 agent 代为调度和核对 diff,派项目里的 `codex-executor` agent。codex 和 Claude、Gemini 之间怎么分活,以及 sol / terra / Astra 每单吃多少周额度、额度紧了先停什么,看 `ai-routing`。
 
 ## 1. 调用配方(踩坑后的正确姿势)
 

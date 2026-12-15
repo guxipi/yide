@@ -9,6 +9,8 @@ description: 需要发散创意时叫 Antigravity 里的 Gemini 独立出一版(
 
 这份 skill 只管一件事:到了要创意的地方,用 `scripts/ask.js` 把一道不带出题方观点的题发给 Gemini,把它的原话拿回来。走的是 Antigravity 订阅额度,不是 API key。
 
+它和 Astra 的咨询单不是一回事,也不互相替代:什么样的创意点两家都叫、Gemini 免费档的周额度怎么省,看 `ai-routing` 第 3、5 节。
+
 ## 1. 什么时候叫,什么时候不叫
 
 叫:答案没有标准解、要的是「没见过」的时候。新玩法、新机制、新模式、新活动的概念;Boss 或怪的招式构想;POI、关卡、演出的主题;新屏、KV、特效、角色的视觉方向;勾哥说雷同、没新意、要 out of box、要 second opinion;勾哥点名问 Gemini。

@@ -2,6 +2,12 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.27 — 2026-12-15 新 skill ai-routing:三家 AI 的分工和额度(勾哥:「你来决定什么时候调用谁的 CLI」「antigravity 是免费套餐,codex 100 美金(但是 codex 最近 Astra 有 3 倍的周用量),claude 200 美金」)
+- 一张表写清每类活默认叫谁(Fable 定方向、Opus 执行、Astra 知情第二意见、Gemini 盲问、sol 侦察粗活、出图按美术口径),一个创意点叫几家,codex 一次一单的槽怎么排。
+- 额度闸:各家周额度到多少先停什么;`scripts/quota.js` 读 codex 和 Gemini 的当前额度,`--history` 统计 codex 各模型每单吃多少周额度(sol 0.06%、Astra high 2.5%)。百分比是翼德定的起步数。
+- `bench/coding-01`:带 56 项隐藏测试的 C# 对比题,新接一家 CLI 时跑;12-15 Sonnet、Opus、Astra、sol 四家全对。Kimi 当天装好但账号没额度,记在第 6 节。
+- lead-orchestration、codex-executor、gemini-blind-idea 各加一句指向它。
+
 ### v0.80.26 — 2026-12-15 新 skill gemini-blind-idea:创意环节盲问 Gemini(勾哥:「Claude 很多时候的想法都比较的雷同……让他独立思考,不要给他 brief 你的 perspective」)
 - 到了要创意的地方(玩法、视觉方向),用 Antigravity CLI `agy -p` 把一道不带 Claude 观点的题发给 Gemini,原话拿回来和自己的并排给勾哥。一个创意点只问一次,不让它写代码。
 - `scripts/ask.js`:题目过 lint(拦倾向和举例)、在空临时目录里跑(不让它看到 vault 和工程)、固定 `--mode plan`、原话和用量落盘;支持看图意见(`--kind critique`)和追问(`--resume`)。
