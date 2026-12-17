@@ -94,7 +94,7 @@
 ## 7. 美术与建模通道(项目缺素材时自产到满意为止,不等美术)
 工具分工以 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md` 第一节为唯一真源;下面只是指路,和它或和各 skill 冲突时以它们为准。
 - **画风标尺**:改外观前按同一份现行口径第二节取 mo.co 参考(只用登记表里本物件那一行锁定的图,打开原图看;哪些活不用拉见 vault `013 美术/mo.co截图/README_参考怎么选.md`)。对照只和 mo.co 实机画面并排,不拿 Brawl Stars / Clash of Clans 这类旧口径当标尺。
-- **2D**:概念图(所有线)走 codex terra,配方见现行口径 `现行口径_生图与概念图.md`;其余 2D(关键帧、UI 材质、VFX 贴图、decal、局内 sprite / HUD 件)走 codex terra,用 `er-shop-mkt/references/03-出图管线.md` 的 `run_codex.sh` + `check_rollout.py`(发单前核 `-m` 是 terra)。喂哪些参考图按那份管线和 `reference-replicate` 写的来;paint-over 上色单派 terra,喂图按 `er-blender` 08。
+- **2D**:概念图(所有线)走 codex sol,配方见现行口径 `现行口径_生图与概念图.md`;其余 2D(关键帧、UI 材质、VFX 贴图、decal、局内 sprite / HUD 件)走 codex terra,用 `er-shop-mkt/references/03-出图管线.md` 的 `run_codex.sh` + `check_rollout.py`(`run_codex.sh` 默认是 sol,这类件带 `CODEX_MODEL=gpt-6.1-terra`)。喂哪些参考图按那份管线和 `reference-replicate` 写的来;paint-over 上色单派 sol,喂图按 `er-blender` 08。
 - **图标(物品/资源/货币/奖励/装扮)**:默认 codex,规矩按 `er-icon-gen`(gemini 工具箱只在 codex 做不了时用);**UI 功能图标和头像**:codex(功能图标以底栏 tab 图标当 style ref,头像以六张英雄头像当画风参考);**头像框**:`er-frame-gen`;**礼包/营销 KV**:`er-shop-mkt`。
 - **地形上的植物、地面、崖壁、大量散布件**:默认 Unity 编辑器 + codex 合作(Lab 生成器);Blender、Tripo 或新路线可以试,按实拍并排判。POI 里的植物(花坛、垂藤、树池树)是另一类,走 `er-blender`,分法看它的路由表。
 - **复杂刚性单件**(怪物底模、陶罐、残骸、巢穴、基地建筑底模):默认 Tripo **网页版 Studio**(CLI / API 想试先在一件上对比);POI 建筑默认在 Blender 里部件化做(`er-blender` 07);之后 `er-blender` 精修 → `gaoguang-3d` 入库。

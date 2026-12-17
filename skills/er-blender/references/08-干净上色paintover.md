@@ -29,11 +29,11 @@
 
 ### 贴图:原理
 
-在 Blender 里把模型按固定视角正交渲成"画布"(只有固有色 Emission,不乘 AO、不打任何光,纯绿底)→ terra 在画布上原位上色 → 配准回画布 → hardhue 纠意外色漂 → 每个面挑最正对、看得见它的视角,把画投影回 UV → 每类物件出一张图集。
+在 Blender 里把模型按固定视角正交渲成"画布"(只有固有色 Emission,不乘 AO、不打任何光,纯绿底)→ sol 在画布上原位上色 → 配准回画布 → hardhue 纠意外色漂 → 每个面挑最正对、看得见它的视角,把画投影回 UV → 每类物件出一张图集。
 
-上色单派 terra(`gpt-6.1-terra`,勾哥按成本定),不派 sol;`run_codex.sh` 默认是 sol,命令里必须带 `CODEX_MODEL=gpt-6.1-terra`。image 1 永远是本张画布,terra 在它上面原位改、版式不动,颜色就是画布上的颜色(= 无 hue 概念图本色)。可选参考两种:`prompt.card` = 本件自己的拆件格,只学笔触放在哪、多疏多密;`prompt.style_refs` = mo.co 笔触参考(首选 vault `013 美术/mo.co截图/车辆语言基准_20261127/` 的原图或裁区),只学笔触形状、大小、疏密和顺结构的放法。两种参考的提示词都写死「颜色、色调、光照、阴影、环境色只看 image 1」,回图照常跑 hardhue 和 `img_colorcheck.py`。发光件写进 `prompt.lights`,只在发光件自己身上画亮芯 + 自身色边,不往墙面、地面、邻件画光(铁规 0);周围的光交给 Unity 的灯和 emission。
+上色单派 sol(12-17 勾哥:「概念图和上色走 sol」),`run_codex.sh` 默认就是 sol,不用带 `CODEX_MODEL`。例外是城市地面铺装(板缝、广场砖、路缘面、路面字形),勾哥 12-03 点名 terra,那几张带 `CODEX_MODEL=gpt-6.1-terra`。image 1 永远是本张画布,sol 在它上面原位改、版式不动,颜色就是画布上的颜色(= 无 hue 概念图本色)。可选参考两种:`prompt.card` = 本件自己的拆件格,只学笔触放在哪、多疏多密;`prompt.style_refs` = mo.co 笔触参考(首选 vault `013 美术/mo.co截图/车辆语言基准_20261127/` 的原图或裁区),只学笔触形状、大小、疏密和顺结构的放法。两种参考的提示词都写死「颜色、色调、光照、阴影、环境色只看 image 1」,回图照常跑 hardhue 和 `img_colorcheck.py`。发光件写进 `prompt.lights`,只在发光件自己身上画亮芯 + 自身色边,不往墙面、地面、邻件画光(铁规 0);周围的光交给 Unity 的灯和 emission。
 
-分工:贴图这一路的生图由 codex terra 画;顶点色、程序化笔触、shader 这类路线由 Claude 做,能出 00 那种笔触就算数。不许拿占位色块冒充上色交付;Claude 出底稿、配准、投影、验收。看图验收必须亲眼看。
+分工:贴图这一路的生图由 codex sol 画;顶点色、程序化笔触、shader 这类路线由 Claude 做,能出 00 那种笔触就算数。不许拿占位色块冒充上色交付;Claude 出底稿、配准、投影、验收。看图验收必须亲眼看。
 
 **ER 的游戏镜头不转**(V5:从南 46° 俯视;换了镜头就按新镜头定主视角)。所以主视角就是"游戏镜头方向的正交视图 G",再补 E/W 侧视(0.6 倍密度,只在屏幕边缘斜着看到);朝北的面永远不上屏幕,不画。这样画的正好是玩家看到的那一面,张数也只有六面全画的一半左右。
 
@@ -42,9 +42,9 @@
 B="<blender.exe>"; S=<yide>/skills/er-blender/scripts/paintover; W=<工作目录>; CFG=<配置>.json
 "$B" -b <场景>.blend --factory-startup -P $S/po_canvas.py --python-exit-code 1 -- --cfg $CFG --out $W     # 1 底稿
 py -3 $S/po_prompts.py $CFG $W                                                                             # 2 提示词(末行打出每单参考张数 N = 1 + card + style_refs 张数,也写进 refcount_<set>.txt)
-cat $W/joblist_<set>.txt | xargs -P 4 -I{} env CODEX_MODEL=gpt-6.1-terra bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh $W {} $N # 2 terra 上色(放进一个 run_in_background;不带 CODEX_MODEL 跑出去的是 sol)
+cat $W/joblist_<set>.txt | xargs -P 4 -I{} bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh $W {} $N # 2 sol 上色(放进一个 run_in_background;城市地面铺装那几张前面加 env CODEX_MODEL=gpt-6.1-terra)
 py -3 $S/po_register.py $W --set <set>                                                                     # 3 配准 + 门(绿色 / 黄绿物件加 --strict-key;稀疏侧视 ECC 发散加 --identity)
-py -3 $S/po_hardhue.py $W <sheet> ...                                                                        # 3.5 纠意外色漂:轮廓内逐像素 a/b 换回底稿(多色分件跟着底稿保留)、保留 terra 画的 L(笔触);和底稿差 > 24 的(本模型的灯)保留;`--lock-l` 连 L 一起换回 = 抹掉笔触,只在笔触画坏时用;po_colorlock(按类锁到 palette)不默认跑
+py -3 $S/po_hardhue.py $W <sheet> ...                                                                        # 3.5 纠意外色漂:轮廓内逐像素 a/b 换回底稿(多色分件跟着底稿保留)、保留 sol 画的 L(笔触);和底稿差 > 24 的(本模型的灯)保留;`--lock-l` 连 L 一起换回 = 抹掉笔触,只在笔触画坏时用;po_colorlock(按类锁到 palette)不默认跑
 "$B" -b <场景>.blend --factory-startup -P $S/po_project.py --python-exit-code 1 -- --cfg $CFG --work $W   # 4 投影 + 图集
 "$B" -b <场景>_painted.blend --factory-startup -P $S/po_review.py --python-exit-code 1 -- --out $W --groups "标签=前缀"  # 5 评审图
 py -3 $S/po_board.py <板>.png 2 760 "之前" a.png "之后" b.png ...                                          # 对照板
@@ -71,7 +71,7 @@ py -3 $S/po_board.py <板>.png 2 760 "之前" a.png "之后" b.png ...          
 参考:人造物外形只挂我们认可的概念图 / 场景图;画法对标 `车辆语言基准_20261127/`(见 00)。`贴图风格基准/moco清透感_20261109/` 只用来看「固有色干净、不发灰」,不当笔触基准。
 
 ### 贴图:门(全部要过)
-1. **terra 门**:`run_codex.sh` 自动核 rollout,参考图张数必须等于 po_prompts 打出的 N。REJECT 原样重跑一次;连续两次 REJECT 停下查原因。
+1. **出图门**:`run_codex.sh` 自动核 rollout,参考图张数必须等于 po_prompts 打出的 N。REJECT 原样重跑一次;连续两次 REJECT 停下查原因。
 2. **配准门**:`po_register` 判 PASS = 仿射配准后轮廓吻合度 ≥ 0.965,且 Lab 色漂 < 12(正常的 sheet 实测 0.970~0.999)。
 3. **内部漂移,必须人看**:轮廓门看不出"轮廓里的东西被挪了"(例如屋顶俯视是个矩形,肋画歪了也照样 PASS)。每张 sheet 和画布上下叠着看一遍。
 4. **评审门**:46° 全景、3/4、游戏距离各一张,前后对比;再和 `车辆语言基准_20261127/` 原图并排,按 00 第五节逐项写差在哪(平面与倒角、体块、笔触是不是稀疏宽扁顺结构的硬边块面、安静区域够不够、固有色稳不稳、底色里有没有 AO / 投影 / 环境色 / 溢光)。刷毛颗粒、厚涂、乱线、密集划痕、做旧、每条边一圈亮线、投影拼接处的明暗跳变,有就重画。hardhue 后同一部件两端各取一次色,色相差肉眼可见 = 没锁住;找到一处漂移整个 POI 每类材质一起扫。硬锁后实机增益要重标。有绿色、有品红(没投上的面)、有错位的竖纹 = 回去查,不交。

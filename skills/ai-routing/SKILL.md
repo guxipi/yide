@@ -29,16 +29,23 @@ codex 那一列是 12-09 到 12-13 四百多单的平均。勾哥 12-15 说 Astr
 | 找解决方案的创意点 | Fable 自己出一份,Astra(medium)出一份对撞 |
 | 要「没见过」的创意(新玩法、新模式、视觉方向),或勾哥嫌雷同 | 上一行之外再加 Gemini 盲问一份 |
 | 地编里的空间、位置、visual 问题 | Astra |
-| 执行:写码、试玩稿、HTML 稿、Blender、进引擎 | Opus 会话(`start_session`,勾哥看得到) |
-| 读大文档、扫代码做侦察、费 token 的粗活 | sol(read-only),或 Claude 的 Explore 子 agent |
-| 出图 | 按 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`(terra、sol、gemini 工具箱各管一类) |
+| 进工程的代码:Unity C#、CloudCode 服务端 | Opus 会话(`start_session`,勾哥看得到),不派 sol |
+| 其余执行:试玩稿、HTML 稿、Blender、进引擎 | Opus 会话;美术口径里点名给别家的件照那份 |
+| 读大文档、扫代码做侦察、查资料 | sol(read-only),或 Claude 的 Explore 子 agent |
+| 不进工程的一次性脚本、批量处理数据 | sol |
+| 概念图、paint-over 上色 | sol |
+| 其余出图 | 按 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`(terra、sol、gemini 工具箱各管一类) |
 | 强一致核心(交易、经济、存档、服务端)的改动,合入前独立复核 | 换一家模型 read-only 看 diff:Astra(medium)或 sol(high) |
 
-前六行都是勾哥已经说过的规矩,原话和例外在 vault `07 - AI上下文/AI记忆/工作法/` 的这两条里:`feedback-creative-points-consult-astra-first-20261130`(Fable 做策划和主美,执行一律开 Opus 会话,创意两边都要出)、`feedback-creative-steps-blind-ask-gemini-20261215`。勾哥当次点名谁做,照他说的。
+代码、侦察、脚本、概念图和上色、复核这几行是 2026-12-17 勾哥批的。他的原话:「因为 codex 喜欢写防御性代码，所以进 unity 的代码有 opus 写，其它的地方可以尽量用 sol」,看过分工表后又说「概念图和上色走 sol，按照这个改」。
+
+派写码单(给 Opus 也一样)写死一句:不加没要求的判空、try-catch 和 fallback,引用缺了就让它报错。兜底会把没接上的引用变成「没反应」,CloudCode 端点的 try-catch 就吞过空引用,看着全成功、存档一个字没写。外部输入和网络请求该处理的错误照常处理。
+
+定方向、创意、地编和 Opus 执行这几行更早就定了,原话和例外在 vault `07 - AI上下文/AI记忆/工作法/` 的这两条里:`feedback-creative-points-consult-astra-first-20261130`(Fable 做策划和主美,执行一律开 Opus 会话,创意两边都要出)、`feedback-creative-steps-blind-ask-gemini-20261215`。勾哥当次点名谁做,照他说的。
 
 总控代勾哥定事时自己按上下文判断、当场定,不先发咨询单问 Astra。表里原来有一行「代定前先听 Astra 的意见」,12-15 勾哥看到后说「这个没有必要吧?」,删了。
 
-最后一行「换一家复核」是翼德 12-15 自己定的,勾哥没批过:写这段代码的模型自己复查容易看不出自己的盲区,换一家看一遍只花 sol 的 0.06% 或 Astra 的 1.2%。
+最后一行换一家复核的理由:写这段代码的模型自己复查容易看不出自己的盲区,换一家看一遍只花 sol 的 0.06% 或 Astra 的 1.2%。
 
 两条不变的线:Gemini 不写代码、不进 vault 和工程目录;勾哥已拍的硬规矩不拿去问任何一家。
 

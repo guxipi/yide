@@ -1,16 +1,16 @@
-"""Step 2 · colour-pass prompt files (painted by codex terra, 11-07).   py -3 po_prompts.py <cfg.json> <work_dir>
+"""Step 2 · colour-pass prompt files (painted by codex sol, 12-17).   py -3 po_prompts.py <cfg.json> <work_dir>
 
 Finish = er-blender references/00-造型与笔触标准.md (勾哥 11-27, mo.co vehicle reference): keep the 3D volume, add a FEW
 broad, flat, opaque, hard-edged hand-painted blocks (slanted rectangles, wedges, short bars, local planar highlights) that
 follow the structure and bevels, leave large quiet areas, matte, low noise. Value changes only, in the SAME hue as image 1.
-Colour vs light: image 1 (the canvas) carries each part's designed base colour (= the no-hue concept colour); terra may not
+Colour vs light: image 1 (the canvas) carries each part's designed base colour (= the no-hue concept colour); the painter may not
 add AO, cast shadow, directional light, environment / sky / bounce tint, warm highlights, blue-violet shadows or a colour
 grade - Unity LabLit and the scene lights do that. Designed multi-colour parts, logos and decals stay as they are.
 Lights: only the model's own emitters, painted on themselves only (iron rule 0, 11-10).
 After registration run po_hardhue.py (puts the canvas a/b back pixel by pixel, keeps the painted value = the strokes).
 
 Writes <work>/p_<sheet>.txt for every sheet in canvas/<set>_meta.json, joblist_<set>.txt and refcount_<set>.txt.
-Run each with:  bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh <work_dir> <sheet> <N>   (CODEX_MODEL=gpt-6.1-terra)
+Run each with:  bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh <work_dir> <sheet> <N>   (default model sol; city ground paving: CODEX_MODEL=gpt-6.1-terra)
 4 in parallel via xargs -P 4 inside ONE run_in_background command; REJECT -> rerun once unchanged.
 
 cfg.prompt fields: what (what the sheet shows), colors (base colours to keep, e.g. "white shell #E8E8E6 (neutral white),
