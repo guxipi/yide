@@ -37,7 +37,7 @@
 node scripts/install-codex.js
 ```
 
-它把本仓注册成 Codex 本地 marketplace 并安装 `yide@guji-tools`(简报、共用记忆、红线拦截、Stop 闸、12 个 skills),再给 `~/.codex/config.toml` 补两样:`project_doc_fallback_filenames = ["CLAUDE.md"]` 让 Codex 读 CLAUDE.md,`writable_roots` 放开大脑、`~/.yide-local` 和 Claude 项目记忆，好让 Codex 登记 scope、写回记忆。改 config 前会备份，改完让 Codex 自己解析一遍，解析失败就自动还原。
+它把本仓注册成 Codex 本地 marketplace 并安装 `yide@guji-tools`(简报、共用记忆、红线拦截、Stop 闸、全部 skills),再给 `~/.codex/config.toml` 补两样:`project_doc_fallback_filenames = ["CLAUDE.md"]` 让 Codex 读 CLAUDE.md,`writable_roots` 放开大脑、`~/.yide-local` 和 Claude 项目记忆，好让 Codex 登记 scope、写回记忆。改 config 前会备份，改完让 Codex 自己解析一遍，解析失败就自动还原。
 
 装完必须人做一步：在 Codex 里输入 `/hooks`,把翼德的 hooks 逐条 trust。Codex 按 hook 内容哈希记信任，`hooks/hooks.codex.json` 不改就只需要信任一次。改了插件代码后重跑 `codex plugin add yide@guji-tools`,Codex 才会重新拷贝到缓存。
 
@@ -51,7 +51,7 @@ node scripts/install-codex.js
 
 > 两个 `yide` 是**插件名 : 技能名**(你把插件和技能都叫了 yide)。`/yide:yide` 只在**装了该插件的机器**上有效;裸开发源码(没 `/plugin install`)打它会报 `Unknown command`。
 
-**全部 20 个动作**(`<X>` 就是 `/yide:yide X` 里的那个词):
+**全部动作**(`<X>` 就是 `/yide:yide X` 里的那个词):
 
 | 动作词 `<X>` | 也可这样喊(自然语言) | 干什么 |
 |---|---|---|
@@ -117,12 +117,12 @@ yide/
 ├── .claude-plugin/{plugin.json, marketplace.json}
 ├── SKILL.md                 # 单一 /yide 入口(派发)
 ├── skills/                  # 翼德托管的项目层 skill(自动发现,/yide:<名> 命名空间;v0.30.0 起)
-├── actions/                 # 按需加载:onboard/record/brief/consolidate/update/qa/review/note/distill/experts/prompts/plan/mockup/ui/storyboard/docs/playtest/voice/zhanji/doctor
+├── actions/                 # 按需加载:onboard/record/brief/consolidate/update/qa/review/note/distill/experts/prompts/plan/mockup/ui/storyboard/docs/playtest/voice/zhanji/polish/doctor
 ├── hooks/hooks.json         # exec 形式(Windows-safe)
 ├── scripts/*.js             # 全 Node,无第三方依赖
 ├── templates/brain/         # onboard 时复制到 ~/.yide
 ├── templates/qa/            # bug SOP / 报告模板 / EvidenceCapture.cs
-└── integrations/            # 可选:telegram(随手记)/ unity-mcp(看 Editor)/ android(真机取证)/ confluence(项目文档)/ playtest-capture(冻帧标注+本地转写)/ voice-prompt(语音喂 prompt)
+└── integrations/            # 可选:telegram(随手记)/ unity-mcp(看 Editor)/ android(真机取证)/ confluence(项目文档)/ playtest-capture(冻帧标注+本地转写)/ voice-prompt(语音喂 prompt)/ unity-smartmerge(场景和 prefab 合并)
 ```
 
 ## 跨平台 / Windows
