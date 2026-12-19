@@ -9,7 +9,7 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 
 > **改版先出稿:页面改版先走 `ui-screen-redo`,勾哥批了 HTML 才进 Unity;实机改版被打回要重排的,也先回到 HTML。** 下文「第一轮可以出 mock、方向一定就只改真 prefab」说的是批复之后的事。
 
-> **本 skill 里的 SuperCasual kit 配方只对旧屏成立。** 现行视觉 kit 是 CARGO(vault `013 美术/UI_CARGO/`,现行稿 `mock/kit_v12.html`);下文「勾哥定的硬口径」是 10-13 两个弹窗那一单的口径,和 vault `013 美术/AI记忆/现行口径_UI视觉kit.md` 冲突时以它为准,例如:文字任何情况下都不描边(11-18)、后退和关闭键放右上角(11-19)、切边统一 12 设计像素(11-19)、礼包和促销弹窗做异形(11-18)。
+> **本 skill 里的 SuperCasual kit 配方只对旧屏成立。** 现行视觉 kit 是 CARGO(vault `013 美术/UI_CARGO/`,现行稿 `mock/kit_v12.html`);下文「勾哥定的硬口径」是 10-13 两个弹窗那一单的口径,和 vault `013 美术/AI记忆/现行口径_UI视觉kit.md` 冲突时以它为准,例如:文字任何情况下都不描边、后退和关闭键放右上角、切边统一 12 设计像素、礼包和促销弹窗做异形。
 
 把一个"代码生成的平面色块界面"重做成成品级。**先读 `ui-placement` skill**(执行纪律、截图通道、RectTransform 坑)——本 skill 不重复它,只讲它之上的"做到好看"。
 
@@ -18,7 +18,7 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 
 ## 目标水准:先读参考资料第 9 节
 
-**2026-10-26 起先过 CARGO 规则**:任何 Extraction UI 屏(新做、换皮、验收)先读 vault `01 - 星际拓荒重构/013 美术/UI_CARGO/CARGO_tokens.md` 的第十五节(底色层级:白=活/纸=地面/灰纸=死/牛皮=货/墨板=读数,相邻层不同色)和第十六节(可读性五通道:字阶 72/48/40/32、字色 INK/INK_2、间距 16/40/32、对齐一条边、一块一事),逐容器过六个问题;验法是"改前 / 只换底色 / 五通道全上"三列板(`mock/basecolor_board.html`)。
+**先过 CARGO 规则**:任何 Extraction UI 屏(新做、换皮、验收)先读 vault `01 - 星际拓荒重构/013 美术/UI_CARGO/CARGO_tokens.md` 的第十五节(底色层级:白=活/纸=地面/灰纸=死/牛皮=货/墨板=读数,相邻层不同色)和第十六节(可读性五通道:字阶 72/48/40/32、字色 INK/INK_2、间距 16/40/32、对齐一条边、一块一事),逐容器过六个问题;验法是"改前 / 只换底色 / 五通道全上"三列板(`mock/basecolor_board.html`)。
 **目标水准和验收以 ER 美术规范为准**(目标和红线;UI 的详细观察和判断方法在 `ER美术规范_参考资料.md` 第 9 节,只是参考):vault `01 - 星际拓荒重构/013 美术/ER美术规范.md`。这里的"成品级"指玩家打开一屏三秒内知道这屏干什么、该点哪,不是"做得更花"。ER 现在 UI 的毛病是太满、太圆、太吵,所以总纲要的结果是:一屏一件事(行动型页面一个主按钮,选择型页面突出当前选中或唯一推荐位);入口分级,低频入口不在首屏抢位置;红点和角标只给现在不处理就会损失的东西;分组靠间距看出来,不靠加框;形状利落不圆润,看不到双层边、内倒角高光、粗黑描边;颜色收敛,一个底色一个强调色加一两个语义色,蓝色不满屏,深底读起来是深色而不是黑;内容(物品、角色、奖励)是主角,框和底板是配角。红线第 6 条(蓝不满屏)、第 7 条(不 busy、不圆润)不可越过;交付前过参考资料 9.5 的自检和 9.3 的四项数字。
 
 下面的 kit 配方、层叠和动效都是工程里验证过的做法,用来服务层级,不是越丰富越好;叠上去让层级更糊、更吵的就删掉。不用 kit 也行,结果过总纲门槛即可。
@@ -32,7 +32,7 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 2. 第一轮可以出 mock 定方向(竞品只借布局和层次);**方向一定就只改真 prefab,每轮给勾哥的是 Play 截图**(`ScreenCapture.CaptureScreenshot`,1080×2340)。mock 和 builder 两套组装代码必出偏差,方向定了还改 mock 只会多返工。
 3. 有 builder 的 prefab 改 builder 再跑(CARGO 屏一律改 builder 重跑;其它屏菜单覆盖前确认没有没进 builder 的改动);没有 builder 的直接 `PrefabUtility.LoadPrefabContents` 改结构 → `SaveAsPrefabAsset`。脚本改成序列化引用,不按节点名查。
 4. 进 Play 走真入口打开,每个变体都开一遍(单格 / 多格 / 不同礼包),state dump(文本、`characterCount`、active、屏上 rect)+ 截图;关闭键走真 `onClick`。测完停 Play,只提交本单文件。
-5. **遮挡检查是交付硬门(勾哥 10-13 点名)**:每屏两道都过才算完。① 脚本:关键元素(标题 / 副标题 / 内容行 / 按钮 / 倒计时 / 角标 / info)屏上矩形两两求交,TMP 按**可见字形轮廓**(`characterInfo` 的 bottomLeft/topRight)算,别用 `textBounds`(含整行行高,Saira ≈1.57em,会大量误报),重叠 >3% 或出卡/出窗即红;有意的叠放(贴纸角标压按钮沿)显式豁免。脚本在 vault `013 美术/工具/ui_occlusion_check.cs`。② 肉眼:人物的脸、手、主道具不许被任何 UI 压住,压插画的元素优先放插画空景一侧。
+5. **遮挡检查是交付硬门**:每屏两道都过才算完。① 脚本:关键元素(标题 / 副标题 / 内容行 / 按钮 / 倒计时 / 角标 / info)屏上矩形两两求交,TMP 按**可见字形轮廓**(`characterInfo` 的 bottomLeft/topRight)算,别用 `textBounds`(含整行行高,Saira ≈1.57em,会大量误报),重叠 >3% 或出卡/出窗即红;有意的叠放(贴纸角标压按钮沿)显式豁免。脚本在 vault `013 美术/工具/ui_occlusion_check.cs`。② 肉眼:人物的脸、手、主道具不许被任何 UI 压住,压插画的元素优先放插画空景一侧。
 
 **旧屏(SuperCasual)的硬口径**
 - 组件默认用 SuperCasual kit 现成 prefab(少用大圆角),不用粉色;自己画 / 代码渲按钮和底板可以试,结果过总纲、和 kit 件实拍并排判(见下文「底图优先用美术资产」)。已验证可直接嵌套的件:`Popup09_Topbar_Divided_Label_*` 壳(顶栏放大到 ~170)、`Button01_l_BtnText_Yellow`(价格直接写在按钮上)、`BorderFrame_Oval58_Dark`(倒计时套件 = 深底 + `Icon_Timer`,倒计时不在正中就用它)、`Label_Parallelogram_Yellow`(ONE-TIME / PICK ONE 角标)、`Title_LIne03_Divider`(YOU GET / PICK ONE 分隔)、`CardFrame04_FocusBorder`(选中框)。
@@ -59,7 +59,7 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 | 倒计时 / 角标压脸 | 放插画空景一侧(右上);跑遮挡检查 + 看脸 |
 | 关掉弹窗又弹出来 | 不是 bug:`HomeAttentionDirector` 排队,手动先开的话关闭后它补弹;排队里有几个就会依次弹 |
 
-## Refine 工单六步(缺省流程,2026-07-07 契约 §8 原文)
+## Refine 工单六步(缺省流程)
 旧屏 UI refine 的缺省框架(CARGO 屏的件以 vault `UI_CARGO/mock/kit_v12.html` 为准,kit 没有的件先补进 kit,见现行口径_UI视觉kit「现行稿和文件在哪」);硬契约全文见 `Claude Feature Docs/UI Visual Design/Visual_Refine_Contract.md`,范式库见同目录 `Pattern_Catalog/`。下面的第〇~五步是这六步在本 skill 里的展开。
 1. 读 `Pattern_Catalog/` 声明本次套哪条范式(套不上 = 先扩范式库问勾哥,**禁 freestyle**);
 2. F8 `ScreenCapture.CaptureScreenshot` 截基线;
@@ -72,7 +72,7 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 
 ## 第〇步:侦察永远先行,别急着写代码
 
-勾哥说某屏难看、不对、「想办法 fix」时，动手前先查这屏的来历：找已批稿(vault mock 目录、落地提交的说明里有路径),`git log --all` 看落地后谁动过，只读 eval 或实拍看缺的那块在数据里有没有。第一条回复就说清：这屏是现有的还是新做的、哪次提交落的、和已批稿差在哪、是丢了、被改了还是没显示对。稿里有的按稿修回来，不另起版式;他问什么弄坏的，给提交号和原因，并按同一原因把同类读取点扫一遍(12-04)。
+勾哥说某屏难看、不对、「想办法 fix」时，动手前先查这屏的来历：找已批稿(vault mock 目录、落地提交的说明里有路径),`git log --all` 看落地后谁动过，只读 eval 或实拍看缺的那块在数据里有没有。第一条回复就说清：这屏是现有的还是新做的、哪次提交落的、和已批稿差在哪、是丢了、被改了还是没显示对。稿里有的按稿修回来，不另起版式;他问什么弄坏的，给提交号和原因，并按同一原因把同类读取点扫一遍。
 
 1. 读目标界面的 **runtime 脚本**(serialized 字段 = 你必须保留的 wiring 接口;public API = 调用方依赖)。
 2. 找它的**建造方式**并判轨(规则见 `ui-placement`「真源模型」):**已 prefab 化的屏**直接改 prefab,对应 builder 已退役(菜单带 `(retired)`),禁止重跑;**还没迁的旧屏**由 `Assets/Scripts/Editor/Setup/*Setup.cs` 生成,改 builder + Rebuild 菜单,顺手 prefab 化。两种都不在场景实例上手摆;勾哥手摆过的几何不动。
@@ -91,22 +91,22 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
    - 中心 A=0、边缘 A>0 → **描边框**(敢放心叠在内容上);
    - `.meta` 里 `spriteBorder` 非零 → 可 Sliced;为零(光效类)→ 只能 Simple,别 sliced 拉伸。
    - 拿不准 sprite 长相就 Read 那张 PNG 看图。
-5. **尺寸换算**:kit demo 与本项目 kit 屏同基准 **1080×2340 / Match 0.487**,measured px **1:1 照抄**(真源 `UI_Placement_Rules.md`,2026-06-14 RATIFIED)。旧的「canvas 1440×2560 → ×1.33」对 kit 屏**已废弃,别再用**。
+5. **尺寸换算**:kit demo 与本项目 kit 屏同基准 **1080×2340 / Match 0.487**,measured px **1:1 照抄**(真源 `UI_Placement_Rules.md`)。旧的「canvas 1440×2560 → ×1.33」对 kit 屏**已废弃,别再用**。
 
 ## 第二步:视觉语言(从 kit 提炼的做法,结果以参考资料第 9 节为准)
 
 - **状态即 tint**:同一张白 sprite,状态只换颜色(已领 / 当前 / 未来、免费 / 付费这类),色值从 kit demo 的 dump 里抄,不自己调。
 - **层叠配方(z 序=创建顺序)**:`Bg(tint, sliced, inset≈2-4)` → 内容层(`Light`高光 / `Gradient` / `Pattern` tiled α≈0.05-0.25 底纹) → `Border`(黑描边, sliced, 全尺寸) → `Glow`(图标后光斑) → 图标 → 文字。逐层都来自 kit 同名 sprite 家族。这是 kit demo 的满配;按参考资料 9.1,结果上不能读出双层边、内倒角高光和粗黑描边,层数够把内容托起来就停,用不上的层不加。
 - **复用既有家族保持全游戏一致**:ticket 弹窗家族(`Popup_Ticket_Bg/Gradient/Border/BottomPattern`+撕票线)、卡片 `CardFrame04_*`、奖励格 `ItemFrame00~03_*`、气泡格 `BubbleFrame05_*`、ribbon `Title_Ribbon01/02_*`。新界面先问"哪个家族最近",别每次发明新皮。
-- **字体与字色(2026-10-12 勾哥定稿,优先于下面的旧口径)**:除主页 START 外所有 UI 文字用 Saira(`Assets/Fonts/Saira/`;标题 SairaCondensed-Black、按钮/导航/数字/标签 SairaCondensed-ExtraBold、正文 Saira-Bold、小字 Saira-SemiBold,字号放大到字高不小于原字体);字色按底色定——纯色底只换字色(浅底同色系深色字、深底白字)→ 按钮白字或同色系深字二选一 → 压插画用轻投影,还读不清就改字下面的底(遮罩、渐变);界面文字任何情况下都不描边(11-18),3D 画面上的飘字可带细描边或投影(11-20);对比度小字 ≥4.5、大字 ≥3,交付前自己量。规则全文见工程 CLAUDE.md UI 字体铁规第 2、5 条和 vault ER美术规范 "文字要读得清" 一条;还没迁 Saira 的旧屏沿用下面的旧口径。
-- **文字(旧屏口径)**(2026-07-07 修订,对齐字体二分制):**Title / 大数字 = CookieRun Black Outline SDF**,**其余一切非 title 文字(正文/按钮/标签/描述)= `Cairo_Line_Black SDF`**;两者都白色 + 自带深描边(任何底色可读;勾哥明确不要黑字;参考资料 9.9:描边只是一圈轮廓,看起来是深彩色而不是纯黑),都必挂 CJK fallback 链(NotoSansCJKsc→ZCOOLKuaiLe)。一律 `enableAutoSizing(min≈26, max=设计值)` + `textWrappingMode = NoWrap` 防溢出换行。深色字只许出现在明确浅底(如 BP 行内 navy)。
+- **字体与字色(优先于下面的旧口径)**:除主页 START 外所有 UI 文字用 Saira(`Assets/Fonts/Saira/`;标题 SairaCondensed-Black、按钮/导航/数字/标签 SairaCondensed-ExtraBold、正文 Saira-Bold、小字 Saira-SemiBold,字号放大到字高不小于原字体);字色按底色定——纯色底只换字色(浅底同色系深色字、深底白字)→ 按钮白字或同色系深字二选一 → 压插画用轻投影,还读不清就改字下面的底(遮罩、渐变);界面文字任何情况下都不描边,3D 画面上的飘字可带细描边或投影;对比度小字 ≥4.5、大字 ≥3,交付前自己量。规则全文见工程 CLAUDE.md UI 字体铁规第 2、5 条和 vault ER美术规范 "文字要读得清" 一条;还没迁 Saira 的旧屏沿用下面的旧口径。
+- **文字(旧屏口径)**(对齐字体二分制):**Title / 大数字 = CookieRun Black Outline SDF**,**其余一切非 title 文字(正文/按钮/标签/描述)= `Cairo_Line_Black SDF`**;两者都白色 + 自带深描边(任何底色可读;勾哥明确不要黑字;参考资料 9.9:描边只是一圈轮廓,看起来是深彩色而不是纯黑),都必挂 CJK fallback 链(NotoSansCJKsc→ZCOOLKuaiLe)。一律 `enableAutoSizing(min≈26, max=设计值)` + `textWrappingMode = NoWrap` 防溢出换行。深色字只许出现在明确浅底(如 BP 行内 navy)。
 - **"当前/可点"要一眼看得出来**:kit 的 TODAY 卡用的是 focus 双层(`FocusGlow` 青色外扩 + `FocusBorder` 白描边)+ 特效组(`Image_Effect_Rotate` 旋转光线 + `Image_Effect_Star01/Square` 星星方块)+ 呼吸 scale,这些手段可以挑着用。但一屏只有一个东西在用强调色和动效喊"点我"(参考资料 9.11),别把这整套满配铺到每个可点元素上。
 - **炫目领奖配方**(`9_PopupFullScreen_RewardItems` 提炼,奖励物品是画面主角):dim 压暗背景(kit 原配是 ≥0.9 的黑;参考资料 9.3 要深底读起来是"深"而不是"黑",颜色和深度以过门槛为准)→ 放射光芒 `Image_Effect_Light01_Yellow` → **旋转光圈 `Image_Effect_Rotate` 必须建在光芒之后**(否则被亮区吃掉看不见)→ `Glow_Circle01` 光晕 → 彩带 `Image_Papers` → ribbon → 奖励卡行。
 - 装饰图 `raycastTarget=false` 一律关;通用图标在 `IconMisc/`、物品图标 `Icon_ItemIcons/256/`、demo 大图标 `Demo/Demo_ItemIcon/`。
 
 ## 第三步:动效语言(DOTween,数值实跑校准)
 
-**整屏节奏**(HTML 稿和 DOTween 通用;2026-12-03 摘自一篇界面动效帖的做法,2–3 帧这类数值还没在 ER 实跑校准,落 Unity 后按实拍调):
+**整屏节奏**(HTML 稿和 DOTween 通用;摘自一篇界面动效帖的做法,2–3 帧这类数值落 Unity 后按实拍调):
 - 一屏一个主运动。整块 UI 层沿同一个方向进出(从左、从下二选一),块内再按层级拉开差异:前景件位移远一点、晚一点到,底板位移短、先到,不各自从不同方向飞。场景底图、KV 原画、立绘不参与(现行口径_UI视觉kit 11-19 静止那条)。
 - 落位用减速加一点回弹(OutBack、OutQuart),不用 Linear,不硬停。
 - 错帧分两级。组和组之间是一拍(0.12–0.14s;奖励、揭晓、结算这类每项都是一个信息点的,按现行口径一拍只出一组);组内的标题、图标、数字、文字只错 2–3 帧(约 33–50ms),alpha 和 scale(约 0.9→1)一起起,目的是不让整块同时浮现。普通列表行用组内这一档,不要每行隔 0.12s,十行就拖到 1.2s。
@@ -153,9 +153,9 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 | 光效叠不出来 | 旋转光圈/星星必须建在亮光层**之后**;dim 太浅光效不炸(kit 原配 ≥0.9,颜色按参考资料 9.3 用深色别用纯黑) |
 | 撕票线 | `Popup_Ticket_BottomPattern` 用 **Tiled** 挂在底条顶边 y+14 |
 
-## 视觉/交互契约要点(2026-07-07,全文见 Visual_Refine_Contract.md)
+## 视觉/交互契约要点(全文见 Visual_Refine_Contract.md)
 碰 UI 全员硬约束,以下要点立即生效:
-- **文字**:迁到 Saira 的屏按上面 2026-10-12 的规则(浅底用同色系深色字是对的,不是缺陷);旧屏口径:默认白色 + 描边(项目字体自带描边保可读);**旧屏里黑色正文 = 缺陷,见到就修**;彩色仅用于确有功能语义处(增益绿/危险红/稀有度/货币色)。
+- **文字**:迁到 Saira 的屏按上面「字体与字色」的规则(浅底用同色系深色字是对的,不是缺陷);旧屏口径:默认白色 + 描边(项目字体自带描边保可读);**旧屏里黑色正文 = 缺陷,见到就修**;彩色仅用于确有功能语义处(增益绿/危险红/稀有度/货币色)。
 - **颜色 = 功能 + 重要度层次**:先判元素在本屏的功能重要度层级,再取对应视觉权重,不是"选个好看的色";禁顺色(前景背景趋同不可读)、禁无视觉重点。
 - **Title 禁用"banner 一条"asset**(黑名单,具体 sprite 名见 `Pattern_Catalog/` 采收确认)。
 - **popup 壳统一**:dim 层 + panel 底 + 底纹阴影按标准 popup shell 规格(`Pattern_Catalog/`),不各弹窗自配。
