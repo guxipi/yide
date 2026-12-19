@@ -2,6 +2,12 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.36 — 2026-12-20 整合:删退役描述、重复规矩留一处、清单对齐(咕鸡:「overall yide 不应该限制大模型的发挥」)
+- 第 1 步:README、安装说明、brain 模板、brief / prompts 动作里把已退役的功能(教训自动浮现、静默存 prompt 的自动召回、每天自动整理记忆)改成现状;ai-routing、vfx-production 各删一句只讲旧做法的话。
+- 第 5 步:说法完全一致的重复规矩只留一处正文,其余改成指针(qa F.7、playmode 两轮落地、er-shop-mkt 的 STYLE_KV、建模的 mo.co 参考)。
+- 第 7 步:Codex 清单和 package.json 版本号跟上 plugin.json;README 不再写死动作数和 skill 数;`server-service-pattern.md` 移到 `skills/cloud-code-deploy/references/`。
+- 三步各是一个提交,哪一步不对可以单独 revert。第 2、3、4、6 步在 PR 里等勾哥看。
+
 ### v0.80.33 — 2026-12-18 新 skill playtest-issue-log:勾哥真机边玩边报,总控录屏回溯、标红框、定级排序记进问题表(勾哥:「我们的这个测试和填表的模式很 OK，然后，但是我怎么样能够 reuse 这个这个这个方式呢？」)
 - 整局录屏加 logcat 后台跑;每条消息先截当前屏,再用带时间码的拼图从录屏里往回找;拆条、分 Bug / Refine、定 P0~P2、重排顺序。
 - 每条配红框图、动态问题配片段,和一格自带全部上下文的派单(修的会话不读写表)。
