@@ -51,20 +51,10 @@ const RULES = path.join(META, 'hook-rules.json');
 const ALLOW = path.join(META, 'allow-rules.json');
 const GATES = path.join(META, 'skill-gates.json');
 
-// skill 闸默认配置。可被 .meta/skill-gates.json({"gates":[...]})整体覆盖。
+// skill 闸默认配置:默认不开任何闸。要开就写 .meta/skill-gates.json({"gates":[...]}),整体覆盖这里。
+// 每条闸:{ id, skill, tools: [...], patterns: [...], reason }。
 // patterns 全部命中(对 command,没有 command 就对全部字符串值)才算这类操作;不写 patterns = 该工具每次都算。
-const BLENDER_GATE_REASON =
-  '本会话还没加载 reference-replicate。ER 的 Blender 活都是照参考做(mo.co 参考红线 + 设计图/概念卡),' +
-  '第一步先用 Skill 工具加载 yide:reference-replicate,按它锁参考、整张找实例、逐层填观察表、用 refkit.py 量比例,' +
-  '再动 Blender。加载一次,本会话之后的 Blender 调用都放行。';
-const DEFAULT_SKILL_GATES = [
-  { id: 'blender-needs-reference-replicate', skill: 'yide:reference-replicate',
-    tools: ['Bash', 'PowerShell'], patterns: ['blender', '\\s-b\\s', '\\s(-P|--python|--python-expr)\\s'],
-    reason: BLENDER_GATE_REASON },
-  { id: 'blender-mcp-needs-reference-replicate', skill: 'yide:reference-replicate',
-    tools: ['mcp__blender__execute_blender_code', 'mcp__blender__execute_blender_code_for_cli'],
-    reason: BLENDER_GATE_REASON },
-];
+const DEFAULT_SKILL_GATES = [];
 
 // 自动放行默认配置(保守:只读/导航)。可被 .meta/allow-rules.json 覆盖。
 const DEFAULT_ALLOW = {
