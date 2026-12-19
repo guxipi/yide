@@ -7,6 +7,8 @@
 //   - 只放"确定安全"的(只读/导航);Write/Edit 永不在此放行(那正是翼德的把关价值)。
 //   - 任何拿不准 → 不输出(defer),回落到 Claude 正常审批流程;宁可让勾哥点一下,绝不误放危险操作。
 //   - 默认白名单烤在本文件;可被 ~/.yide/.meta/allow-rules.json 覆盖/扩展(勾哥可调)。
+//   - 改写闸 / skill 闸的阈值、关键词和模式(block/remind/off)在 gate-defaults.json,可被 .meta/gates.json 覆盖(见 gates.js)。
+//     默认 remind:第一次拦下说明理由,原样再提交就放行。hook-rules.json 的硬拦截不受这里影响。
 // 仅用 Node 内置模块。
 'use strict';
 const fs = require('fs');
@@ -14,22 +16,18 @@ const path = require('path');
 const { brainDir } = require(path.join(__dirname, 'lib.js'));
 const host = require(path.join(__dirname, 'host.js'));
 const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
-
-// Codex 改写闸参数。
-const REWRITE_LINES = 60;
-const CODE_EXT_RE = /\.(cs|shader|hlsl|cginc|compute|js|mjs|cjs|ts|tsx|py|uss|uxml)$/i;
-// 用户本轮话里有这些"要大改"的意思就放行(宁可漏拦,不误伤明确的指令)。
-const REWRITE_OK_RE = /重构|重写|推倒|重做|删|移除|替换|换成|整个|全部改|精简|简化|清理|清空|拆掉|合并|rewrite|refactor|remove|delete|replace|simplify|clean ?up|同意|批准|go ahead/i;
+const gates = require(path.join(__dirname, 'gates.js'));
 
 // 数 apply_patch 信封里对代码文件删掉的旧行:Update 块里 - 开头的行;Delete File 按现有文件行数算。
-function rewriteSize(command, cwd) {
+// codeExtRe 来自 gates.json 的 rewrite.codeExt(默认就是以前的 CODE_EXT_RE)。
+function rewriteSize(command, cwd, codeExtRe) {
   const out = { removed: 0, files: [] };
   if (typeof command !== 'string') return out;
   let cur = null;
   for (const line of command.split(/\r?\n/)) {
     const m = line.match(/^\*\*\*\s+(Update|Add|Delete)\s+File:\s+(.+?)\s*$/);
     if (m) {
-      cur = CODE_EXT_RE.test(m[2]) && m[1] !== 'Add' ? m[2] : null;
+      cur = codeExtRe.test(m[2]) && m[1] !== 'Add' ? m[2] : null;
       if (cur && m[1] === 'Delete') {
         try {
           const p = path.isAbsolute(cur) ? cur : path.join(cwd || process.cwd(), cur);
@@ -52,7 +50,7 @@ const ALLOW = path.join(META, 'allow-rules.json');
 const GATES = path.join(META, 'skill-gates.json');
 
 // skill 闸默认配置:默认不开任何闸。要开就写 .meta/skill-gates.json({"gates":[...]}),整体覆盖这里。
-// 每条闸:{ id, skill, tools: [...], patterns: [...], reason }。
+// 每条闸:{ id, skill, tools: [...], patterns: [...], reason, mode }。mode 可省,省了用 gates.json 的 skill.mode。
 // patterns 全部命中(对 command,没有 command 就对全部字符串值)才算这类操作;不写 patterns = 该工具每次都算。
 const DEFAULT_SKILL_GATES = [];
 
@@ -149,6 +147,8 @@ try {
   const tool = input.tool_name || '';
   const ti = input.tool_input || {};
   const blob = collect(ti, []).join('\n');
+  const sid = typeof input.session_id === 'string' ? input.session_id : '';
+  const G = gates.load();
 
   // 1) 硬拦截(deny 优先)
   if (fs.existsSync(RULES)) {
@@ -177,15 +177,18 @@ try {
 
   // 1b) Codex 改写闸:一个补丁大面积删改既有代码,而本回合用户没要求重构 → 拦下要它先说明。
   //     治"Codex 不尊重既有开发逻辑、推倒重写"。只数删掉的旧行(新增不算),阈值宽松,只拦明显的推倒。
-  if (host.isCodex() && tool === 'apply_patch') {
-    const r = rewriteSize(ti.command, input.cwd);
-    if (r.removed >= REWRITE_LINES) {
+  //     模式:block=每次拦;remind=同一会话同一个补丁只拦一次(按补丁内容哈希记);off=不管。
+  const RW = G.rewrite || {};
+  if (host.isCodex() && tool === 'apply_patch' && (RW.mode === 'block' || RW.mode === 'remind')) {
+    const r = rewriteSize(ti.command, input.cwd, RW.codeExt);
+    if (r.removed >= RW.lines) {
       const turn = readCodexTurn(input.transcript_path);
-      const asked = turn && REWRITE_OK_RE.test(turn.userPrompt);
-      if (!asked) {
+      const asked = turn && RW.okPrompt.test(turn.userPrompt);
+      if (!asked && (RW.mode === 'block' || gates.remindOnce(sid, 'rewrite|' + gates.hash(ti.command)))) {
         emit('deny', `🗡️ 翼德改写闸:这个补丁要删掉/改写 ${r.removed} 行既有代码(${r.files.slice(0, 4).join('、')}),本回合用户没要求重构或重写。` +
           '先读懂现有实现为什么这样写(git log -p、调用方、记忆里的相关拍板),能在原逻辑上增量改就增量改;' +
-          '确实需要推倒,停下来向用户说明现有逻辑哪里不能沿用、打算怎么改,等用户同意后再动。');
+          '确实需要推倒,停下来向用户说明现有逻辑哪里不能沿用、打算怎么改,等用户同意后再动。' +
+          (RW.mode === 'remind' ? gates.PRE_REMIND : ''));
       }
     }
   }
@@ -193,17 +196,21 @@ try {
   // 1c) skill 闸:某类操作第一次出现前,本会话必须已经用 Skill 工具加载过指定 skill。
   //     治"规矩写在 skill 里,干活时想不起来加载"(10-31:14 个跑过 Blender 的会话,0 个加载过 reference-replicate)。
   //     只认 transcript 里真实的 Skill 调用;读一遍 SKILL.md 不算。Codex 没有 Skill 工具,跳过。
+  //     模式:每条闸自己的 mode 优先,否则用 gates.json 的 skill.mode;remind=每个会话每条闸只拦一次。
+  const skillMode = (G.skill && G.skill.mode) || 'off';
   if (!host.isCodex()) {
-    let gates = DEFAULT_SKILL_GATES;
+    let skillGates = DEFAULT_SKILL_GATES;
     try {
       if (fs.existsSync(GATES)) {
         const c = JSON.parse(fs.readFileSync(GATES, 'utf8'));
-        if (c && Array.isArray(c.gates)) gates = c.gates;
+        if (c && Array.isArray(c.gates)) skillGates = c.gates;
       }
     } catch {}
     let tx = null;
-    for (const g of gates) {
+    for (const g of skillGates) {
       if (!g || !g.skill || !Array.isArray(g.tools) || !g.tools.includes(tool)) continue;
+      const mode = gates.MODES.includes(g.mode) ? g.mode : skillMode;
+      if (mode === 'off') continue;
       const pats = Array.isArray(g.patterns) ? g.patterns : [];
       let hit = !pats.length;
       if (pats.length) {
@@ -217,7 +224,10 @@ try {
       if (!tx) continue; // 读不到 transcript 就不拦(宁可漏拦,不误伤)
       const name = String(g.skill).replace(/^[^:]+:/, '');
       const loaded = new RegExp('"name":"Skill","input":\\{"skill":"(?:[\\w-]+:)?' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"').test(tx);
-      if (!loaded) emit('deny', '🗡️ 翼德 skill 闸:' + (g.reason || `这类操作前先用 Skill 工具加载 ${g.skill}。`));
+      if (!loaded && (mode === 'block' || gates.remindOnce(sid, 'skill|' + String(g.id || g.skill)))) {
+        emit('deny', '🗡️ 翼德 skill 闸:' + (g.reason || `这类操作前先用 Skill 工具加载 ${g.skill}。`) +
+          (mode === 'remind' ? gates.PRE_REMIND : ''));
+      }
     }
   }
 
