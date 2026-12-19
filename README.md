@@ -43,7 +43,9 @@ node scripts/install-codex.js
 
 装完 Codex 默认推理强度会是 high(勾哥 2026-10-15 拍板)。翼德在 Codex 下多两道闸：改写闸拦"没让重构却推倒既有代码",查证闸拦"交互会话里一个工具没调就长篇作答"。
 
-共用记忆不是复制，而是 `scripts/memory-bridge.js` 在 Codex 开会话时按 cwd 找到 Claude Code 的 `~/.claude/projects/<slug>/memory/`,把 `MEMORY.md` 注入进去，并告诉 Codex 写回同一目录。Codex 下有两处已知差异：沙箱不让起子进程，所以 `scope.js check` 会提示改走"自己跑 verify,再 attest";诚实度闸门读不懂 Codex 的会话记录格式，在 Codex 下不触发。
+共用记忆不是复制，而是 `scripts/memory-bridge.js` 在 Codex 开会话时按 cwd 找到 Claude Code 读的那份记忆(先看 `.claude/settings.local.json` / `settings.json` / 用户级 `~/.claude/settings.json` 的 `autoMemoryDirectory`,都没配才用默认的 `~/.claude/projects/<slug>/memory/`),把 `MEMORY.md` 注入进去，开头一行写明读的是哪个目录、从哪来、哪天更新，并告诉 Codex 写回同一目录。Codex 下有两处已知差异：沙箱不让起子进程，所以 `scope.js check` 会提示改走"自己跑 verify,再 attest";诚实度闸门读不懂 Codex 的会话记录格式，在 Codex 下不触发。
+
+**记忆放在别处时(可选)**:项目记忆不在默认位置(比如放在共享盘上，让几台机器、几个 worktree 看同一份)时，在**每台机器、每个工作目录(含 git worktree)**的 `.claude/settings.local.json` 里设 `"autoMemoryDirectory": "~/共享盘/项目记忆"`(换成你的路径),然后在那个目录里跑 `node <翼德仓>/scripts/memory-dir.js`,确认会话会读哪份记忆、MEMORY.md 哪天更新。Codex 也要用的话，在同一个目录里重跑一次 `node <翼德仓>/scripts/install-codex.js`,把这个记忆目录加进可写范围。
 
 ## 用法:直接喊"翼德 + 动作"(自然语言)
 
