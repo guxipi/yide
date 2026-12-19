@@ -24,7 +24,7 @@
    ```
    (不带参=自动取 `QA/playtest` 最新一场;`--no-asr` 跳过转写。)它会:**补转**那些录制时没当场确认过文字的语音(已在 Unity 里确认的直接用 `note.txt`,不重转)+ 合并 + 读 `context.json` → 写 `manifest.json` + 打印速览。
 5. 翼德**逐条 Read `shot.png`** 看画面,结合"勾哥说的(语音转写+打字)+ 命中元素路径"→ 出**带定位问题清单**:`[marker-03] 现象 → BattleHUD/TopBar/PauseBtn ← PauseButton.prefab(场景 Battle)→ 类型(UI/手感/逻辑/性能)`。
-6. 接 **联合优化回流**(同 `qa.md` F.7):art-director(数值)+ ui-ux(设计)联合建议、PM challenge → 最佳方案供勾哥定夺 → 执行;能进 bug 的按 SOP 立项。
+6. 接 **联合优化回流**(做法见 `qa.md` F.7「反馈回流(联合优化)」);能进 bug 的按 SOP 立项。
 
 ## 产物结构
 ```
