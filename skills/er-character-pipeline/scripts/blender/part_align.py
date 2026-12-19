@@ -29,7 +29,7 @@ BANDS = [tuple(float(x) for x in b.split("-")) for b in args.bands.split(",")]
 
 
 def load_mesh(path):
-    """导入 glb,所有 mesh 物体的世界坐标顶点和三角形拼成一份(同 dump.py:不焊接,三角形取 loop_triangles)。"""
+    """导入 glb,所有 mesh 物体的世界坐标顶点和三角形拼成一份(不焊接,三角形取 loop_triangles)。"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=path)
     cos, ts, off = [], [], 0

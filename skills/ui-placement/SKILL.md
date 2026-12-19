@@ -19,7 +19,7 @@ UI 要达到的视觉水准和验收(一屏一件事、入口分级、红点克�
 
 - **CARGO 屏的底色与可读性规则(2026-10-26 拍板)**:vault `013 美术/UI_CARGO/CARGO_tokens.md` 第十五节(底色层级)+ 第十六节(可读性五通道:字阶/字色/间距/对齐/一块一事)。接线和改 builder 改到字号、底色、间距时按它,不按旧 64 标题口径。
 - `UI_Placement_Rules.md` (**bundled in this skill folder**) — hard placement law (band heights, button sizes, casing, banner/ribbon/badge/grid positions, HUD anchors) **measured from the SuperCasual kit prefabs** — the kit is the absolute standard. Read this for any "where/how-big/what-casing" question; match the kit prefab's own size/anchor, don't eyeball. Canvas ref RATIFIED to the kit's 1080×2340 for kit screens.
-- `Claude Feature Docs/UI Visual Design/UI_Visual_Design_Guidelines.md` — 8px grid + tokens, colors, type scale, safe-area, portrait zones, animation timings (§7), feedback/juice (§8), layer manager, performance.
+- 旧的 `UI_Visual_Design_Guidelines.md` 已进 `10 - Old Dev Doc`,不再当依据;ER 的界面视觉以 vault `013 美术/AI记忆/现行口径_UI视觉kit.md` 为准。
 - `Claude Feature Docs/UI Visual Design/Component_Selection_Matrix.md` — which SuperCasual prefab for which job.
 - `Claude Feature Docs/UI Visual Design/Screen_Layout_Specs.md` — per-screen layouts.
 - Kit: `Assets/AssetPacks/UI/Layer Lab/GUI Pro-SuperCasual/`. Font:所有 UI 文字用 Saira,主页 START 也是,字色按底色定(工程 CLAUDE.md UI 字体铁规第 2、5 条),挂 CJK fallback。新写和改动的 UI 一律照这条;只有原样维护一块还没迁的旧屏时,才会碰到它沿用的 CookieRun 标题 + `Cairo_Line_Black SDF` 正文。Canvas layers: `Core.UI.UICanvasLayerManager` (Background 0 → SystemPopup 600).
@@ -57,7 +57,7 @@ Hand-EDITING `.prefab`/`.unity` stays banned — but **READING them with Grep/Re
 
 **B. Verify geometry/state numerically = `execute_script` in a LIVE Play session.**
 - Read ground truth: `Time.timeScale`, widget flags (`IsPaused`), `CanvasGroup.alpha/blocksRaycasts`, and each key element's `RectTransform.position` (world).
-- **On-screen test**: a shown element must satisfy `0 < worldPos.x < 1440` and `0 < worldPos.y < 2560`. An element at x=1744 is off the right edge — the exact class of bug a flow/timeScale test will NOT catch. **Camera-mode canvases use world units ≠ pixels** — convert corners with `RectTransformUtility.WorldToScreenPoint(canvas.worldCamera, corner)` first, then bounds-test against `Screen.width/height`.
+- **On-screen test**: a shown element must satisfy `0 < worldPos.x < Screen.width` and `0 < worldPos.y < Screen.height` (canvas size varies with Match, see Multi-resolution below). An element at x=1744 is off the right edge — the exact class of bug a flow/timeScale test will NOT catch. **Camera-mode canvases use world units ≠ pixels** — convert corners with `RectTransformUtility.WorldToScreenPoint(canvas.worldCamera, corner)` first, then bounds-test against `Screen.width/height`.
 - This is conclusive when you can't screenshot. **Do it before claiming "fixed"** ([[verify-before-handoff]]); a flow test (timeScale toggles) passing does NOT mean the panel renders correctly.
 - For rows/grids: dump each child's `GetWorldCorners` → `WorldToScreenPoint` and assert **equal gaps + the intended edge margin** — a numeric pass/fail beats squinting at a PNG.
 

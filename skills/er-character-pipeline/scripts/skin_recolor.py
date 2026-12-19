@@ -1,10 +1,10 @@
 """Lighten / de-yellow skin in a painted albedo with a soft hue-sat-value mask.
-usage: py -3 skin_recolor.py in.png out.png [--sat 0.45] [--lift 0.35] [--hue -4] [--mask mask.png]"""
+usage: py -3 skin_recolor.py in.png out.png [--sat 0.70] [--lift 0.16] [--hue -3] [--mask mask.png]"""
 import sys, argparse
 import numpy as np
 from PIL import Image
-ap=argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('dst'); ap.add_argument('--sat',type=float,default=.45)
-ap.add_argument('--lift',type=float,default=.35); ap.add_argument('--hue',type=float,default=-4); ap.add_argument('--mask')
+ap=argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('dst'); ap.add_argument('--sat',type=float,default=.70)
+ap.add_argument('--lift',type=float,default=.16); ap.add_argument('--hue',type=float,default=-3); ap.add_argument('--mask')
 a=ap.parse_args()
 img=Image.open(a.src); alpha=img.getchannel('A') if img.mode=='RGBA' else None
 im=np.asarray(img.convert('RGB')).astype(np.float32)/255

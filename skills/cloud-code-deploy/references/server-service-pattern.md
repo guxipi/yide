@@ -216,7 +216,7 @@ When implementing a new server-integrated service:
 | File | Location | Purpose |
 |------|----------|---------|
 | `[Service].cs` | `Assets/Scripts/Core/Services/[Domain]/` | Main service with sync methods |
-| `[Service]OperationQueue.cs` | Same folder | Offline operation queue |
+| `[Service]OperationQueue.cs` | Same folder | Operation queue (existing optimistic paths only, see the ER note at the top) |
 | `[Domain]Endpoints.cs` | `CloudCode/src/ExtractionCloudCode/Endpoints/` | Server endpoints |
 | `[Domain]Models.cs` | `CloudCode/src/ExtractionCloudCode/Models/` | Request/response types |
 | `CloudCodeManager.cs` | Modify | Add wrapper methods |

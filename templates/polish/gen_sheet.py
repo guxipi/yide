@@ -1,7 +1,7 @@
 # gen_sheet.py — 打磨一屏的「一份数据 → 表格 payload + 知识库 md/manifest」生成器(翼德 polish 动作)
 # 用法:
 #   同目录放 meta.json {"date":"2026-10-02","screen":"简报页","sheet":"<url>","hint":"表格第 2 行用法说明"} 与 block_<id>.json(调研代理产出)
-#   set POLISH_DIR=D:\screenshots\ER_<屏>_<日期>   (现状裁图 now_<id>.png 在此;产物 stage\payload<TAG>.json 与压缩后的图也落此)
+#   set POLISH_DIR=<vault 系统文件夹>\打磨_<屏名>_<日期>   (现状裁图 now_<id>.png 在此;产物 stage\payload<TAG>.json 与压缩后的图也落此)
 #   set GEN_BLOCKS=P1,P2,P3,P4  GEN_START=4(表头在第 3 行)  GEN_TAG=   → python gen_sheet.py --kb
 #   第二批:GEN_BLOCKS=B1,...  GEN_START=<空行后的行号>  GEN_TAG=_B2
 # 然后在 Chrome MCP 里:file_upload payload 到页内 input → JS 读 JSON → __paste 各块 → file_upload 图 → __putImg 逐张(见 sheet_helpers.js)
@@ -10,7 +10,7 @@ import json, os, html, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-STAGE = os.path.join(os.environ["POLISH_DIR"], "stage")      # POLISH_DIR = D:\screenshots\ER_<屏>_<日期>
+STAGE = os.path.join(os.environ["POLISH_DIR"], "stage")      # POLISH_DIR = <vault 系统文件夹>\打磨_<屏名>_<日期>
 NOW_DIR = os.environ["POLISH_DIR"]                         # now_<id>.png 现状裁图放这里
 KB = os.environ.get("POLISH_KB", r"C:\DuckGames\Extraction\Claude Feature Docs\Competitive Research")
 START_ROW = int(os.environ.get("GEN_START", "4"))          # row 3 = header

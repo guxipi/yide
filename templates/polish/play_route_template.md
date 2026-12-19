@@ -1,6 +1,6 @@
 # <屏名> — Play 驱动手册(翼德 polish:批 1 开头派一棒执行者实跑并填好,后续每棒照抄)
 
-> 目的:所有施工棒都能不摸路、直接走到目标屏截三档图。脚本**不进 Assets**(`execute_script` 用绝对路径直接编译运行,避免 Play 中触发域重载),放 `<POLISH_DIR>\scripts\`。
+> 目的:所有施工棒都能不摸路、直接走到目标屏截三档图。有 Unity CLI 时走 CLI(写法见 `playmode-verify-iterate`),下文的 Coplay 调用只兜底。脚本**不进 Assets**(`execute_script` 用绝对路径直接编译运行,避免 Play 中触发域重载),放 `<POLISH_DIR>\scripts\`。
 
 ## 0. 文件
 | 文件 | 作用 |

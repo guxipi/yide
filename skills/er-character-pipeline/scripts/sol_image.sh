@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run one sol (gpt-5.6-sol via codex CLI) image job: prompt file on STDIN + reference images.
-# usage: sol_image.sh --ws <workspace> --prompt <prompt.txt> [-i ref1.png -i ref2.png ...] [--model gpt-5.6-sol] [--dry]
+# Run one sol (gpt-6.1-sol via codex CLI) image job: prompt file on STDIN + reference images.
+# usage: sol_image.sh --ws <workspace> --prompt <prompt.txt> [-i ref1.png -i ref2.png ...] [--model gpt-6.1-sol] [--dry]
 # Several jobs in parallel: run them in ONE shell with '&' and then 'wait' (a nested '( ... & )' kills them).
 # Known traps (2026-10-06/07):
 #   - the prompt must go through stdin ("- < file"); passing "$(cat file)" as an argument arrives empty
@@ -8,7 +8,7 @@
 #   - the permission rule Bash(codex exec:*) must be allowed, otherwise auto mode silently denies it
 #   - feeding an older version of the character with -i locks the face/pose: for face-structure changes drop it
 set -euo pipefail
-WS=""; PROMPT=""; MODEL="gpt-5.6-sol"; DRY=0; IMGS=()
+WS=""; PROMPT=""; MODEL="gpt-6.1-sol"; DRY=0; IMGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --ws) WS="$2"; shift 2;;

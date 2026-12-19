@@ -1,14 +1,14 @@
 # 对照图质检与换图工单(ER 主玩法打磨 · 每个分页一路)
 
-只改你负责的 `research\block_<ID>.json`(允许改的字段见下),外加按需入库新图。**不许改项目代码/资产、不许运行 scope.js、不许 git commit、不许动 Unity 编辑器、不许再派子代理**。预算约 100k token:图片一律看拼版,不逐张 Read。临时文件只放 `D:\screenshots\ER_主玩法打磨_20261006\research\swap_<你的分页号>\`(别用共享 scratchpad,会和别的代理互相覆盖)。一回合干到底。
+只改你负责的 `research\block_<ID>.json`(允许改的字段见下),外加按需入库新图。**不许改项目代码/资产、不许运行 scope.js、不许 git commit、不许动 Unity 编辑器、不许再派子代理**。预算约 100k token:图片一律看拼版,不逐张 Read。临时文件只放 `<POLISH_DIR>\research\swap_<你的分页号>\`(别用共享 scratchpad,会和别的代理互相覆盖)。一回合干到底。
 
 ## 为什么
 制作人(勾哥)要把自家游戏现状截图和竞品**实机画面并排比**,对照表每个带图行的图必须是「一眼看得清该做法的干净实机画面」。第一轮调研里混进了不少商店宣传合成图(叠大标题/立绘)、带大字的 YouTube 封面、过小的图。另有三路代理刚收了一批干净的 1080p 实机帧(带标签 catalog)。你负责把你那几个 block 的图质检一遍,不合格的换掉,并把最好的 mo.co 实机帧补进去。
 
 ## 输入
-- 你的 block:`D:\screenshots\ER_主玩法打磨_20261006\research\block_<ID>.json`(schema:rows 里带 `img` 的是带图行;`img` 相对 `C:\DuckGames\Extraction\Claude Feature Docs\Competitive Research\images\`)。
-- 干净帧图库 catalog:`D:\screenshots\ER_主玩法打磨_20261006\research\harvest\*.json`(每条 `{file, shows, tags, src}`;`tags` 是 topic id)与拼版 `research\harvest\contact_<game>.jpg`(先 Read 这些拼版,心里有数)。
-- topic 原话:`D:\screenshots\ER_主玩法打磨_20261006\TOPICS.md`。
+- 你的 block:`<POLISH_DIR>\research\block_<ID>.json`(schema:rows 里带 `img` 的是带图行;`img` 相对 `C:\DuckGames\Extraction\Claude Feature Docs\Competitive Research\images\`)。
+- 干净帧图库 catalog:`<POLISH_DIR>\research\harvest\*.json`(每条 `{file, shows, tags, src}`;`tags` 是 topic id)与拼版 `research\harvest\contact_<game>.jpg`(先 Read 这些拼版,心里有数)。
+- topic 原话:`<POLISH_DIR>\TOPICS.md`。
 
 ## 要做的
 1. 把每个 block 当前的带图行拼成一张 contact sheet(每格 ~480px,标 行号+文件名)Read 一遍。逐行判定:
