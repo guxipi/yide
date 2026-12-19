@@ -82,7 +82,7 @@ Wren 第一次把整条路走通,这个 skill 是那套成功做法加之后各�
 | `unity/ucli.sh` | Unity CLI 包装:status/guard/eval 模板/play/stop/capture/click/scenes(还是旧命令名，待改，见总纪律 Unity 一条) |
 | `unity/spring_spec.py` | 按配置打印阶段 8 全部 eval 命令 |
 | `unity/ingame_check.sh` | 实机流程跑一遍并截图,trap 保证 stop |
-| `unity/eval/*.cs` | import_setup、enforce_tpose、avatar_check、materials_setup、prefab_build、hero_swap、weapon_mount、fix_animator_node、render_views、anim_state、hero_swap_keepall(换主角用这个)、film_strip(真实动画胶片条) |
+| `unity/eval/*.cs` | import_setup、enforce_tpose、avatar_check、materials_setup、prefab_build、weapon_mount、fix_animator_node、render_views、anim_state、hero_swap_keepall(换主角用这个)、film_strip(真实动画胶片条) |
 
 `templates/`:`char_config.example.json`(Wren 真值,当填法示例;里面的设定文字以 Wren 角色手册为准)、`fourview/`(spec 骨架、英文主体、视图块、Wren 角色块写法示例、修图、圆脸、结构参考)、`face/expression_common.txt`、`sol/`(派给 sol 的绑骨/换脸任务书)、`unity/`(CharacterEnforceTPose.cs、CharacterFaceController.cs,要拷进工程的通用版)。
 
