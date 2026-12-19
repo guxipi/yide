@@ -1,7 +1,7 @@
 'use strict';
-// 翼德 · 通用"mtime 自愈"索引(lessons.js / prompts-lib.js 共用,去掉两份重复机械)。
+// 翼德 · 通用"mtime 自愈"索引(prompts-lib.js 在用)。
 // 一个目录下的 .md 源文件 → 编译成机器快查的 JSON 索引;源比索引新就重建,否则直接读索引(O(1) 量级)。
-// 数据架构理由见 lessons.js 顶部注释:源真相是人可读、可 diff、可同步的 md;索引只是派生缓存。
+// 源真相是人可读、可 diff、可同步的 md;索引只是派生缓存。
 const fs = require('fs');
 const path = require('path');
 

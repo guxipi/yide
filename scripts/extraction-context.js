@@ -15,8 +15,6 @@ function extractionContext(BRAIN, PROJECT, PLUGIN_ROOT) {
   if (!/extraction/i.test(PROJECT) || fun.enabled === false) return '';
 
   const progressJs = path.join(PLUGIN_ROOT, 'scripts', 'progress.js');
-  const musicPct = Math.round(((fun.music && fun.music.rate) || 0.15) * 100);
-  const musicN = (fun.music && Array.isArray(fun.music.tracks) && fun.music.tracks.length) || 1;
   const sit = Array.isArray(fun.situational) ? fun.situational : [];
   const sitLines = sit.length
     ? sit.map(q => `  - ${q.when}(约 ${Math.round((q.rate || 0.3) * 100)}%):"${q.text}"`).join('\n')

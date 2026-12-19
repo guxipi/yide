@@ -8,7 +8,7 @@
 
 2. **按场景取材**(看 `$ARGUMENTS`):
    - 无参数 → 通用简报:身份 + 全部 hard-rules + 沟通偏好。
-   - `coding` / `unity` → 额外并入 `style/coding.md`、`style/unity.md` 及 scope 命中代码的 lessons。
+   - `coding` / `unity` → 额外并入 `style/coding.md`、`style/unity.md`。
    - `writing` → 额外并入 `style/writing.md`。
    - 某项目名 → 额外并入 `projects/<名>.md`。
 

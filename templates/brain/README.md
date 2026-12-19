@@ -38,8 +38,8 @@
 
 | 层级 | 内容 | 何时带 |
 |---|---|---|
-| 永远带 | core/ 全部 + severity≥8 的 lessons | 每个新对话 |
-| 场景带 | style/ + scope 匹配的 lessons | 按任务类型 / 文件 glob |
+| 永远带 | core/ 全部 | 每个新对话 |
+| 场景带 | style/ | 按任务类型 / 文件 glob |
 | 按需带 | projects/ | 点名某项目时 |
 
 ## "绝不再犯"两层执行
