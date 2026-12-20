@@ -3,10 +3,11 @@
 //
 //   每道闸的模式(block / remind / off)、阈值和关键词在 gate-defaults.json,可被 .meta/gates.json 覆盖(见 gates.js)。
 //   block = 没解决就反复拦(受下面的防死循环约束);remind = 每回合最多提醒一次(stop_hook_active 续跑时不再拦);off = 不管。
-//   默认只有持锁闸是 block,其余是 remind。
+//   默认持锁闸和覆盖度闸是 block,其余是 remind。
 //
 //   ① 覆盖度闸门(scope):本会话登记过 scope 且仍有 open/fail 条目 → 拦下并列出未完成项。
 //      这是唯一把"完成"从 AI 自评变成外部可证伪的地方(见 scope.js 抬头)。
+//      默认 block:条目是会话自己登记的、check 过没过是客观的,拦到过为止(受 maxBlocks 上限约束)。
 //   ② 留尾闸门:2026-10-30 删除(它逼模型不问就接着干,和"该问就问"冲突)。
 //
 //   ③ 诚实度闸门:本回合改了文件 + 汇报含完成/通过声明 + 本回合零验证工具调用 → 拦下。

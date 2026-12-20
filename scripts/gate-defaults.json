@@ -20,7 +20,7 @@
     "mode": "remind"
   },
   "scope": {
-    "mode": "remind"
+    "mode": "block"
   },
   "honesty": {
     "mode": "remind",

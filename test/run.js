@@ -916,7 +916,7 @@ t('13.2 闸门默认值与搬出前的常量逐字相同(含 (?<!un)verified 后
   assert(g.honesty.claim.test('verified on device') && !g.honesty.claim.test('UNVERIFIED: no device'), '后顾 (?<!un) 应照旧生效');
   assert(g.honesty.codexCodePatch.test('*** Update File: Assets/A.cs') && !g.honesty.codexCodePatch.test('*** Update File: docs/a.md'), 'Codex 补丁正则行为应照旧');
   const modes = ['lock', 'rewrite', 'skill', 'scope', 'honesty', 'factcheck'].map(id => id + '=' + g[id].mode).join(',');
-  assert(modes === 'lock=block,rewrite=remind,skill=remind,scope=remind,honesty=remind,factcheck=remind', '默认模式不对:' + modes);
+  assert(modes === 'lock=block,rewrite=remind,skill=remind,scope=block,honesty=remind,factcheck=remind', '默认模式不对:' + modes);
 });
 t('13.3 覆盖合并与回落:逐键覆盖、未知键忽略、坏正则/坏数字/坏 mode 只回落那一项、坏文件全用默认', () => {
   const g = loadGates({ maxBlocks: 0, maxList: 5, rewrite: { lines: 10, okPrompt: '(bad', codeExt: { source: '\\.cs$' }, extra: 1 },
@@ -925,11 +925,11 @@ t('13.3 覆盖合并与回落:逐键覆盖、未知键忽略、坏正则/坏数�
   assert(g.rewrite.okPrompt.source.startsWith('重构|'), '编译不过的正则应回落默认');
   assert(g.rewrite.codeExt.source === '\\.cs$' && g.rewrite.codeExt.flags === 'i', '正则覆盖可省 flags,沿用默认 flags');
   assert(!('extra' in g.rewrite) && !('newGate' in g), '默认里没有的键应忽略');
-  assert(g.scope.mode === 'remind' && g.factcheck.mode === 'off', '坏 mode 回落默认,合法 mode 覆盖');
+  assert(g.scope.mode === 'block' && g.factcheck.mode === 'off', '坏 mode 回落默认,合法 mode 覆盖');
   assert(g.factcheck.minChars === 200 && g.maxBlocks === 3 && g.maxList === 5, '负数 / 0 上限应回落默认');
   for (const bad of ['{not json', '[1,2]', '']) {
     const d = loadGates(bad);
-    assert(d.scope.mode === 'remind' && d.rewrite.lines === 60, '坏覆盖文件应全用默认:' + JSON.stringify(bad));
+    assert(d.scope.mode === 'block' && d.rewrite.lines === 60, '坏覆盖文件应全用默认:' + JSON.stringify(bad));
   }
 });
 
@@ -979,12 +979,16 @@ t('13.6 skill 闸:默认 remind 每个会话每条闸只拦一次;条目自带 m
   const offd = { YIDE_HOME: gatesBrain({ skill: { mode: 'block' } }, { 'skill-gates.json': { gates: [Object.assign({}, gate, { mode: 'off' })] } }) };
   assert(preDeny({ tool_name: 'mcp__blender__execute_blender_code', tool_input: { code: 'x' }, transcript_path: no, session_id: 'sk-4' }, offd) === null, '条目 mode:off 应不拦');
 });
-t('13.7 覆盖度闸默认 remind:非续跑拦一次并注明可收尾,续跑放行;off 不拦;诚实度同样带提醒句', () => {
+t('13.7 覆盖度闸默认 block(续跑也拦、不带提醒句);覆盖成 remind 时非续跑拦一次并注明可收尾,续跑放行;off 不拦;诚实度默认带提醒句', () => {
   const tp = writeTranscript('scope-remind', [userText('做完'), asstText('先到这。')]);
+  scope.register('s-default', [{ what: '还没做的事' }], true);
+  const dflt = stopBlock({ transcript_path: tp, session_id: 's-default', stop_hook_active: true }, { YIDE_HOME: gatesBrain(null) });
+  assert(dflt && dflt.includes('覆盖度') && !dflt.includes(gatesMod.STOP_REMIND), '默认 block:续跑也拦且不带提醒句,实为 ' + dflt);
   scope.register('s-remind', [{ what: '还没做的事' }], true);
-  const r = stopBlock({ transcript_path: tp, session_id: 's-remind', stop_hook_active: false }, { YIDE_HOME: gatesBrain(null) });
-  assert(r && r.includes('覆盖度') && r.includes(gatesMod.STOP_REMIND), '应拦一次并说明是提醒,实为 ' + r);
-  assert(stopBlock({ transcript_path: tp, session_id: 's-remind', stop_hook_active: true }, { YIDE_HOME: gatesBrain(null) }) === null, '续跑应放行');
+  const rem = { YIDE_HOME: gatesBrain({ scope: { mode: 'remind' } }) };
+  const r = stopBlock({ transcript_path: tp, session_id: 's-remind', stop_hook_active: false }, rem);
+  assert(r && r.includes('覆盖度') && r.includes(gatesMod.STOP_REMIND), 'remind:应拦一次并说明是提醒,实为 ' + r);
+  assert(stopBlock({ transcript_path: tp, session_id: 's-remind', stop_hook_active: true }, rem) === null, 'remind:续跑应放行');
   assert(stopBlock({ transcript_path: tp, session_id: 's-remind', stop_hook_active: false }, { YIDE_HOME: gatesBrain({ scope: { mode: 'off' } }) }) === null, 'off 不拦');
   const tpH = writeTranscript('honesty-remind', [userText('修'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText('已修复并验证。')]);
   const h = stopBlock({ transcript_path: tpH, session_id: 's-hon', stop_hook_active: false }, { YIDE_HOME: gatesBrain(null) });

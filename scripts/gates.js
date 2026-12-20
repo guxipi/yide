@@ -3,7 +3,7 @@
 //
 // 两层:
 //   1) scripts/gate-defaults.json —— 随插件发的默认值(就是以前脚本里的常量,原样搬出)。
-//   2) <大脑>/.meta/gates.json —— 可选的覆盖文件,只写想改的键,例如 {"scope":{"mode":"block"},"rewrite":{"lines":100}}。
+//   2) <大脑>/.meta/gates.json —— 可选的覆盖文件,只写想改的键,例如 {"scope":{"mode":"remind"},"rewrite":{"lines":100}}。
 // 合并:按闸门 id 逐键覆盖,覆盖文件里的值优先;默认里没有的键一律忽略。
 //
 // 格式:
