@@ -4,7 +4,7 @@
 #   work_dir holds p_<name>.txt (from mkprompt.py); image lands in work_dir/img/<name>.png, log in work_dir/log_<name>.txt
 # Run with run_in_background, one at a time (parallel codex exec jams the Windows sandbox, see codex-executor sec 2); never pipe Chinese through PowerShell.
 # stdin is closed (< /dev/null): without it a backgrounded codex exec can sit on "Reading additional input from stdin..." forever (2026-11-23).
-#   model: env CODEX_MODEL, default gpt-6.1-sol. Concept art and paint-over colouring use the default; city ground paving and other 2D pieces run with CODEX_MODEL=gpt-6.1-terra (er-blender 08).
+#   model: env CODEX_MODEL, default gpt-6.1-sol. Which piece uses which model is stated once in skills/ai-routing/SKILL.md (sec 2 and 8); keep this default in step with it.
 set -u
 W="$1"; N="$2"; R="$3"
 MODEL="${CODEX_MODEL:-gpt-6.1-sol}"

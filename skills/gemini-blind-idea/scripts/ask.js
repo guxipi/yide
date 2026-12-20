@@ -11,6 +11,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
+// 现在用哪个模型只在 skills/ai-routing/SKILL.md 第 8 节写一次,这里的默认值跟它一致。
 const DEFAULT_MODEL = 'gemini-4-hydrogen-high';
 const MAX_PROMPT_CHARS = 24000; // Windows 命令行上限约 32k,留余量
 

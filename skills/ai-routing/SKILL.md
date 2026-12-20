@@ -23,11 +23,13 @@ codex 那一列是 12-09 到 12-13 四百多单的平均。勾哥 12-15 说 Astr
 
 ## 2. 谁干什么
 
+哪个模型担哪个角色只写在这张表里。别的 skill 只按职能说(判断、调度、执行、挑错、侦察、出图),再指回这里,这样换人只改一处。现在的模型名和脚本默认值在第 8 节。
+
 | 活 | 默认叫谁 |
 |---|---|
-| 定方向、判断、验收、和勾哥对话、写工单 | Fable 主会话,不外包 |
+| 定方向、判断、验收、和勾哥对话、写工单 | Fable 主会话(effort high),不外包 |
 | 长任务的调度(开会话、盯锁、巡查、施工板) | 一个 Opus 会话,总控判断是长任务就自己开,不等勾哥提(`lead-orchestration` 第 0 节) |
-| 成品交给勾哥之前挑一次错 | Astra(medium),只给勾哥原话和成品图(`lead-orchestration` 第 7c 节) |
+| 成品交给勾哥之前挑一次错 | Astra(medium),只给勾哥原话和成品图(`lead-orchestration` 第 7c 节);codex 跑不了时换一个没参与过这件活的 Opus |
 | 找解决方案的创意点 | Fable 自己出一份,Astra(medium)出一份对撞 |
 | 要「没见过」的创意(新玩法、新模式、视觉方向),或勾哥嫌雷同 | 上一行之外再加 Gemini 盲问一份 |
 | 地编里的空间、位置、visual 问题 | Astra |
@@ -35,8 +37,8 @@ codex 那一列是 12-09 到 12-13 四百多单的平均。勾哥 12-15 说 Astr
 | 其余执行:试玩稿、HTML 稿、Blender、进引擎 | Opus 会话;美术口径里点名给别家的件照那份 |
 | 读大文档、扫代码做侦察、查资料 | sol(read-only),或 Claude 的 Explore 子 agent |
 | 不进工程的一次性脚本、批量处理数据 | sol |
-| 概念图、paint-over 上色 | sol |
-| 其余出图 | 按 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`(terra、sol、gemini 工具箱各管一类) |
+| 概念图、paint-over 上色 | sol;城市地面铺装(板缝、广场砖、路缘面、路面字形)例外,勾哥 12-03 点名 terra |
+| 其余出图 | 按 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`(terra、sol、gemini 工具箱各管一类);关键帧、UI 材质、VFX 贴图、decal、局内 sprite / HUD 件现在走 terra |
 | 强一致核心(交易、经济、存档、服务端)的改动,合入前独立复核 | 换一家模型 read-only 看 diff:Astra(medium)或 sol(high) |
 
 调度和挑错这两行也是 2026-12-17 勾哥批的,原话:「执行这些 费 token 的都交给 sol opus」「挑错这个可以 Astra 来呢？」「改，按这个分工写进总控 skill」。
@@ -121,3 +123,17 @@ Kimi(2026-12-15):Kimi Code CLI 2.10.0 已装(`npm i -g @moonshot-ai/kimi-code`),
 ## 7. 被纠正就改这份
 
 勾哥对分工说了新的话,当回合改上面的表,旧的那句删掉,不新旧并排。
+
+## 8. 现在的模型名和脚本里的默认值
+
+模型名会换代,所以只在这里写一次。脚本要能直接跑,自己也带默认值,下表右列就是要和这里保持一致的地方:换代时这里和脚本一起改。
+
+| 叫法 | 现在的名字 | 脚本里的默认值 |
+|---|---|---|
+| sol | `gpt-6.1-sol` | `er-shop-mkt/scripts/run_codex.sh` 的 `CODEX_MODEL` 默认值;`er-character-pipeline/scripts/sol_image.sh` 的 `MODEL` 默认值 |
+| terra | `gpt-6.1-terra` | 不是哪个脚本的默认值,跑 `run_codex.sh` 时带 `CODEX_MODEL=gpt-6.1-terra` |
+| Astra | 以 `~/.codex/config.toml` 里的为准,先 grep 再填 `-m`(手打版本号报过 400 model_not_found) | 无 |
+| Gemini | `gemini-4-hydrogen-high` | `gemini-blind-idea/scripts/ask.js` 的 `DEFAULT_MODEL` |
+| Fable、Opus、Sonnet | 开会话时在 Claude Code 里选 | 无 |
+
+codex 报 model_not_found 就看 `~/.codex/config.toml`,agy 报 unknown model 就跑 `agy models`,看现在有哪些,再改这张表和对应脚本。

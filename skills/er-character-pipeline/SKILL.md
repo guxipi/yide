@@ -25,7 +25,7 @@ Wren 第一次把整条路走通,这个 skill 是那套成功做法加之后各�
 - **识别件照定稿图的形状**,只许删悬空件、加粗细件。同一件东西有两种可行画法,做对照板让勾哥点。
 - **花点数的 Tripo 操作本会话做**(子 agent 不认转述授权);每次点 Generate 前核对设置。**不记点数、不记余额、不对账**(10-24 勾哥定:"不要 care Tripo 点数的事情"),单次明显异常(>150)才提一句。
 - **Unity**:`scripts/unity/ucli.sh` 还是旧命令名(`cmd editor_status` / `cmd eval` / `cmd capture_game_view`),现版 CLI 会报 Command Not Found,改好之前照 playmode-verify-iterate 手拼 `unity cmd editor status` / `script eval` / `capture game_view`,每条带 `--project-path`;下文的 `ucli.sh guard/eval/stop` 指的是同样的动作。先查编辑器状态(guard);Play 中不写 .cs;收尾一定 stop 并确认;CLI 通用用法(eval 写法、Git Bash、不同步等异步)见 playmode-verify-iterate。不切场景、不碰无关改动、不 commit/push,除非勾哥说。
-- **分工**:sol(codex CLI)出图改图、可以照模板跑脚本;主会话写 spec、做所有验收、操作 Tripo 和 Unity(用哪个模型勾哥当次说,这里不写死)。
+- **分工**:codex CLI 出图改图、可以照模板跑脚本(用哪个模型看 `ai-routing`,下文的 sol 指它);主会话写 spec、做所有验收、操作 Tripo 和 Unity(用哪个模型勾哥当次说,这里不写死)。
 - Blender 路径因机器而异(`F:/Apps/blender.exe` 或 `C:/Program Files/Blender Foundation/Blender 5.2/blender.exe`),先 `ls` 确认，版本以 `blender --version` 为准;脚本读配置里的 `blender` 键(`scripts/_cfg.py` 默认 `F:/Apps/blender.exe`),别的机器在配置里改。下文命令里的 `F:/Apps/blender.exe` 按本机替换。后台 `-b --python x.py -- 参数`,输出一律绝对路径。Python 用 `py -3`。
 
 ## 阶段一览

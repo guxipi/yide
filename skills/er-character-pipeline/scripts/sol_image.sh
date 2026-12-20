@@ -8,6 +8,7 @@
 #   - the permission rule Bash(codex exec:*) must be allowed, otherwise auto mode silently denies it
 #   - feeding an older version of the character with -i locks the face/pose: for face-structure changes drop it
 set -euo pipefail
+# default model id: the current choice is stated once in skills/ai-routing/SKILL.md sec 8; keep this in step with it.
 WS=""; PROMPT=""; MODEL="gpt-6.1-sol"; DRY=0; IMGS=()
 while [ $# -gt 0 ]; do
   case "$1" in

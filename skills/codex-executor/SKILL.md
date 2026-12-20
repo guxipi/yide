@@ -1,11 +1,11 @@
 ---
 name: codex-executor
-description: 把活派给 OpenAI Codex CLI(sol)执行的工作法:工单模板、串行调度、沙箱坑、验收。触发:让 sol 做、派给 codex、codex 执行、问 Astra、问 chatgpt。
+description: 把活派给 OpenAI Codex CLI 执行的工作法:工单模板、串行调度、沙箱坑、验收。触发:让 sol 做、派给 codex、codex 执行、问 Astra、问 chatgpt。
 ---
 
-# Codex (sol) 执行手工作法
+# Codex 执行手工作法
 
-核心分工:**主会话=大脑**(读设计 SSOT 做裁决、写工单、抽查报告、Unity Play 验收、commit/deploy);**sol=手**(读大文档、扫代码、写不进工程的脚本、批量处理数据、概念图和上色、只读复核 diff)。进工程的代码(Unity C#、CloudCode)归 Opus,不派 sol(12-17 勾哥:codex 爱写防御性代码);勾哥当次点名让 sol 写码时才用下面的施工单,单里写死「不加没要求的判空、try-catch 和 fallback」。美术工具分工见 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md`(概念图、paint-over 上色走 sol,其余 2D 件走 terra)。想让一个 Claude 子 agent 代为调度和核对 diff,派项目里的 `codex-executor` agent。codex 和 Claude、Gemini 之间怎么分活,以及 sol / terra / Astra 每单吃多少周额度、额度紧了先停什么,看 `ai-routing`。
+核心分工:**主会话=大脑**(读设计 SSOT 做裁决、写工单、抽查报告、Unity Play 验收、commit/deploy);**codex=手**,哪类活派给它、用哪个模型,看 `ai-routing` 第 2 节。进工程的代码不派 codex(12-17 勾哥:codex 爱写防御性代码);勾哥当次点名让 codex 写码时才用下面的施工单,单里写死「不加没要求的判空、try-catch 和 fallback」。美术工具分工见 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md`。想让一个 Claude 子 agent 代为调度和核对 diff,派项目里的 `codex-executor` agent。codex 和 Claude、Gemini 之间怎么分活,以及 sol / terra / Astra 每单吃多少周额度、额度紧了先停什么,看 `ai-routing`。
 
 ## 1. 调用配方(踩坑后的正确姿势)
 
@@ -25,7 +25,7 @@ codex exec --sandbox workspace-write --skip-git-repo-check --cd "<workdir>" \
 - 后台跑(Bash run_in_background),等完成通知,不写 sleep 轮询;一单常 10-40 分钟。
 - **codex CLI 0.160 起已删掉 `--full-auto`**,施工用 `--sandbox workspace-write`(只读侦察仍 `--sandbox read-only`);带参考图用 `-i a.png -i b.png`(出图/对照任务必带)。`-i` 是可变参数,会把后面的位置参数也当图吞掉:带 `-i` 时 prompt 走 stdin(`- < order.md`,这时不用再加 `< /dev/null`)。一次最多 5 张输入图,超了没有产出。
 - PowerShell 不支持 `<` 重定向,上面的命令一律在 Bash 里跑(或 `cmd /c`)。打回续做用 `codex exec resume <session id> - < feedback.md`(id 在 stdout 日志头)。
-- 模型名看 `~/.codex/config.toml` 和派单脚本里的 `-m`,不凭记忆手打(sol、terra 的版本号常换);报"requires a newer version"就 `npm install -g @openai/codex@latest`。登录复用桌面 App 的配置,Extraction 已是 trusted 项目。
+- 模型名看 `ai-routing` 第 8 节和 `~/.codex/config.toml`,不凭记忆手打(版本号常换);报"requires a newer version"就 `npm install -g @openai/codex@latest`。登录复用桌面 App 的配置,Extraction 已是 trusted 项目。
 
 ## 2. 铁律:严格串行,绝不并行
 
