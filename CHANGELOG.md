@@ -2,6 +2,13 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.37 — 2026-12-20 生图分探索和定稿:已批画风的规矩只管定稿
+- `er-image-gen` 开头先分两种:探索(用户要新方向、要几个方案、说风格你定)时工单用自己的话写、方向由模型提,不要画法锚、不套画法段、不必写 PALETTE,只守工具上的事;定稿(按已批画风出成品)时原来的六条规矩一条不改。拿不准第一轮按探索出并说明。
+- `style_blocks.py`:`anchor` 可选。有 `anchor` 输出和以前逐字节相同;没有就是探索单,可用 `style` 字段写自己提的方向。
+- `style_lint.py`:没有「HOW IT IS DRAWN:」段的算探索单,只查参考张数;定稿单查出的问题默认只提醒,`STYLE_LINT=strict` 才和以前一样不过、不发单。参考超过 5 张照旧拦。
+- `er-icon-gen`、`er-frame-gen`、`er-shop-mkt`、`cyber-psycho` 各加一行:这份只管按已批画风出成品。画风漂移那次排查的统计和 `cyber-psycho` 被否过的几版从正文搬到各自的 `references/来由.md`,没删。
+- 出图模型和 codex 没在这次改动里实跑过;`mkprompt.py` 的卡面模板和 `prompt_lint.py` 没动。
+
 ### v0.80.36 — 2026-12-20 整合:删退役描述、重复规矩留一处、清单对齐(咕鸡:「overall yide 不应该限制大模型的发挥」)
 - 第 1 步:README、安装说明、brain 模板、brief / prompts 动作里把已退役的功能(教训自动浮现、静默存 prompt 的自动召回、每天自动整理记忆)改成现状;ai-routing、vfx-production 各删一句只讲旧做法的话。
 - 第 5 步:说法完全一致的重复规矩只留一处正文,其余改成指针(qa F.7、playmode 两轮落地、er-shop-mkt 的 STYLE_KV、建模的 mo.co 参考)。
