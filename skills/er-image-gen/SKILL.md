@@ -7,28 +7,15 @@ description: ER 用出图模型画插画类图(KV、过场关键帧、场景图�
 
 管「给出图模型写工单」这一步里和画法有关的部分。通道、参考张数核对、串行规矩在 `er-shop-mkt/references/03-出图管线.md` 和 `codex-executor`;颜色铁规、喂图规矩、AI 味闸在 vault `013 美术/AI记忆/现行口径_生图与概念图.md`。图标走 `er-icon-gen`,头像框走 `er-frame-gen`,paint-over 上色和四视图各有自己的模板,不套这里的画法段。
 
-## 1. 漂移是怎么来的(2026-12-10 查实)
+## 1. 先分清是探索还是定稿
 
-12 月 586 次 image_gen 调用从 codex rollout 里逐条读过:参考图都传到了,工单九成原样到了画图模型,问题在工单内容。
+- **探索**:用户要新方向、要几个方案、说风格你定,或者没要求照已批画风、也不是给已批的系列补图。工单用自己的话写,方向自己提:不要画法锚,不套 `DRAWN` 那段,不必写 PALETTE,第 2 节的词表不管;参考图可有可无,自己挑。只守工具上的事:参考最多 5 张、尺寸、存图路径、一次一张串行(见 `er-shop-mkt/references/03-出图管线.md`),再加用户说了不要的内容。回图时说明这几张是探索稿,每张走的是什么方向。
+- **定稿**:按已批画风出图、补同一系列、要进游戏的成品、KV / 卡面 / 图标 / 头像框流水线。照下面第 2 到第 5 节做,一条不改。
+- 拿不准是哪种,第一轮按探索出,回话里说一句。
 
-- **我们自己写的画法词就是 low-poly 的定义。** 89% 的工单写了 flat,75% 写了 crisp 或 hard edge,68% 写了 planes、chunky、blocky。「大块平涂色面 + 硬边两阶明暗 + 敦实简化的形」这句话,画图模型读出来就是 low-poly。
-- **否定句没用,还把词又送进去一遍。** 「ABSOLUTELY NO low-poly look」出现 110 次,「no flat triangular facets, no polygon planes」70 次,刻面照出。工单否定词中位数 20 个,最多的一张 53 个。
-- **3D 截图当参考,棱面被原样画出来。** 僵尸模型截图、白模关卡截图、登陆艇渲染直接喂进场景图,只写一句「NOT their 3D render look」。角色手册定稿板自己的头发和肩甲也带棱面,有工单写过「the sheet has some flat facets」。
-- **画法锚被稀释。** 36% 的调用一张画法参考都没有;有的五张里只有一张是画法,其余是电影帧、3D 截图、上一轮自己的成图(143 张次),还写着「不学它的颜色、不学它的人」。
-- **工单太长、自相矛盾。** 中位数 4176 字符,最长 9878。同一张里既写「loose visible painterly brush strokes」又写「笔触只在转折处」,既写「glowing rim light edges」又在 AVOID 里禁「每条边都勾亮边」。每条线、每一轮都在重写画法段,没有一份共用的。
+定稿的规矩是治画风漂移用的:查过的出图工单里,几何词、否定句、没重画的 3D 截图和被稀释的画法锚,把图推向 low-poly 和碎笔触。第 2 节让成品和已批画风(mo.co KV 那一家)对得上。当时的统计和对照实验在 `references/来由.md`。
 
-对照实验(同一镜 S4,同样的画法锚和电影帧,codex 各出一次):
-
-| 版本 | 工单 | 僵尸参考 | 结果 |
-|---|---|---|---|
-| A | 旧,7242 字符,53 个否定词 | 3D 模型截图 | 衣服和脸是棱面,整张碎笔触,前景糊 |
-| B | 新,3000 字符,不含几何词 | 3D 模型截图 | 碎笔触没了,接近画法锚;胳膊和肩还有棱面,球衣数字被带进来 |
-| C | 同 B | 先重画成的 2D 造型板 | 身体、衣服、头发都是弧线和渐变,没有棱面;但画法锚的紫色串进来,皮肤偏黄 |
-| D | C 加一段正面写的 PALETTE | 2D 造型板 | 没有棱面,皮肤回到橄榄绿,夜色回到蓝;上衣仍偏紫(造型板那一步就画紫了) |
-
-对照板和四张工单在 vault `013 美术/生图画法排查_20261210/`。
-
-## 2. 六条规矩
+## 2. 定稿的六条规矩
 
 1. **画法只用一段,从 `scripts/style_blocks.py` 的 `DRAWN` 取,不自己写。** 这段只用正面的话描述曲面:形是圆的软的,明暗是顺着形走的渐变,阴影边是弧线,头发是一绺绺弯的,布是圆的褶。改画法只改这一处,改完按第 5 节跑对照。
    - **硬物用硬壳那一段。** 箱子、装备、载具、机器、建筑件这类硬东西,job 里写 `"hard": true`,画法段换成 `DRAWN_HARD`(只把「形是圆的软的……」那一句换成「厚壁、大而平的面、窄而匀的倒角,像烧出来的瓷和铣出来的金属」)。`DRAWN` 是给人和城市写的,拿它画箱子会画成软塌的一团:12-12 联邦箱概念图第一版就是这样,勾哥原话「不要这种软塔塔的」,换了这一句重出的四张他当场选了一张。配一张硬壳质感参考,kind 用 `finish`:ER vault `013 美术/mo.co截图/车辆语言基准_20261127/moco_van_ref_01.png` 裁车厢顶那一块(x280–1060,y300–600,避开人像和贴纸),只取收边,不取形状和颜色。
@@ -45,18 +32,24 @@ description: ER 用出图模型画插画类图(KV、过场关键帧、场景图�
 
 ```bash
 py -3 <yide>/skills/er-image-gen/scripts/style_blocks.py job.json <工作目录>   # 写 p_<name>.txt 并自动过 lint
-bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh <工作目录> <name> <参考张数>   # 发单前再过一次 lint,不过不调 codex
+bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh <工作目录> <name> <参考张数>   # 发单前再过一次 lint,见第 4 节
 ```
 
 job.json 的字段见 `style_blocks.py` 文件头。参考的 kind 五种:`film`(电影帧、实景,只取机位和布局)、`model`(3D 截图,只在出造型板那一张里用)、`sheet`(2D 造型板)、`bible`(角色手册板)、`base`(构图底稿)。商店 KV 和卡面继续用 `er-shop-mkt/scripts/mkprompt.py`,它的画法段已经改成从 `DRAWN` 取。
+
+探索单也可以用它拼:不写 `anchor`,方向写进 `style`,`palette`、`light` 可省。
 
 自己写出图脚本的线(过场关键帧这类)也从 `style_blocks` 取 `DRAWN` 和 `role()`,不再各自维护 BRUSHWORK 段。
 
 ## 4. lint 拦什么
 
-`scripts/style_lint.py p_*.txt`,`run_codex.sh` 发单前自动跑,退出码非 0 不调 codex。拦:几何词;正文、否定词、Leave out 超长;没有「HOW IT IS DRAWN: image N」;没有 PALETTE 段;喂了 3D 截图却没写照锚重画;参考超过 5 张。警告不拦:参考里有像自己上一轮成图的文件名。paint-over 上色单、四视图单、抠图改图单、纯绿底物件单自动跳过。确实要绕过时 `STYLE_LINT=0`,回报里写为什么。
+`scripts/style_lint.py p_*.txt`,`run_codex.sh` 发单前自动跑,退出码非 0 不调 codex。
 
-颜色铁规 0 的 `er-blender/scripts/imagegen/prompt_lint.py` 照旧另跑,两个 lint 查的不是一回事。
+- **探索单**(没有「HOW IT IS DRAWN:」段):画法检查都不做,打一行说明,只查参考张数。
+- **定稿单**:查几何词;正文、否定词、Leave out 超长;没有「HOW IT IS DRAWN: image N」;没有 PALETTE 段;喂了 3D 截图却没写照锚重画。查出来默认只打印成提醒,照样发单;要拦就设 `STYLE_LINT=strict`,这时和以前一样不过不调 codex。参考里有像自己上一轮成图的文件名,只警告。
+- 参考超过 5 张两种单子都拦。paint-over 上色单、四视图单、抠图改图单、纯绿底物件单自动跳过。完全不跑 lint 用 `STYLE_LINT=0`,回报里写为什么。
+
+定稿单照旧另跑颜色铁规 0 的 `er-blender/scripts/imagegen/prompt_lint.py`,两个 lint 查的不是一回事;探索单不跑。
 
 ## 5. 回图验收和改画法段的对照
 

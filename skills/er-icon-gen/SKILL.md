@@ -5,6 +5,8 @@ description: ER 出物品、资源、货币、奖励 2D icon 的规矩和管线(
 
 # ER icon 生成(codex 或 gemini 工具箱 CLI 都可以)
 
+这份 skill 是按已批的样子出成品用的。要探索新方向(要几个不同方案、说风格你定)时不套这里,照 `er-image-gen` 第 1 节「探索」放开写工单。
+
 **通道(勾哥 11-30:「生产 icon 要喂 resources icon 的图，gemini / codex 都可以」):** 物品 / 资源 / 货币 / 装扮 / 功能图标走 codex(管线照 `er-shop-mkt` 的 codex 出图做法)或本 skill 的 gemini 工具箱都行，不用再写选哪条的理由;头像仍走 codex。工具分工真源是 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`。**参考图不分通道，一律喂资源图标那一家**:Unity 工程 `Assets/Art/UI/CurrencyIcons/` 里的资源图标(`Base_Resource_ScrapIron / SilicateCrystal / LuminousFungalGel`、`expedition_build_parts_256x256` 等)或下面的 v4 母版(同一家);功能入口图标也一样，不拿底栏 tab 图标当参考。下面的攒批规矩(第 1 节描述写法、只收勾哥原话要的)、给勾哥点选(第 4 节)、入 Unity(第 5 节)两条路都照用;已有同套成品可直接派生的先派生，不花钱。
 
 画风标准(两条路都一样):以仓库物品图标为准,母版是 vault `01 - 星际拓荒重构/011_基地星/art/基地星icon_v4_style_reference.png`,默认参考就用它(勾哥定的 v4 样张)。可读性标准也是勾哥原话:"过于复杂了,放在手机屏幕上会花"——单一粗轮廓主体、少零件、不要细纹/网格/电路线。
