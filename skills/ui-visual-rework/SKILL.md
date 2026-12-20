@@ -14,7 +14,7 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 把一个"代码生成的平面色块界面"重做成成品级。**先读 `ui-placement` skill**(执行纪律、截图通道、RectTransform 坑)——本 skill 不重复它,只讲它之上的"做到好看"。
 
 ## 有预摆参考或 mockup 要对齐时
-先读 `references/design-match-parity.md`(原 ui-design-match):mockup 必须有 spec sidecar 且实施解读经勾哥批准;参考和现状都数值化 dump 成同一种语言再对比;老 prefab 四大陷阱(遗留 z、遗留 localScale、空引用/stale override、LayoutGroup 塌宽);真点击验收。
+先读 `references/design-match-parity.md`(原 ui-design-match):mockup 必须有 spec sidecar(因为对比要按它逐区核销)且实施解读经勾哥批准;参考和现状都数值化 dump 成同一种语言再对比;老 prefab 四大陷阱(遗留 z、遗留 localScale、空引用/stale override、LayoutGroup 塌宽);真点击验收。
 
 ## 目标水准:先读参考资料第 9 节
 
