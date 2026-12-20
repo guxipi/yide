@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// 翼德 · skill 一致性体检:三类"漂移"只报告,默认不当失败。
+// 翼德 · skill 一致性体检:三类"漂移"只报告,默认不当失败;另附一份清单。
 //   A 正文里的带日期拍板 / 人物原话(阶段性信息被写死成常驻口径)
 //   B 插件内部指针指向不存在的文件(文件被移/删后文档还指旧路径)
 //   C 同一事实在不同 skill 里写成不同的数(两处口径打架)
+//   D 写死的游戏项目文件路径清单(Assets/… 等,定义同 lint-skill-refs.js)。没有项目就查不了存在性,
+//     这里只数出来让人看见有多少;路径本身不算错,所以 --strict 也不因 D 失败
 //   node scripts/lint-skill-consistency.js [仓库根] [--strict]
 // 默认 exit 0(只报告);--strict 时有任何发现就 exit 1。仅 Node 内置模块。
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { extractRefs } = require(path.join(__dirname, 'lint-skill-refs.js'));
 
 // === C 的事实表 ===
 // 加一条事实:在下面数组里加一个对象。
@@ -209,8 +212,22 @@ function checkConflictingValues(root, facts = FACTS) {
   return { id: 'C', 名称: '同一事实在各处的值不一致', facts: collected, findings };
 }
 
+// === D:写死的游戏项目文件路径清单(skills/**/*.md + actions/*.md,只报告)===
+function listProjectPaths(root) {
+  const files = [];
+  let total = 0;
+  for (const f of factFiles(root)) {
+    const refs = extractRefs(read(f));
+    if (!refs.length) continue;
+    files.push({ file: rel(root, f), refs });
+    total += refs.length;
+  }
+  files.sort((a, b) => b.refs.length - a.refs.length || (a.file < b.file ? -1 : 1));
+  return { id: 'D', 名称: '写死的游戏项目文件路径(清单,不算发现)', total, files };
+}
+
 function run(root) {
-  return { A: checkDatedQuotes(root), B: checkMissingPointers(root), C: checkConflictingValues(root) };
+  return { A: checkDatedQuotes(root), B: checkMissingPointers(root), C: checkConflictingValues(root), D: listProjectPaths(root) };
 }
 
 function countBy(arr, key) {
@@ -221,7 +238,7 @@ function countBy(arr, key) {
 function report(r) {
   const o = [];
   const total = r.A.findings.length + r.B.findings.length + r.C.findings.length;
-  o.push(`skill 一致性体检:A ${r.A.findings.length} · B ${r.B.findings.length} · C ${r.C.findings.length}(只报告,不算失败;--strict 才按失败退出)`);
+  o.push(`skill 一致性体检:A ${r.A.findings.length} · B ${r.B.findings.length} · C ${r.C.findings.length} · D 清单 ${r.D.total}(只报告,不算失败;--strict 才按 A/B/C 失败退出)`);
   o.push('');
   const dates = r.A.findings.filter(f => f.kind === 'date').length;
   o.push(`[A] ${r.A.名称}:${r.A.findings.length} 处(日期 ${dates},原话 ${r.A.findings.length - dates})`);
@@ -240,11 +257,17 @@ function report(r) {
     for (const v of f.values) o.push(`    ${v.value}  ←  ${v.where.join(', ')}`);
   }
   o.push('');
+  o.push(`[D] ${r.D.名称}:${r.D.files.length} 个文件共 ${r.D.total} 条(没有项目根查不了存在性,有项目时用 lint-skill-refs.js 查)`);
+  for (const f of r.D.files) {
+    o.push(`  ${f.file}  ${f.refs.length} 条`);
+    for (const p of f.refs) o.push(`    ${p}`);
+  }
+  o.push('');
   o.push(total ? `共 ${total} 处发现。` : '没有发现。');
   return o.join('\n') + '\n';
 }
 
-module.exports = { FACTS, checkDatedQuotes, checkMissingPointers, checkConflictingValues, run, datedQuoteHitsInText, pointersInText, report };
+module.exports = { FACTS, checkDatedQuotes, checkMissingPointers, checkConflictingValues, listProjectPaths, run, datedQuoteHitsInText, pointersInText, report };
 
 if (require.main === module) {
   const args = process.argv.slice(2);
