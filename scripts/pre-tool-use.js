@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// 翼德 PreToolUse hook(权限层)。两件事,顺序固定:
+// 翼德 PreToolUse hook(权限层)。顺序固定:
 //   1) 硬拦截(deny):读 .meta/hook-rules.json 正则,命中即 deny —— "记过的错绝不再犯"里唯一能真 block 的一环。
+//   1a) 不可撤销操作(随插件发的默认规则 irreversible-defaults.json):打印密钥文件默认硬拦,
+//       强推/reset --hard/删分支/合 PR/发包等默认提醒一次(原样再提交就放行)。模式见 gate-defaults.json 的 irreversible。
 //   2) 自动放行(allow):只读/导航类安全操作免审批,治"勾哥每天开 Claude 一堆 approval"。
 // 安全模型:
 //   - deny 永远先跑;且 settings.json 里的 deny 规则也优先于本 hook 的 allow(deny-first,谁都盖不过)。
 //   - 只放"确定安全"的(只读/导航);Write/Edit 永不在此放行(那正是翼德的把关价值)。
 //   - 任何拿不准 → 不输出(defer),回落到 Claude 正常审批流程;宁可让勾哥点一下,绝不误放危险操作。
 //   - 默认白名单烤在本文件;可被 ~/.yide/.meta/allow-rules.json 覆盖/扩展(勾哥可调)。
-//   - 改写闸 / skill 闸的阈值、关键词和模式(block/remind/off)在 gate-defaults.json,可被 .meta/gates.json 覆盖(见 gates.js)。
-//     默认 remind:第一次拦下说明理由,原样再提交就放行。hook-rules.json 的硬拦截不受这里影响。
+//   - 改写闸 / skill 闸 / 不可撤销操作的阈值、关键词和模式(block/remind/off)在 gate-defaults.json,可被 .meta/gates.json 覆盖(见 gates.js)。
+//     改写闸 / skill 闸默认 remind:第一次拦下说明理由,原样再提交就放行。hook-rules.json 的硬拦截不受这里影响。
 // 仅用 Node 内置模块。
 'use strict';
 const fs = require('fs');
@@ -17,6 +19,7 @@ const { brainDir } = require(path.join(__dirname, 'lib.js'));
 const host = require(path.join(__dirname, 'host.js'));
 const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
 const gates = require(path.join(__dirname, 'gates.js'));
+const words = require(path.join(__dirname, 'cmd-words.js'));
 
 // 数 apply_patch 信封里对代码文件删掉的旧行:Update 块里 - 开头的行;Delete File 按现有文件行数算。
 // codeExtRe 来自 gates.json 的 rewrite.codeExt(默认就是以前的 CODE_EXT_RE)。
@@ -48,6 +51,23 @@ const META = path.join(brainDir(), '.meta');
 const RULES = path.join(META, 'hook-rules.json');
 const ALLOW = path.join(META, 'allow-rules.json');
 const GATES = path.join(META, 'skill-gates.json');
+const IRREVERSIBLE = path.join(__dirname, 'irreversible-defaults.json');
+
+// 不可撤销操作规则:读随插件发的默认文件,逐条编译;编译不过、class 不认识的跳过;文件缺失/写坏 → 没有规则。
+function loadIrreversible() {
+  try {
+    const c = JSON.parse(fs.readFileSync(IRREVERSIBLE, 'utf8'));
+    const out = [];
+    for (const r of (c && Array.isArray(c.rules) ? c.rules : [])) {
+      if (!r || typeof r.pattern !== 'string' || (r.class !== 'secrets' && r.class !== 'destructive')) continue;
+      try {
+        const src = r.pattern.split('{{secretFile}}').join('(?:' + words.SECRET_FILE_SRC + ')');
+        out.push({ id: String(r.id || r.pattern), cls: r.class, re: new RegExp(src, typeof r.flags === 'string' ? r.flags : ''), reason: String(r.reason || '') });
+      } catch {}
+    }
+    return out;
+  } catch { return []; }
+}
 
 // skill 闸默认配置:默认不开任何闸。要开就写 .meta/skill-gates.json({"gates":[...]}),整体覆盖这里。
 // 每条闸:{ id, skill, tools: [...], patterns: [...], reason, mode }。mode 可省,省了用 gates.json 的 skill.mode。
@@ -63,6 +83,9 @@ const DEFAULT_ALLOW = {
 
   mcpAllow: ['read', 'get', 'list', 'search', 'console', 'log', 'describe', 'inspect', 'snapshot', 'query', 'info', 'status', 'fetch', 'test', 'find', 'view', 'show', 'count'],
   mcpDeny: ['manage', 'create', 'delete', 'write', 'update', 'modify', 'remove', 'rename', 'move', 'execute', 'exec', 'install', 'build', 'kill', 'stop', 'restart', 'run_command', 'set_', 'add_', 'apply', 'commit', 'push', 'reset', 'checkout', 'clean'],
+  // 名字里有这些词就绝不自动放行(哪怕也有 get/list 之类的放行词):碰密钥、合并发布、往外写或发东西。
+  // 和 mcpDeny 一样按子串匹配(多拦只是多点一次审批);单独一个键,改 mcpDeny 时不会把它们一起覆盖掉。
+  mcpNever: ['secret', 'token', 'credential', 'password', 'key', 'merge', 'delete', 'remove', 'publish', 'deploy', 'push', 'write', 'send', 'create', 'update'],
 };
 
 // 这些 git 子命令既有只读查询形态、也有写形态 → 需按参数细分(见 isSafeBash)。
@@ -101,17 +124,37 @@ function isSafeBash(cmd, conf) {
     const toks = seg.split(/\s+/).filter(Boolean);
     let i = 0;
     while (i < toks.length && /^\w+=/.test(toks[i])) i++;  // 跳过 VAR=val 前缀赋值
+    // 白名单里的启动器(默认只有 env):后面跟着的命令按同样的规矩判;看不全里面命令的(env -S、xargs、sudo)回落审批。
+    // 单独一个 env(只打印环境变量)照旧放行。
+    // 途经的启动器每个都得在白名单里(npx 会下载并运行包,不在白名单就不能借 env 带进来)。
+    let launched = false;
+    if (i < toks.length && safe.has(toks[i]) && Object.prototype.hasOwnProperty.call(words.LAUNCHERS, toks[i])) {
+      const r = words.skipLaunchers(toks, i);
+      if (r.opaque || !r.launchers.every(l => safe.has(l))) return false;
+      launched = r.i > i;
+      i = r.i;
+    }
+    if (launched && i >= toks.length) continue;
     const verb = toks[i];
     if (!verb || !safe.has(verb)) return false;
     const rest = toks.slice(i + 1);
+    // 读密钥文件(.env、~/.ssh、id_rsa、*.pem…)不自动放行,回落审批;echo/printf 只是打印字面文字,不算读文件。
+    if (verb !== 'echo' && verb !== 'printf' && words.split(rest.join(' ')).some(sg => sg.some(w => words.isSecretPath(w.t)))) return false;
     // find/sort 在白名单里,但它们有写形态:find -delete/-exec/-ok/-fprint*/-fls、sort -o(写文件)→ 回落审批
     if (verb === 'find' && rest.some(t => /^-delete$|^-exec|^-ok|^-fprint|^-fls$/.test(t))) return false;
     if (verb === 'sort' && rest.some(t => t === '-o' || /^-o./.test(t) || /^--output/.test(t))) return false;
     if (verb === 'git') {
       let j = i + 1;
-      while (j < toks.length && toks[j].startsWith('-')) { if (toks[j] === '-C' || toks[j] === '-c') j++; j++; } // 跳过全局选项(-C/-c 带参)
+      while (j < toks.length && toks[j].startsWith('-')) {
+        // -c 键=值 / --config-env / --exec-path=… 能让 git 跑任意命令(core.fsmonitor、core.pager…)→ 回落审批
+        if (/^-c/.test(toks[j]) || /^--config-env/.test(toks[j]) || /^--exec-path=/.test(toks[j])) return false;
+        if (toks[j] === '-C') j++;
+        j++;
+      } // 跳过全局选项(-C 带参)
       const sub = toks[j];
       if (!sub || !gitSafe.has(sub)) return false;
+      // diff/log/show 的 --output=<文件> 会写文件
+      if (toks.slice(j + 1).some(t => /^--output(=|$)/.test(t))) return false;
       // 可写子命令(config/branch/tag/remote/reflog)只在"纯查询"时放行:出现位置参数(分支名/配置值/tag 名/remote 名)
       // 或显式写标志 → 回落审批(git branch <名> 会建分支,撞红线 1:建或切分支先问)。
       if (GIT_WRITE_SUBS.has(sub)) {
@@ -138,6 +181,7 @@ function isSafeBash(cmd, conf) {
 function isSafeMcp(tool, conf) {
   const name = String(tool).toLowerCase();
   if ((conf.mcpDeny || []).some(d => name.includes(d))) return false;
+  if ((conf.mcpNever || []).some(d => name.includes(d))) return false;
   const toks = new Set(name.split('_').filter(Boolean));
   return (conf.mcpAllow || []).some(a => toks.has(a));
 }
@@ -172,6 +216,29 @@ try {
         ? r.fields.map(fieldVal).join('\n')
         : blob;
       if (re.test(target)) emit('deny', '🗡️ 翼德拦截:' + (r.reason || ('命中规则 ' + r.pattern)));
+    }
+  }
+
+  // 1a) 不可撤销操作:只看 Bash / PowerShell 的命令文本(拆段、剥外壳后逐段匹配)。
+  //     secrets 类默认 block:密钥进了对话记录就收不回。destructive 类默认 remind:同一会话同一条命令只拦一次,原样再提交放行。
+  //     brain 的 hook-rules.json 不受这里影响,照旧永远硬拦。
+  const IR = G.irreversible || {};
+  if ((tool === 'Bash' || tool === 'PowerShell') && typeof ti.command === 'string') {
+    const modeOf = cls => (IR[cls] && gates.MODES.includes(IR[cls].mode)) ? IR[cls].mode : 'off';
+    if (modeOf('secrets') !== 'off' || modeOf('destructive') !== 'off') {
+      const rules = loadIrreversible();
+      const segs = rules.length ? words.commands(ti.command).map(c => words.canonical(c)) : [];
+      for (const r of rules) {
+        const mode = modeOf(r.cls);
+        if (mode === 'off' || !segs.some(sg => r.re.test(sg))) continue;
+        if (mode === 'remind' && !gates.remindOnce(sid, 'irreversible|' + gates.hash(ti.command))) continue;
+        const tail = r.cls === 'secrets'
+          ? '密钥一旦进了对话记录就收不回。需要里面的某个值,请用户自己打开文件看,只把需要的那一项贴过来。'
+          : (mode === 'remind'
+            ? '这一步做了就撤不回:如果用户这一回合明确要的就是这一步,原样再提交同一条命令就会放行;否则先停下来问用户。'
+            : '这一步做了就撤不回,这里配置成了硬拦:请用户自己执行。');
+        emit('deny', '🗡️ 翼德不可撤销操作:' + r.reason + tail + (mode === 'remind' && r.cls === 'secrets' ? gates.PRE_REMIND : ''));
+      }
     }
   }
 

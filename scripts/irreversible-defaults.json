@@ -1,0 +1,78 @@
+{
+  "_comment": "翼德 · 不可撤销操作的默认规则(pre-tool-use.js 读)。每条 { id, class, pattern, reason },可选 flags。pattern 是 JS 正则源码,对拆好的每一段命令匹配:前缀赋值、env/sudo/time/npx 等启动器、sh -c / bash -lc / cmd /c / powershell -Command 外壳都已剥掉,git 子命令前的全局选项(-C/-c 等)已去掉,命令词取文件名并小写,词之间一个空格,路径里的 \\ 换成 /。{{secretFile}} 会换成 cmd-words.js 里的密钥文件判断(一个参数)。class 是 secrets 或 destructive,两类的模式在 gate-defaults.json 的 irreversible 下。编译不过的规则跳过;本文件缺失或写坏 = 没有规则。规则只看得见命令文本,写进脚本或换个拼法就拦不到,这里降低风险,不是消除风险。",
+  "rules": [
+    {
+      "id": "print-secret-file",
+      "class": "secrets",
+      "flags": "i",
+      "pattern": "^(cat|tac|nl|head|tail|less|more|bat|batcat|strings|xxd|od|hexdump|base64|grep|egrep|fgrep|rg|type|get-content|gc|select-string|sls|findstr)( .*)? {{secretFile}}",
+      "reason": "这条命令会把密钥文件的内容打进对话记录。"
+    },
+    {
+      "id": "git-push-force",
+      "class": "destructive",
+      "pattern": "^git push( .*)? (--force|--force-with-lease(=[^ ]*)?|-[a-zA-Z]*f[a-zA-Z]*|\\+[^ ]+)( |$)",
+      "reason": "强推会改写远端历史,别人已推上去的提交可能被覆盖。"
+    },
+    {
+      "id": "git-reset-hard",
+      "class": "destructive",
+      "pattern": "^git reset( .*)? --hard( |$)",
+      "reason": "git reset --hard 会丢掉没提交的改动。"
+    },
+    {
+      "id": "git-clean-force",
+      "class": "destructive",
+      "pattern": "^git clean(?!.* (-[a-zA-Z]*n[a-zA-Z]*|--dry-run)( |$))( .*)? (-[a-zA-Z]*f[a-zA-Z]*|--force)( |$)",
+      "reason": "git clean -f 会删掉没进版本库的文件,回收站里也找不回。"
+    },
+    {
+      "id": "git-checkout-discard",
+      "class": "destructive",
+      "pattern": "^git checkout(( [^ ]+)*? -- [^ ]+| \\.( |$))",
+      "reason": "git checkout -- <路径> 会用版本库里的内容盖掉工作区没提交的改动。"
+    },
+    {
+      "id": "git-restore-worktree",
+      "class": "destructive",
+      "pattern": "^git restore(?=.* (--worktree|-[a-zA-Z]*W[a-zA-Z]*)( |$)|(?!.* (--staged|-[a-zA-Z]*S[a-zA-Z]*)( |$))) ",
+      "reason": "git restore(不带 --staged)会盖掉工作区没提交的改动。"
+    },
+    {
+      "id": "git-branch-force-delete",
+      "class": "destructive",
+      "pattern": "^git branch(( .*)? -[a-zA-Z]*D[a-zA-Z]*( |$)|(?=.* (-d|--delete)( |$))(?=.* (-f|--force)( |$)))",
+      "reason": "git branch -D 不检查有没有合并就删分支,没合并的提交会丢。"
+    },
+    {
+      "id": "git-stash-drop",
+      "class": "destructive",
+      "pattern": "^git stash (drop|clear)( |$)",
+      "reason": "git stash drop / clear 会丢掉暂存的改动。"
+    },
+    {
+      "id": "gh-pr-merge",
+      "class": "destructive",
+      "pattern": "^gh pr merge( |$)",
+      "reason": "合并 PR 会改动目标分支,别人马上就能拉到。"
+    },
+    {
+      "id": "gh-repo-delete",
+      "class": "destructive",
+      "pattern": "^gh repo delete( |$)",
+      "reason": "删仓库会连同 issue、PR、历史一起删掉。"
+    },
+    {
+      "id": "gh-release-delete",
+      "class": "destructive",
+      "pattern": "^gh release delete( |$)",
+      "reason": "删 release 会连同附件一起删掉,下载链接随即失效。"
+    },
+    {
+      "id": "npm-publish",
+      "class": "destructive",
+      "pattern": "^npm publish(?!.* --dry-run( |$))( |$)",
+      "reason": "npm publish 发出去的版本号不能重用,撤回也有时限。"
+    }
+  ]
+}

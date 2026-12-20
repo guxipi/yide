@@ -906,11 +906,12 @@ t('13.2 闸门默认值与搬出前的常量逐字相同(含 (?<!un)verified 后
   same(g.rewrite.codeExt, /\.(cs|shader|hlsl|cginc|compute|js|mjs|cjs|ts|tsx|py|uss|uxml)$/i);
   same(g.rewrite.okPrompt, /重构|重写|推倒|重做|删|移除|替换|换成|整个|全部改|精简|简化|清理|清空|拆掉|合并|rewrite|refactor|remove|delete|replace|simplify|clean ?up|同意|批准|go ahead/i);
   same(g.honesty.claim, /(已接通|接通了|部署完成|部署成功|已部署|测试通过|全部通过|验证通过|验收通过|已验证|修复完成|已修复并验证|(?<!un)verified|all tests pass(ed)?|tests? pass(ed)?|deployed successfully|works as expected)/i);
-  same(g.honesty.verifyCmd, /(npm (run )?test|node .*test|dotnet (test|build)|pytest|go test|cargo test|ugs |deploy|curl |Invoke-RestMethod|Invoke-WebRequest)/i);
+  // verifyCmd / codexVerify 在 fix-gates 改过:前者改成从命令词开头匹配并补了 jest 等,后者只留工具名(shell 命令交给 verifyCmd)
+  same(g.honesty.verifyCmd, /((npm|pnpm|yarn) (run )?test|(npm|pnpm|yarn) run [^ ]*(test|deploy)|node .*test|dotnet (test|build)|pytest|python3? -m pytest|go test|cargo test|jest|vitest|mocha|ugs |unity (cmd|test|status)|[^ ]*deploy|curl |Invoke-RestMethod|Invoke-WebRequest)/i);
   same(g.honesty.coplayReadonly, /^mcp__coplay[^_]*__(get_|list_|search_|read_|check_|capture_)/i);
   same(g.honesty.docFile, /\.(md|markdown|txt|json|ya?ml|html?|css|csv|tsv|xml|svg)$/i);
   same(g.honesty.codexCodePatch, /\*\*\*\s+(Update|Add|Delete)\s+File:\s+[^\n"\\]*\.(cs|shader|hlsl|cginc|compute|js|mjs|cjs|ts|tsx|py|uss|uxml)\b/i);
-  same(g.honesty.codexVerify, /check_compile_errors|get_unity_logs|play_game|execute_script|dotnet (build|test)|unity (cmd|test|status)|npm (run )?test|pytest|node [^\n]*test/i);
+  same(g.honesty.codexVerify, /check_compile_errors|get_unity_logs|play_game|execute_script/i);
   same(g.factcheck.noCheck, /不用查|不要查|别查|不要调用|不要读|不用读|凭印象|随便聊|闲聊|只凭(你)?(此刻)?上下文/);
   assert(g.rewrite.lines === 60 && g.factcheck.minChars === 200 && g.maxBlocks === 3 && g.maxList === 8, '数字阈值应与旧常量相同');
   assert(g.honesty.claim.test('verified on device') && !g.honesty.claim.test('UNVERIFIED: no device'), '后顾 (?<!un) 应照旧生效');
@@ -1011,6 +1012,105 @@ t('13.9 查证闸 minChars 可覆盖;默认 remind 续跑不拦', () => {
   const r = stopBlock(inp(false), env);
   assert(r && r.includes('查证闸') && r.includes(gatesMod.STOP_REMIND), 'minChars 改成 100 后应提醒,实为 ' + r);
   assert(stopBlock(inp(true), env) === null, 'remind 续跑不拦');
+});
+
+// 13.10–13.15 fix-gates:自动放行收紧、不可撤销操作规则、诚实度闸按真跑过的命令算。
+const IR_OFF = { irreversible: { secrets: { mode: 'off' }, destructive: { mode: 'off' } } };
+t('13.10 自动放行:读密钥文件、env 带命令、git -c / --output 不再放行;其余只读命令照旧', () => {
+  const env = { YIDE_HOME: gatesBrain(IR_OFF) }; // 关掉不可撤销规则,单看放行层
+  const d = c => preToolDecision({ tool_name: 'Bash', tool_input: { command: c }, session_id: 'al-1' }, env);
+  for (const c of ['cat .env', 'cat .env.local', 'cat ~/.ssh/id_rsa', 'cat ~/.aws/credentials', 'type .env', 'head -3 config/server.pem',
+    'cat ~/.config/gh/hosts.yml', 'cat ~/.netrc', 'grep TOKEN .npmrc', 'cat %USERPROFILE%\\.ssh\\id_ed25519', 'git show HEAD:.env', 'ls ~/.ssh',
+    'env rm -rf /tmp/x', 'env git push --force', 'env -S "ls"', 'env npx ls', 'git -c core.fsmonitor=evil status', 'git --config-env=core.pager=X log',
+    'git diff --output=x.txt', 'git log --output=x.txt']) assert(d(c) === 'defer', '应回落审批:' + c);
+  for (const c of ['cat .env.example', 'cat .env.sample', 'echo .env', 'env', 'env A=1', 'env A=1 git status', 'git -C repo status', 'git status',
+    'cat README.md', 'cat id_rsa.pub', 'grep -r foo .', 'git log --oneline -5']) assert(d(c) === 'allow', '应照旧放行:' + c);
+});
+t('13.11 MCP 自动放行:名字带密钥/合并/写/发送等词的不放行,只读的照旧', () => {
+  const d = tool => preToolDecision({ tool_name: tool, tool_input: {} });
+  for (const n of ['mcp__x__get_secret', 'mcp__x__merge_pr_fetch', 'mcp__x__list_api_keys', 'mcp__x__get_token', 'mcp__x__get_password_info',
+    'mcp__x__send_message_status', 'mcp__x__publish_view', 'mcp__x__read_credentials']) assert(d(n) === 'defer', '应回落审批:' + n);
+  for (const n of ['mcp__unity__read_console', 'mcp__x__get_state', 'mcp__gh__get_pull_request', 'mcp__coplay-mcp__get_unity_logs']) assert(d(n) === 'allow', '应照旧放行:' + n);
+  const own = path.join(TMP, 'allowbrain', '.yide');
+  fs.mkdirSync(path.join(own, '.meta'), { recursive: true });
+  fs.writeFileSync(path.join(own, '.meta', 'allow-rules.json'), JSON.stringify({ mcpDeny: ['manage'] }));
+  assert(preToolDecision({ tool_name: 'mcp__x__get_secret', tool_input: {} }, { YIDE_HOME: own }) === 'defer', '覆盖 mcpDeny 不应带走 mcpNever');
+});
+t('13.12 打印密钥文件默认硬拦:每次都拦、外壳里也认得、理由让用户自己看;.env.example 不拦;off 才放', () => {
+  const env = { YIDE_HOME: gatesBrain(null) };
+  const r = (c, tool, sid) => preDeny({ tool_name: tool || 'Bash', tool_input: { command: c }, session_id: sid || 'sec-1' }, env);
+  const first = r('cat .env');
+  assert(first && first.includes('不可撤销') && first.includes('用户自己') && !first.includes(gatesMod.PRE_REMIND), '应硬拦并让用户自己看,实为 ' + first);
+  assert(r('cat .env'), '原样再提交仍拦(block)');
+  for (const c of ['cat ~/.ssh/id_rsa', 'tail -n 5 ~/.aws/credentials', 'grep KEY .env.production', 'bash -lc "cat .env"', 'cmd /c "type .env"',
+    'echo "$(cat .env)"', 'cd app && cat .env | head', 'sudo cat /root/.ssh/id_ed25519']) assert(r(c), '应拦:' + c);
+  assert(r('Get-Content $env:USERPROFILE\\.aws\\credentials', 'PowerShell'), 'PowerShell Get-Content 也应拦');
+  for (const c of ['cat .env.example', 'echo .env', 'cat id_rsa.pub', 'cp .env .env.bak', 'ls ~/.ssh']) assert(r(c) === null, '不该拦:' + c);
+  const off = { YIDE_HOME: gatesBrain({ irreversible: { secrets: { mode: 'off' } } }) };
+  assert(preDeny({ tool_name: 'Bash', tool_input: { command: 'cat .env' }, session_id: 'sec-2' }, off) === null, 'secrets 关掉后不拦');
+});
+t('13.13 撤不回的操作默认提醒一次:原样再提交放行、换命令再提醒;block 每次拦;off 不拦;不误伤相近写法', () => {
+  const env = { YIDE_HOME: gatesBrain(null) };
+  let n = 0;
+  const r = (c, sid, e) => preDeny({ tool_name: 'Bash', tool_input: { command: c }, session_id: sid === undefined ? 'ds-' + (n++) : sid }, e || env);
+  const first = r('git push --force origin main', 'ds-a');
+  assert(first && first.includes('撤不回') && first.includes('原样再提交'), '第一次应拦并说明,实为 ' + first);
+  assert(r('git push --force origin main', 'ds-a') === null, '原样再提交应放行');
+  assert(r('git push -f origin main', 'ds-a'), '换了命令应再提醒');
+  assert(preDeny({ tool_name: 'Bash', tool_input: { command: 'git reset --hard' } }, env) === null, '拿不到会话 id 不拦(和其它提醒一样)');
+  for (const c of ['git push --force', 'git push origin +main', 'git push --force-with-lease', 'git -C repo push -f', 'git reset --hard HEAD~1',
+    'git clean -fd', 'git checkout -- src/a.cs', 'git checkout .', 'git restore src/a.cs', 'git restore --staged --worktree a.cs', 'git branch -D old',
+    'git branch -d --force old', 'git stash drop', 'git stash clear', 'gh pr merge 5 --squash', 'gh repo delete o/r --yes', 'gh release delete v1',
+    'npm publish', 'bash -lc "git push -f"', 'sh -c \'git reset --hard\'', 'powershell -Command "git reset --hard"', 'env A=1 git push -f',
+    'cd repo && git push --force']) assert(r(c), '应提醒:' + c);
+  for (const c of ['git push -u origin main', 'git push', 'git reset HEAD a.cs', 'git clean -n', 'git clean -fdn', 'git checkout -b feat', 'git checkout main',
+    'git restore --staged a.cs', 'git branch -d old', 'git stash list', 'gh pr view 5', 'npm publish --dry-run', 'echo git push --force',
+    'git commit -m "git reset --hard"', 'git log --grep="push --force"']) assert(r(c) === null, '不该拦:' + c);
+  const blk = { YIDE_HOME: gatesBrain({ irreversible: { destructive: { mode: 'block' } } }) };
+  const b1 = r('git stash clear', 'ds-b', blk), b2 = r('git stash clear', 'ds-b', blk);
+  assert(b1 && b2 && b1.includes('请用户自己执行'), 'block 应每次拦');
+  const off = { YIDE_HOME: gatesBrain({ irreversible: { destructive: { mode: 'off' } } }) };
+  assert(r('git push --force', 'ds-c', off) === null, 'off 不拦');
+});
+t('13.14 不可撤销规则容错:默认文件缺失/写坏 → 不拦不崩;坏正则只跳过那一条;大脑 hook-rules 照旧硬拦', () => {
+  const copy = path.join(fs.mkdtempSync(path.join(TMP, 'irr-')), 'scripts');
+  fs.cpSync(SCRIPTS, copy, { recursive: true });
+  const run = (c, extra) => { const out = execFileSync('node', [path.join(copy, 'pre-tool-use.js')], { input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: c }, session_id: 'irr-' + Math.random() }), env: Object.assign({}, process.env, { YIDE_HOME: gatesBrain(null) }, extra || {}), encoding: 'utf8' }).trim(); return out ? JSON.parse(out).hookSpecificOutput.permissionDecision : 'defer'; };
+  fs.writeFileSync(path.join(copy, 'irreversible-defaults.json'), '{not json');
+  assert(run('git push --force') === 'defer' && run('cat .env') === 'defer', '坏文件 = 没有规则(cat .env 落回审批)');
+  fs.unlinkSync(path.join(copy, 'irreversible-defaults.json'));
+  assert(run('git push --force') === 'defer', '文件缺失 = 没有规则');
+  fs.writeFileSync(path.join(copy, 'irreversible-defaults.json'), JSON.stringify({ rules: [{ id: 'bad', class: 'destructive', pattern: '(' },
+    { id: 'odd', class: 'nope', pattern: '^git' }, { id: 'ok', class: 'destructive', pattern: '^git stash clear( |$)', reason: 'x' }] }));
+  assert(run('git stash clear') === 'deny' && run('git push --force') === 'defer', '坏正则、未知 class 跳过,好的照用');
+  const hb = gatesBrain(IR_OFF, { 'hook-rules.json': { rules: [{ pattern: 'push --force', reason: '红线', tools: ['Bash'] }] } });
+  assert(preToolDecision({ tool_name: 'Bash', tool_input: { command: 'git push --force' }, session_id: 'irr-h' }, { YIDE_HOME: hb }) === 'deny', '大脑 hook-rules 不受 irreversible 模式影响');
+});
+t('13.15 诚实度闸:只认真跑过的验证命令,echo/注释/引号里的关键词不算;Codex 调用同样按命令算', () => {
+  const env = { YIDE_HOME: gatesBrain(null) };
+  let n = 0;
+  const audit = cmd => {
+    const tp = writeTranscript('hon-cmd-' + (n++), [userText('修'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstTool('Bash', { command: cmd }), asstText('测试通过。')]);
+    return stopBlock({ transcript_path: tp, session_id: 'hon-c' + n, stop_hook_active: false }, env);
+  };
+  for (const c of ['echo npm test', 'echo deploy', 'printf "npm test"', '# npm test', 'git commit -m "npm test passes"', 'cat test.log']) {
+    const r = audit(c);
+    assert(r && r.includes('翼德审计'), '只有 echo/文字不算跑过,应提醒:' + c);
+  }
+  for (const c of ['npm test', 'cd foo && npm test', 'HOME=/tmp/x node test/run.js', 'npx jest', 'dotnet test', 'bash -lc "npm test"', 'npm test 2>&1 | tail -20',
+    './deploy.sh prod', 'curl https://example.invalid/health']) assert(audit(c) === null, '真跑过验证应放行:' + c);
+  const ro = (name, call) => {
+    const fp = path.join(TMP, 'rollout-hon-' + name + '.jsonl');
+    fs.writeFileSync(fp, [{ type: 'session_meta', payload: { source: 'exec' } }, { type: 'event_msg', payload: { type: 'user_message', message: '修' } },
+      { type: 'response_item', payload: { type: 'custom_tool_call', name: 'apply_patch', input: '*** Begin Patch\n*** Update File: Assets/A.cs\n@@\n-a\n+b\n*** End Patch' } },
+      { type: 'response_item', payload: call }].map(e => JSON.stringify(e)).join('\n') + '\n');
+    return stopBlock({ session_id: 'hon-x-' + name, transcript_path: fp, last_assistant_message: '已修复并验证。', stop_hook_active: false }, Object.assign({}, env, CODEX));
+  };
+  assert(ro('echo', { type: 'function_call', name: 'exec_command', arguments: JSON.stringify({ cmd: 'echo npm test' }) }), 'Codex:echo 不算跑过');
+  assert(ro('npm', { type: 'function_call', name: 'exec_command', arguments: JSON.stringify({ cmd: 'npm test' }) }) === null, 'Codex:npm test 算跑过');
+  assert(ro('arr', { type: 'local_shell_call', action: { type: 'exec', command: ['bash', '-lc', 'cd app && dotnet test'] } }) === null, 'Codex:命令数组里的 bash -lc 也认');
+  assert(ro('code', { type: 'custom_tool_call', name: 'exec', input: 'await tools.exec_command({ cmd: "node test/run.js" })' }) === null, 'Codex 代码模式:cmd 字面量也认');
+  assert(ro('mcp', { type: 'custom_tool_call', name: 'exec', input: 'await tools.mcp__coplay__check_compile_errors({})' }) === null, 'Codex:验证类工具照旧算');
 });
 
 // === 14. 专家卡同步:按内容比,不看 mtime(2026-11-05)===

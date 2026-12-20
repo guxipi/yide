@@ -30,13 +30,16 @@ const host = require(path.join(__dirname, 'host.js'));
 const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
 const lockHeld = require(path.join(__dirname, 'lock-held.js'));
 const gates = require(path.join(__dirname, 'gates.js'));
+const words = require(path.join(__dirname, 'cmd-words.js'));
 
 // 本机附加脚本(~/.yide-local/local-hooks.json;没有就不跑,后台分离、不影响审计)
 try { require(path.join(__dirname, 'local-hooks.js')).fire('Stop'); } catch {}
 
 // 闸门参数(以前是本文件里的常量,原样搬进 gate-defaults.json):
 //   honesty.claim 完成/通过声明(保守强匹配,中英)。(?<!un)verified:UNVERIFIED 是合规的"未验证"标注,不算完成声明。
-//   honesty.verifyCmd Bash/PowerShell command 里算"跑过验证"的形态;honesty.coplayReadonly coplay 只读工具(不算"改了东西");
+//   honesty.verifyCmd 算"跑过验证"的命令:命令拆段、剥掉 cd/赋值/env/time/npx 和 sh -c 外壳后,从每段的命令词开头匹配
+//     (命令词取文件名并小写,引号里的参数不算);echo/printf 这类只打印的命令、# 注释、引号里的文字都不算跑过;
+//   honesty.coplayReadonly coplay 只读工具(不算"改了东西");
 //   honesty.docFile 改了不算代码改动的文件;honesty.codexCodePatch / codexVerify Codex 专属;factcheck.minChars / noCheck 查证闸。
 const G = gates.load();
 const H = G.honesty || {};
@@ -45,6 +48,36 @@ const CLAIM_RE = H.claim;
 // 把"还要不要干下去"的判断甩回用户的措辞。收得紧,只匹配疑问式 + 指向继续工作。
 const TAIL_RE = /((要不要|需不需要|是否需要|用不用)(我)?(继续|接着|再|把|做|改|加|补|实现|处理)|(还要|下一步|剩下的|其余的|另外那些?)[^。\n]{0,12}(要不要|需不需要|是否需要|吗[??])|需要我(继续|接着|再)[^。\n]{0,10}吗|should I (continue|proceed|keep going)|want me to (continue|proceed|keep going|do)|let me know if you (want|need))/i;
 const CMD_RE = H.verifyCmd;
+// 从每段命令开头匹配;覆盖文件里的 verifyCmd 也按这个方式用。
+const CMD_HEAD_RE = (() => { try { return CMD_RE ? new RegExp('^(?:' + CMD_RE.source + ')', CMD_RE.flags.replace('g', '')) : null; } catch { return null; } })();
+const PRINT_ONLY = new Set(['echo', 'printf', 'write-output', 'write-host', 'print']);
+// 这条命令文本里有没有哪一段真的在跑验证命令(而不是命令文本里碰巧出现了关键词)。
+function runsVerify(cmd) {
+  if (!CMD_HEAD_RE || typeof cmd !== 'string' || !cmd) return false;
+  try {
+    return words.commands(cmd).some(c => {
+      if (PRINT_ONLY.has(c.verb) || (c.verbQuoted && /\s/.test(c.verb))) return false;
+      return CMD_HEAD_RE.test(words.canonical(c, true));
+    });
+  } catch { return false; }
+}
+// Codex 一次工具调用的文本里拿出 shell 命令:function_call 的 JSON 参数(cmd / command,字符串或数组)、
+// local_shell_call 的 action.command、代码模式 JS 里 cmd: "…" / command: [...] 这样的字面量。拿不到就是空数组。
+function codexCommands(text) {
+  const out = [];
+  const fromArr = a => a.filter(x => typeof x === 'string').map(x => (/[\s"']/.test(x) ? JSON.stringify(x) : x)).join(' ');
+  const take = v => { if (typeof v === 'string') out.push(v); else if (Array.isArray(v)) out.push(fromArr(v)); };
+  try {
+    const o = JSON.parse(text);
+    if (o && typeof o === 'object') { take(o.cmd); take(o.command); if (o.action && typeof o.action === 'object') take(o.action.command); }
+  } catch {}
+  try {
+    for (const m of String(text).matchAll(/\b(?:cmd|command)\s*:\s*("(?:[^"\\]|\\.)*"|\[[^\]]*\])/g)) {
+      try { take(JSON.parse(m[1])); } catch {}
+    }
+  } catch {}
+  return out;
+}
 const COPLAY_READONLY_RE = H.coplayReadonly;
 const CODEX_CODE_PATCH_RE = H.codexCodePatch;
 const CODEX_VERIFY_RE = H.codexVerify;
@@ -120,7 +153,7 @@ function isVerificationTool(name, input) {
   if (/playwright|puppeteer/i.test(n)) return true;         // 其它浏览器驱动
   if (/^(Bash|PowerShell)$/i.test(n)) {
     const cmd = input && typeof input.command === 'string' ? input.command : '';
-    if (CMD_RE.test(cmd)) return true;
+    if (runsVerify(cmd)) return true;
   }
   return false;
 }
@@ -218,7 +251,7 @@ try {
       const texts = turn.calls.map(c => c.text);
       // ③' 诚实度:改了代码 + 声称完成 + 本回合没跑过任何编译/测试/引擎验证。Claude 版读不懂 rollout,这里补上。
       const mutated = texts.some(t => CODEX_CODE_PATCH_RE.test(t));
-      const verified = texts.some(t => CODEX_VERIFY_RE.test(t) || CMD_RE.test(t));
+      const verified = texts.some(t => CODEX_VERIFY_RE.test(t) || codexCommands(t).some(runsVerify));
       if (on('honesty') && mutated && !verified && CLAIM_RE.test(lastText)) push('honesty', HONESTY_REASON);
       // ④ 查证闸:交互会话里一个工具都没调就给了长答复 → 拦一次,要它回真源核对。派单(exec)和子 agent 不管。
       const interactive = turn.source !== 'exec' && turn.source !== 'subagent';

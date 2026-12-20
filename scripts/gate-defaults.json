@@ -29,7 +29,7 @@
       "flags": "i"
     },
     "verifyCmd": {
-      "source": "(npm (run )?test|node .*test|dotnet (test|build)|pytest|go test|cargo test|ugs |deploy|curl |Invoke-RestMethod|Invoke-WebRequest)",
+      "source": "((npm|pnpm|yarn) (run )?test|(npm|pnpm|yarn) run [^ ]*(test|deploy)|node .*test|dotnet (test|build)|pytest|python3? -m pytest|go test|cargo test|jest|vitest|mocha|ugs |unity (cmd|test|status)|[^ ]*deploy|curl |Invoke-RestMethod|Invoke-WebRequest)",
       "flags": "i"
     },
     "coplayReadonly": {
@@ -45,8 +45,16 @@
       "flags": "i"
     },
     "codexVerify": {
-      "source": "check_compile_errors|get_unity_logs|play_game|execute_script|dotnet (build|test)|unity (cmd|test|status)|npm (run )?test|pytest|node [^\\n]*test",
+      "source": "check_compile_errors|get_unity_logs|play_game|execute_script",
       "flags": "i"
+    }
+  },
+  "irreversible": {
+    "secrets": {
+      "mode": "block"
+    },
+    "destructive": {
+      "mode": "remind"
     }
   },
   "factcheck": {
