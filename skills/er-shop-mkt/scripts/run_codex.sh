@@ -11,6 +11,8 @@ MODEL="${CODEX_MODEL:-gpt-6.1-sol}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$W" || exit 2
 # style lint before spending a call (er-image-gen): geometry words, length, negations, drawing-manner anchor, raw 3D refs.
+# Final-look orders (with HOW IT IS DRAWN) only get reminders printed and still go out; STYLE_LINT=strict makes those findings block.
+# Exploration orders (no HOW IT IS DRAWN) skip the style checks. More than 5 refs always blocks.
 # Paint-over / four-view / cut / green-screen object jobs are skipped by the lint itself. STYLE_LINT=0 bypasses (say why in the report).
 if [ "${STYLE_LINT:-1}" != "0" ]; then
   PYTHONIOENCODING=utf-8 py -3 "$HERE/../../er-image-gen/scripts/style_lint.py" "p_$N.txt" || { echo "REJECT $N: style lint failed, fix the prompt (no codex call made)"; exit 3; }

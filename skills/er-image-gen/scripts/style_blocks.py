@@ -2,20 +2,26 @@
 """ER 生图 · 画法段和参考图角色句的唯一一份(2026-12-10)。KV、过场关键帧、场景插画、带人物的概念帧都从这里取,
 不在各自的出图脚本里另写画法段。改画法只改这里,改完跑一次对照(SKILL.md 第 5 节)再提交。
 
+两种单子(SKILL.md 第 1 节):
+  定稿 = job 里有 anchor:画法锚当 image 1,套 DRAWN 段,palette、light 必填,输出和以前一样。
+  探索 = job 里不写 anchor:不套 DRAWN,不加 LIGHT_TAIL,palette、light 可省(省了就不出那一段),
+        方向写在 "style" 里原样成段;refs 照样可以喂,角色句不提画法锚。
+
 用法一(别的脚本取句子):
     sys.path.insert(0, <yide>/skills/er-image-gen/scripts); from style_blocks import DRAWN, role, head
 用法二(直接出工单):
     py -3 style_blocks.py job.json OUT_DIR      # 写 OUT_DIR/p_<name>.txt,并跑 style_lint
     job.json = [{"name": "S4-a", "size": "portrait",
                  "what": "一句话:这张图是什么、画面里在发生什么",
-                 "anchor": "<画法锚图的绝对路径>",                     # 永远是 image 1
+                 "anchor": "<画法锚图的绝对路径>",                     # 定稿写,永远是 image 1;探索不写
+                 "style": "探索时自己提的方向,用自己的话写",            # 只对探索,可省;原样成一段
                  "refs": [["<路径>", "film", "只取什么"],               # kind: film / model / bible / sheet / base / finish
                           ["<路径>", "model", "这是谁、有哪些部件和本色"]],
                  "layout": "机位、主体位置和大小、安全带",
-                 "palette": "正面写这张图的颜色:天、远近的楼、地面、每个主体的本色各是什么,强调色只出现在哪",  # 必填:不写,画法锚的颜色会串进来
-                 "light": "主光是什么、从哪来",
+                 "palette": "正面写这张图的颜色:天、远近的楼、地面、每个主体的本色各是什么,强调色只出现在哪",  # 定稿必填:不写,画法锚的颜色会串进来
+                 "light": "主光是什么、从哪来",                         # 定稿必填
                  "leave_out": "text, numbers, logos, UI; cars",        # 只写内容上的排除,不写画法
-                 "hard": true}]                                        # 可省;硬物(箱子、装备、载具、机器)写 true,画法段换成硬壳那一句
+                 "hard": true}]                                        # 可省,只对定稿;硬物(箱子、装备、载具、机器)写 true,画法段换成硬壳那一句
 """
 import json
 import os
@@ -61,6 +67,14 @@ ROLE = {
     "base": ("Image {k} (layout draft built from game screenshots): where everything stands and how large it is. {note} "
              "Redraw every surface in the manner of image {a}."),
 }
+# 探索单没有画法锚,这三种角色句换成不提 image {a} 的说法,画法跟这张图自己的方向走。
+ROLE_FREE = dict(ROLE,
+    model=("Image {k} (screenshot of our game models): what the thing is: its parts, proportions and base colours. {note} "
+           "Redraw it as an illustrated subject in this picture's own style."),
+    bible=("Image {k} (character sheet): who the character is: face, hair shape, outfit, colours and gear exactly. {note} "
+           "Draw him or her in this picture's own style."),
+    base=("Image {k} (layout draft built from game screenshots): where everything stands and how large it is. {note} "
+          "Redraw every surface in this picture's own style."))
 LIGHT_TAIL = " Everything keeps its own base colour; the light changes brightness only."
 
 
@@ -73,16 +87,15 @@ def head(refs, out, size):
 
 
 def role(kind, k, note="", a=1):
-    return ROLE[kind].format(k=k, a=a, note=note.strip()).replace("  ", " ")
+    # a=None:探索单,没有画法锚
+    return (ROLE if a else ROLE_FREE)[kind].format(k=k, a=a, note=note.strip()).replace("  ", " ")
 
 
 def build(job):
+    if not job.get("anchor"):
+        return build_free(job)
     refs = [job["anchor"]] + [r[0] for r in job.get("refs", [])]
-    if len(refs) > 5:
-        sys.exit(f"{job['name']}: {len(refs)} refs, image_gen takes at most 5")
-    for r in refs:
-        if not os.path.exists(r):
-            sys.exit(f"{job['name']}: missing reference {r}")
+    check_refs(job, refs)
     roles = "\n".join(role(kind, i + 2, note) for i, (_, kind, note) in enumerate(job.get("refs", [])))
     parts = [job["what"].strip(), (DRAWN_HARD if job.get("hard") else DRAWN).format(a=1)]
     if roles:
@@ -92,9 +105,39 @@ def build(job):
         sys.exit(f"{job['name']}: 'palette' is required (state the picture's own colours, or the anchor's palette leaks in)")
     parts.append("PALETTE: " + job["palette"].strip())
     parts.append("LIGHT: " + job["light"].strip() + LIGHT_TAIL)
-    parts.append("Leave out: " + job.get("leave_out", "any text, numbers, logos, UI").strip().rstrip(".") + ".")
+    parts.append(leave_out(job))
     return head([r.replace("\\", "/") for r in refs], job["name"], SIZE[job.get("size", "portrait")]) + "\n\n".join(parts) + "\n"
 
+
+def build_free(job):
+    # 探索单:方向由模型自己提,这里只拼工具要的头和用户给的内容,不加画法段
+    refs = [r[0] for r in job.get("refs", [])]
+    check_refs(job, refs)
+    roles = "\n".join(role(kind, i + 1, note, a=None) for i, (_, kind, note) in enumerate(job.get("refs", [])))
+    parts = [job["what"].strip()]
+    if job.get("style"):
+        parts.append(job["style"].strip())
+    if roles:
+        parts.append("WHAT EACH IMAGE GIVES:\n" + roles)
+    parts.append("LAYOUT: " + job["layout"].strip())
+    if job.get("palette"):
+        parts.append("PALETTE: " + job["palette"].strip())
+    if job.get("light"):
+        parts.append("LIGHT: " + job["light"].strip())
+    parts.append(leave_out(job))
+    return head([r.replace("\\", "/") for r in refs], job["name"], SIZE[job.get("size", "portrait")]) + "\n\n".join(parts) + "\n"
+
+
+def check_refs(job, refs):
+    if len(refs) > 5:
+        sys.exit(f"{job['name']}: {len(refs)} refs, image_gen takes at most 5")
+    for r in refs:
+        if not os.path.exists(r):
+            sys.exit(f"{job['name']}: missing reference {r}")
+
+
+def leave_out(job):
+    return "Leave out: " + job.get("leave_out", "any text, numbers, logos, UI").strip().rstrip(".") + "."
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
