@@ -2,6 +2,13 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.38 — 2026-12-20 ER 写代码的 skill 指到能力地图,不再教「查手写注册表」「抄 helper」(勾哥:「把能力地图 properly implemented … no need to invent wheel anymore」)
+- 能力地图本体不在本仓:它是 Extraction 仓的项目级 skill `.claude/skills/er-reuse-first/`(`map/` 首选实现、`flows/` 玩法流程入口、`all/` 全量),由 `Tools/CapabilityMap/build.py` 从代码生成。本仓只放指针,不抄内容。
+- `ui-placement`:「做任何 UI 先查注册表」改成先查能力地图;手写注册表登记不全,查不到不等于没有,新建 universal 件照旧回填。
+- `feature-development`:设计前先查能力地图,没命中再按功能词 Grep;建造器 helper 从「抄最近的同类实现」改成调用 `map/editor.md` 那一行的共用版本,缺行为报缺口。
+- `cloud-code-deploy`:端点三件套开头加一行,先查 `map/server.md` 的已定入口(存档读改写、发货币、发物品、序列化、随机)。端点模板本身没改,等确认页上「服务端技能模板」那一项定了再动。
+- 大脑仓的 ER 常驻准则(`core/charter-extra-er.md`)同时加了一段,目录不在 Extraction 仓里的会话(比如在 vault)也会被提醒去查。能力地图合进 Extraction main 之前,这些指针指向的目录在工作副本里还不存在。
+
 ### v0.80.37 — 2026-12-20 生图分探索和定稿:已批画风的规矩只管定稿
 - `er-image-gen` 开头先分两种:探索(用户要新方向、要几个方案、说风格你定)时工单用自己的话写、方向由模型提,不要画法锚、不套画法段、不必写 PALETTE,只守工具上的事;定稿(按已批画风出成品)时原来的六条规矩一条不改。拿不准第一轮按探索出并说明。
 - `style_blocks.py`:`anchor` 可选。有 `anchor` 输出和以前逐字节相同;没有就是探索单,可用 `style` 字段写自己提的方向。

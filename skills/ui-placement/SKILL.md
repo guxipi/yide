@@ -23,7 +23,7 @@ UI 要达到的视觉水准和验收(一屏一件事、入口分级、红点克�
 - `Claude Feature Docs/UI Visual Design/Component_Selection_Matrix.md` — which SuperCasual prefab for which job.
 - `Claude Feature Docs/UI Visual Design/Screen_Layout_Specs.md` — per-screen layouts.
 - Kit: `Assets/AssetPacks/UI/Layer Lab/GUI Pro-SuperCasual/`. Font:所有 UI 文字用 Saira,主页 START 也是,字色按底色定(工程 CLAUDE.md UI 字体铁规第 2、5 条),挂 CJK fallback。新写和改动的 UI 一律照这条;只有原样维护一块还没迁的旧屏时,才会碰到它沿用的 CookieRun 标题 + `Cairo_Line_Black SDF` 正文。Canvas layers: `Core.UI.UICanvasLayerManager` (Background 0 → SystemPopup 600).
-- **Universal 件唯一注册表** = repo `Claude Feature Docs/UI Visual Design/Universal_Widgets_Registry.md`。做任何 UI **先查它复用**;新建 universal 件必回填该表。
+- **做任何 UI 先查能力地图复用**:Extraction 仓 `.claude/skills/er-reuse-first/`,按关键词 Grep `map/`,没命中再 `flows/`、`all/`,命中就照那一行调用,读法见同目录 `SKILL.md`。手写注册表 `Claude Feature Docs/UI Visual Design/Universal_Widgets_Registry.md` 登记不全,查不到不等于没有;新建 universal 件照旧回填该表。
 
 ## 真源模型 + 交互底线(2026-07-07 拍板)
 总纲:`Claude Feature Docs/UI Architecture Refactor/HANDOVER_UI真源prefab化_总纲.md`;硬契约:`Claude Feature Docs/UI Visual Design/Visual_Refine_Contract.md`。

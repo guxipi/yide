@@ -33,7 +33,7 @@ description: 在 Extraction 里把一个功能做完整并自测,外加卡住时
 | D | 摸 UI 层:每个 panel 的 serialized 字段 + public API + 动态内容构建方式 |
 | E | 摸服务端:CloudCode 已有/缺哪些端点、部署方式 |
 
-**设计局内机制、表现或 UI 之前先查游戏已有的件**(勾哥 11-30:「你要看游戏内有什么再设计啊，不然每次都相当于设计不同的游戏」)。方案里每出现一个局内表现或 UI 件，先在 `Assets/Scripts/Gameplay` 按功能词 Grep(armor / shield / friendly / follow / escort / extraction…),按内容和按文件名两种搜;找到现成件就写「复用 X」并给文件名，在它上面设计，不另造一版。HTML 稿复刻这些件照游戏实拍画。
+**设计局内机制、表现或 UI 之前先查游戏已有的件**(勾哥 11-30:「你要看游戏内有什么再设计啊，不然每次都相当于设计不同的游戏」)。方案里每出现一个局内表现或 UI 件，先查能力地图(Extraction 仓 `.claude/skills/er-reuse-first/`,按关键词 Grep `map/`、`flows/`、`all/`,读法见同目录 `SKILL.md`),没命中再在 `Assets/Scripts/Gameplay` 按功能词 Grep(armor / shield / friendly / follow / escort / extraction…),按内容和按文件名两种搜;找到现成件就写「复用 X」并给文件名，在它上面设计，不另造一版。HTML 稿复刻这些件照游戏实拍画。
 
 **不是为了改界面而做的 HTML 稿(玩法试玩、引导流程、演出和特效预演、落地稿),界面和场景直接复用游戏里实际的**(勾哥 12-11:「不是以redo UI 为目的的 HTML 就尽量使用 unity 内的实机 UI， 不要自己创新」「如果不是 UI redo HTML 需要直接复用游戏内的实际UI，实际场景，当然之前不存在或是令人 confuse 的 UI component 需要用 CARGO kit 风格，绝区零审美」)。HUD、面板、按钮、图标照 Unity 实机截图和工程里的 sprite 做(版式、位置、配色都照);场景用游戏里那张图的实机画面或已和实机对齐的试玩稿舞台,人物和怪用真模型,不另搭示意场景。只有两种件可以新画:游戏里原来没有的件,和实机有但让人看不懂的件。新画的件用 Cargo Kit 的件和画风、绝区零审美(酷、利落,不可爱),不自己起一套。spec 和派单写明实机截图和 sprite 的来源;交件带一张「稿内 | 实机截图」并排,和一张新画件清单(件名、是原来没有还是看不懂、为什么)。想顺手改的现有界面不放进稿,单独走 `ui-screen-redo`。当时漏掉的例子:`UnitBarView.SetArmor` 早就有护甲牌，方案却另画了一块钢片。
 
@@ -79,7 +79,7 @@ dump 真相的方法:写一次性探针 .cs 放 **Assets 外**(项目根 `Temp/`
   - **已 prefab 化的屏**:直接改 prefab(Prefab Mode / `LoadPrefabContents`),对应 builder 已退役(菜单带 `(retired)`),**禁止重跑**冲掉手工 refine。CARGO 屏的几何、样式、接线都写进 `Cargo<Screen>Setup.cs` builder 重跑,不手摆。
   - **还没迁的旧屏**:改 `Assets/Scripts/Editor/Setup/*Setup.cs` builder + `Tools/Setup/... Rebuild` 菜单,不手摆场景;顺手 prefab 化。新面板一律 prefab,禁止新增场景内联 UI 子树。
   - builder 写法:`SaveAsPrefabAsset` 同路径覆盖保 GUID;`SerializedObject.FindProperty` 带 null 检查 wire 字段;sprite 加载失败 `LogWarning` 路径。
-- **复用既有套路保持一致**:抄最近的同类实现的 helper(`ApplySprite`/`CreateUIChild`/`SetRef`/`PlaceText`),别每次发明。视效走 `ui-visual-rework` 的配方提取法。
+- **复用既有套路保持一致**:`Hex`/`Stretch`/`EnsureDir`/`FindDeep`/`SetRef` 这类建造器 helper 调用能力地图 `map/editor.md` 那一行的共用版本,不把别的文件里的私有副本抄进自己文件;共用版本缺你要的行为就报缺口,不另写。视效走 `ui-visual-rework` 的配方提取法。
 - **生产级视效从第一版就上**(项目默认):材质底纹 + 动效,没素材就从别的 feature 借;局内美术不许用代码画占位。
 - **新代码贴合周围风格与抽象层级**。Extraction 没有日志封装,直接 `Debug.Log`,别造一个。
 - 写 Assets 下 .cs、进 Play、跑 builder、存场景/prefab 前按工程 CLAUDE.md 锁协议 v2 拿锁。

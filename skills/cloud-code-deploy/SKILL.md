@@ -67,6 +67,7 @@ public async Task<CompleteRaidResult> CompleteRaid(IExecutionContext context, st
     // 校验 → load CloudSave → mutate → save → return
 }
 ```
+- 动手前先查能力地图的服务端页(Extraction 仓 `.claude/skills/er-reuse-first/map/server.md`,几行,按关键词 Grep):玩家存档读改写、发货币、发物品、序列化、随机各有一行入口,标「已定」的照那一行调用,不在端点里另写一套;入口缺你要的用法就报缺口。
 - CloudSave 读写经 `_gameApiClient.CloudSaveData.GetItemsAsync / SetItemAsync`,key 用常量(`player_base` 等)。写 value 用 `JsonHelper.Serialize(obj)`(**string,不是 `SerializeToElement` 的 JsonElement——写进去读不回**,见血泪前提坑B);读用 `Results[0].Value?.ToString()` + `JsonHelper.Deserialize<T>`。
 - **写入 token 一律 `context.ServiceToken`**:dev / staging / production 都开了 UGS 禁写策略,玩家身份(`context.AccessToken`)写 Cloud Save / Economy 一律被拒,`ServerWriteIdentityTests` 扫源码把关;服务身份下 UGS 不查写的是谁的档,目标玩家 id 只取 `context.PlayerId` 或服务端自己存的状态;客户端不许有直连写入。规矩出处见现行口径「玩家数据安全」节。
 - 推送/跨端点调用:`new NotificationEndpoints(_gameApiClient, NullLoggerFactory...)` 直接 new(无 DI 也能手动构)。
