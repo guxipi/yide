@@ -39,7 +39,7 @@
 3. **写入**:把答案分别填进
    - `~/.yide/core/identity.md`
    - `~/.yide/style/communication.md`、`style/coding.md`、`style/writing.md`
-   - 新增红线追加到 `~/.yide/core/hard-rules.md`(正向、具体、带 `**[sev:N]** IMPORTANT`)。
+   - 新增红线追加到 `~/.yide/core/hard-rules.md`(正向、具体、带 `**[sev:N]**`,写上一句理由)。
    - Unity best practice 已内置在 `style/unity.md`,无需重填。
 
 4. **核对**:把填好的 `identity.md` 和 `hard-rules.md` 念给用户确认,有错当场改。
