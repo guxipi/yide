@@ -9,7 +9,7 @@ description: 在 Extraction 里接线、摆放、对齐、搭建 uGUI 界面(锚
 
 > **先判这屏用哪套视觉:** 走 `Cargo<Screen>Setup.cs` builder 的屏是 CARGO 屏,按 vault `013 美术/UI_CARGO/`(现行稿 `mock/kit_v12.html`,token `CARGO_tokens.md`;现行规矩汇总在 vault `013 美术/AI记忆/现行口径_UI视觉kit.md`,和 tokens 冲突时以它为准)。还没迁的旧屏才用下文 SuperCasual kit 的量法。下文凡是写「kit 是绝对标准」的地方,都只对旧屏和直接拿 SuperCasual 现成件的情况成立。
 
-> **CARGO 屏一律走 builder(2026-10-31 勾哥)**:几何、样式、接线都写进该屏的 `Assets/Scripts/Editor/Setup/Cargo<Screen>Setup.cs`(`LoadPrefabContents` 改 prefab → `SaveAsPrefabAsset`;幂等,builder 自建节点前缀 `Cargo`,原节点只改父子和样式、不改名),重跑 `Tools/Setup/CARGO - …` 菜单出结果;不在 Prefab Mode 手摆,也不手改 prefab。尺寸按 1080 设计像素写、`P()` 换 1440 画布;token 和字阶按 vault `013 美术/UI_CARGO/CARGO_tokens.md`。共享件(`CargoUISetup.cs`、货币芯片、底栏)只有 HOME 会话能改(工程 CLAUDE.md 锁协议第 4 条)。可读性不达标直接修,不当选项抛给勾哥。
+> **CARGO 屏一律走 builder**:几何、样式、接线都写进该屏的 `Assets/Scripts/Editor/Setup/Cargo<Screen>Setup.cs`(`LoadPrefabContents` 改 prefab → `SaveAsPrefabAsset`;幂等,builder 自建节点前缀 `Cargo`,原节点只改父子和样式、不改名),重跑 `Tools/Setup/CARGO - …` 菜单出结果;不在 Prefab Mode 手摆,也不手改 prefab。尺寸按 1080 设计像素写、`P()` 换 1440 画布;token 和字阶按 vault `013 美术/UI_CARGO/CARGO_tokens.md`。共享件(`CargoUISetup.cs`、货币芯片、底栏)只有 HOME 会话能改(工程 CLAUDE.md 锁协议第 4 条)。可读性不达标直接修,不当选项抛给勾哥。
 
 Extraction is **portrait-only** mobile (portrait 9:16; for the exact canvas ref see Source of truth below — kit screens are ratified to 1080×2340). The visual language, tokens, prefab mapping and per-screen specs already exist as docs — this skill is the **execution workflow + discipline**, not a re-spec.
 
@@ -17,7 +17,7 @@ UI 要达到的视觉水准和验收(一屏一件事、入口分级、红点克�
 
 ## Source of truth — read, never duplicate
 
-- **CARGO 屏的底色与可读性规则(2026-10-26 拍板)**:vault `013 美术/UI_CARGO/CARGO_tokens.md` 第十五节(底色层级)+ 第十六节(可读性五通道:字阶/字色/间距/对齐/一块一事)。接线和改 builder 改到字号、底色、间距时按它,不按旧 64 标题口径。
+- **CARGO 屏的底色与可读性规则**:vault `013 美术/UI_CARGO/CARGO_tokens.md` 第十五节(底色层级)+ 第十六节(可读性五通道:字阶/字色/间距/对齐/一块一事)。接线和改 builder 改到字号、底色、间距时按它,不按旧 64 标题口径。
 - `UI_Placement_Rules.md` (**bundled in this skill folder**) — hard placement law (band heights, button sizes, casing, banner/ribbon/badge/grid positions, HUD anchors) **measured from the SuperCasual kit prefabs** — the kit is the absolute standard. Read this for any "where/how-big/what-casing" question; match the kit prefab's own size/anchor, don't eyeball. Canvas ref RATIFIED to the kit's 1080×2340 for kit screens.
 - 旧的 `UI_Visual_Design_Guidelines.md` 已进 `10 - Old Dev Doc`,不再当依据;ER 的界面视觉以 vault `013 美术/AI记忆/现行口径_UI视觉kit.md` 为准。
 - `Claude Feature Docs/UI Visual Design/Component_Selection_Matrix.md` — which SuperCasual prefab for which job.
@@ -25,7 +25,7 @@ UI 要达到的视觉水准和验收(一屏一件事、入口分级、红点克�
 - Kit: `Assets/AssetPacks/UI/Layer Lab/GUI Pro-SuperCasual/`. Font:所有 UI 文字用 Saira,主页 START 也是,字色按底色定(工程 CLAUDE.md UI 字体铁规第 2、5 条),挂 CJK fallback。新写和改动的 UI 一律照这条;只有原样维护一块还没迁的旧屏时,才会碰到它沿用的 CookieRun 标题 + `Cairo_Line_Black SDF` 正文。Canvas layers: `Core.UI.UICanvasLayerManager` (Background 0 → SystemPopup 600).
 - **Universal 件唯一注册表** = repo `Claude Feature Docs/UI Visual Design/Universal_Widgets_Registry.md`。做任何 UI **先查它复用**;新建 universal 件必回填该表。
 
-## 真源模型 + 交互底线(2026-07-07 拍板)
+## 真源模型 + 交互底线
 总纲:`Claude Feature Docs/UI Architecture Refactor/HANDOVER_UI真源prefab化_总纲.md`;硬契约:`Claude Feature Docs/UI Visual Design/Visual_Refine_Contract.md`。
 - **UI 真源 = prefab(目标态)**。过渡期双轨,动手前先判目标屏在哪条轨:
   - **已 prefab 化的屏**:直接改 prefab(Prefab Mode / `LoadPrefabContents`),对应 **builder 已退役——禁止重跑 Rebuild** 冲掉手工 refine。
@@ -112,7 +112,7 @@ ER already has a consistent decoupling pattern — **UI reflects state via event
 - **Drive the real flow, not SetActive**: reach a home tab via `UITabNavigationManager.SwitchToTab<T>()`; a popup photobombing your capture (Daily Login etc.) → find its real `CloseButton` and `onClick.Invoke()` it.
 
 ## Multi-resolution
-- Project convention(2026-10-30 实读 YAML):`CanvasScaler` = Scale With Screen Size, **reference 1440×2560**;**HomeScreen 主 canvas(`UICanvasLayerManager`)Match = 0(纯跟宽)**;Boot / GameScene / Expedition / WorldZ / `Battle_pause.prefab` 里另有 Match 0.5 的 canvas;kit 屏 1080×2340。**动手前实读目标 canvas 的 Match,别套默认值。**
+- Project convention:`CanvasScaler` = Scale With Screen Size, **reference 1440×2560**;**HomeScreen 主 canvas(`UICanvasLayerManager`)Match = 0(纯跟宽)**;Boot / GameScene / Expedition / WorldZ / `Battle_pause.prefab` 里另有 Match 0.5 的 canvas;kit 屏 1080×2340。**动手前实读目标 canvas 的 Match,别套默认值。**
 - Pick one base aspect; expand along a single axis; check a few portrait ratios (tall 9:19.5, 9:16, tablet 3:4) via F8 shots.
 - **长屏上画布怎么变,取决于 Match**:Match 0(HomeScreen 主 canvas)宽恒 1440、高变长(1080×2400 实机 → 1440×3200 逻辑尺寸),写死的绝对 y 在不同比例下不等价;Match 0.5 时**宽会缩**:9:16 → 1440, 19.5:9 → ~1304, 20:9 → ~1288, 21:9 → ~1257 units,边缘锚定的行要按最窄宽度算得下(内容 + 外伸 × scale)。
 

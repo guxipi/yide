@@ -5,7 +5,7 @@ description: 把活派给 OpenAI Codex CLI 执行的工作法:工单模板、串
 
 # Codex 执行手工作法
 
-核心分工:**主会话=大脑**(读设计 SSOT 做裁决、写工单、抽查报告、Unity Play 验收、commit/deploy);**codex=手**,哪类活派给它、用哪个模型,看 `ai-routing` 第 2 节。进工程的代码不派 codex(12-17 勾哥:codex 爱写防御性代码);勾哥当次点名让 codex 写码时才用下面的施工单,单里写死「不加没要求的判空、try-catch 和 fallback」。美术工具分工见 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md`。想让一个 Claude 子 agent 代为调度和核对 diff,派项目里的 `codex-executor` agent。codex 和 Claude、Gemini 之间怎么分活,以及 sol / terra / Astra 每单吃多少周额度、额度紧了先停什么,看 `ai-routing`。
+核心分工:**主会话=大脑**(读设计 SSOT 做裁决、写工单、抽查报告、Unity Play 验收、commit/deploy);**codex=手**,哪类活派给它、用哪个模型,看 `ai-routing` 第 2 节。进工程的代码不派 codex(它爱写防御性代码);勾哥当次点名让 codex 写码时才用下面的施工单,单里写死「不加没要求的判空、try-catch 和 fallback」。美术工具分工见 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md`。想让一个 Claude 子 agent 代为调度和核对 diff,派项目里的 `codex-executor` agent。codex 和 Claude、Gemini 之间怎么分活,以及 sol / terra / Astra 每单吃多少周额度、额度紧了先停什么,看 `ai-routing`。
 
 ## 1. 调用配方(踩坑后的正确姿势)
 

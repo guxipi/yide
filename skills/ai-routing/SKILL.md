@@ -5,19 +5,15 @@ description: 三家 AI(Claude、codex 的 sol / terra / Astra、Antigravity 的 
 
 # 三家 AI 的分工和额度
 
-来由(2026-12-15 勾哥):「你来决定什么时候调用谁的 CLI」「以最高的速度还有最好的 cost efficiency……把 ER 完成」「你先把 gemini codex claude code 这 3 个调协好,codex 也可以调用 Astra。注意我这几个 AI 的套餐用量,antigravity 是免费套餐,codex 100 美金(但是 codex 最近 Astra 有 3 倍的周用量),claude 200 美金」。
-
 这份 skill 只回答「这件活叫谁、叫几家、额度够不够」。每一家具体怎么调、单子怎么写,在各自的 skill 里:codex 看 `codex-executor`,Gemini 看 `gemini-blind-idea`,带一串子会话看 `lead-orchestration`。
 
 ## 1. 家底
 
 | 家 | 套餐 | 额度窗口 | 实测每单消耗 |
 |---|---|---|---|
-| Claude Code | Ultra,200 美金 | 周额度(全模型一条、Fable 一条) | 12-15 周中读数:全模型已用 3%、Fable 4% |
+| Claude Code | Ultra,200 美金 | 周额度(全模型一条、Fable 一条) | |
 | codex | prolite,100 美金 | 只有一条周额度,sol / terra / Astra 共用 | sol 0.06%、terra 0.03%、Astra medium 1.2%、Astra high 2.5% |
 | Gemini(agy) | 免费档 | 周额度 | 一道创意题(high)2% 到 3%;追问会重读整段上下文,一次 5 万 token |
-
-codex 那一列是 12-09 到 12-13 四百多单的平均。勾哥 12-15 说 Astra 最近有 3 倍周用量,那几天的读数里有没有算进这 3 倍、优惠到哪天,都不知道。
 
 三家里 Claude 最宽,Gemini 最紧,codex 居中但出图只有它能做。所以默认把量大的活放 Claude,codex 留给它独有的活,Gemini 只用在要「没见过」的地方。
 
@@ -40,10 +36,6 @@ codex 那一列是 12-09 到 12-13 四百多单的平均。勾哥 12-15 说 Astr
 | 概念图、paint-over 上色 | sol;城市地面铺装(板缝、广场砖、路缘面、路面字形)例外,勾哥 12-03 点名 terra |
 | 其余出图 | 按 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`(terra、sol、gemini 工具箱各管一类);关键帧、UI 材质、VFX 贴图、decal、局内 sprite / HUD 件现在走 terra |
 | 强一致核心(交易、经济、存档、服务端)的改动,合入前独立复核 | 换一家模型 read-only 看 diff:Astra(medium)或 sol(high) |
-
-调度和挑错这两行也是 2026-12-17 勾哥批的,原话:「执行这些 费 token 的都交给 sol opus」「挑错这个可以 Astra 来呢？」「改，按这个分工写进总控 skill」。
-
-代码、侦察、脚本、概念图和上色、复核这几行是 2026-12-17 勾哥批的。他的原话:「因为 codex 喜欢写防御性代码，所以进 unity 的代码有 opus 写，其它的地方可以尽量用 sol」,看过分工表后又说「概念图和上色走 sol，按照这个改」。
 
 派写码单(给 Opus 也一样)写死一句:不加没要求的判空、try-catch 和 fallback,引用缺了就让它报错。兜底会把没接上的引用变成「没反应」,CloudCode 端点的 try-catch 就吞过空引用,看着全成功、存档一个字没写。外部输入和网络请求该处理的错误照常处理。
 
@@ -90,7 +82,7 @@ Claude 的额度脚本读不到,在桌面 app 里用 `get_usage` 工具看。cod
 | Claude 周额度已用过 60% | 侦察和读大文档改派 sol;spec 写死的机械执行改用 Sonnet |
 | Claude 周额度已用过 85% | 告诉勾哥,非必要的并行线停掉 |
 
-这些百分比是翼德 12-15 定的起步数,勾哥没批过,跑两周对着实际用量再调。Astra 3 倍用量期间,Astra medium 的咨询单放开用;勾哥说优惠结束了,就回到表里的闸。
+Astra 3 倍用量期间,Astra medium 的咨询单放开用;勾哥说优惠结束了,就回到表里的闸。
 
 ## 6. 新接一家 CLI 怎么验
 
@@ -105,20 +97,9 @@ bash <yide>/skills/ai-routing/bench/coding-01/grade.sh <工作目录>
 
 工作目录不要放在 `bench/` 旁边,执行方会看到 `hidden/` 和 `reference/`。
 
-2026-12-15 的结果(各跑一次):
-
-| 执行方 | 耗时 | 隐藏测试 | 自己补的测试 | 用量 |
-|---|---|---|---|---|
-| Claude Sonnet(子 agent) | 44 秒 | 56 / 56 | 0 | 9.6 万 token |
-| Claude Opus(子 agent) | 53 秒 | 56 / 56 | 19 | 9.6 万 token |
-| codex Astra(medium) | 94 秒 | 56 / 56 | 30 | 2.8 万 token |
-| codex sol(high) | 137 秒 | 56 / 56 | 63 | 3.4 万 token |
-
-四家都全对,所以这道题没有分出谁写得更对。看得出的差别是:Claude 的子 agent 快一倍左右;codex 两个模型更爱自己补测试,sol 补得最多;Sonnet 一项没补,只跑了公开的两项就交了。用量两边口径不同(Claude 的数含子 agent 的系统开销),不能直接比。
-
 这道题只是门槛:做不全对的不派写码活。它区分不出强弱,真要定谁干哪类执行活,看真实工单的返工率。
 
-Kimi(2026-12-15):Kimi Code CLI 2.10.0 已装(`npm i -g @moonshot-ai/kimi-code`),国内站设备码登录能过,但勾哥的账号是 Go 档,没有 Kimi Code 额度,调用返回 403。升到 Plus 之后跑上面这套题再定它的位置。无交互是 `kimi -p "<prompt>"`,这个模式下改文件和跑命令都自动放行,不能切只读,派活要给它单独的工作目录。
+Kimi(`npm i -g @moonshot-ai/kimi-code`):无交互是 `kimi -p "<prompt>"`,这个模式下改文件和跑命令都自动放行,不能切只读,派活要给它单独的工作目录。
 
 ## 7. 被纠正就改这份
 

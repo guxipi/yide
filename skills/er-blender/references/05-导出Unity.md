@@ -28,6 +28,6 @@
 
 落 `Assets/Art/3DModelsfromGu/<Name>/`,贴图现在只给 BaseColor(现行 LabLit 只吃 BaseMap,法线 / ORM 不进);要试法线图、ORM、新 shader 这类路线,和 LabLit 版同机位实拍对比后给勾哥看。材质、真光照验证走 gaoguang-3d;武器 shader 同样是 LabLit。描边一律关。
 
-## 纯顶点色的件进 ENV_Surface 要写 UV(2026-12-13,救援泡警察局大厅)
+## 纯顶点色的件进 ENV_Surface 要写 UV
 
 用 `ENV_Surface` 材质(`_AtlasBlend` 开着)的件,如果导出的网格没有 UV,Unity 里 UV 全落在 (0,0),shader 会去取图集左下角那一格(灰 166、alpha 0.59),把所有顶点色往灰里拉近六成:进引擎后椅子、地面、墙裙整片发灰,离线预览里完全看不出来。导出前给每个件写同一个常量 UV,指到图集里最大的一块全透明区,图集混合就不起作用,顶点色原样显示。导出后回读 FBX 确认每个网格都有这一个 UV。进引擎第一轮实拍发现整体发灰,先查这一条,不去改 shader 和材质。
