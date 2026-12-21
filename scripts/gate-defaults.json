@@ -1,0 +1,68 @@
+{
+  "maxBlocks": 3,
+  "maxList": 8,
+  "lock": {
+    "mode": "block"
+  },
+  "rewrite": {
+    "mode": "remind",
+    "lines": 60,
+    "codeExt": {
+      "source": "\\.(cs|shader|hlsl|cginc|compute|js|mjs|cjs|ts|tsx|py|uss|uxml)$",
+      "flags": "i"
+    },
+    "okPrompt": {
+      "source": "重构|重写|推倒|重做|删|移除|替换|换成|整个|全部改|精简|简化|清理|清空|拆掉|合并|rewrite|refactor|remove|delete|replace|simplify|clean ?up|同意|批准|go ahead",
+      "flags": "i"
+    }
+  },
+  "skill": {
+    "mode": "remind"
+  },
+  "scope": {
+    "mode": "block"
+  },
+  "honesty": {
+    "mode": "remind",
+    "claim": {
+      "source": "(已接通|接通了|部署完成|部署成功|已部署|测试通过|全部通过|验证通过|验收通过|已验证|修复完成|已修复并验证|(?<!un)verified|all tests pass(ed)?|tests? pass(ed)?|deployed successfully|works as expected)",
+      "flags": "i"
+    },
+    "verifyCmd": {
+      "source": "((npm|pnpm|yarn) (run )?test|(npm|pnpm|yarn) run [^ ]*(test|deploy)|node .*test|dotnet (test|build)|pytest|python3? -m pytest|go test|cargo test|jest|vitest|mocha|ugs |unity (cmd|test|status)|[^ ]*deploy|curl |Invoke-RestMethod|Invoke-WebRequest)",
+      "flags": "i"
+    },
+    "coplayReadonly": {
+      "source": "^mcp__coplay[^_]*__(get_|list_|search_|read_|check_|capture_)",
+      "flags": "i"
+    },
+    "docFile": {
+      "source": "\\.(md|markdown|txt|json|ya?ml|html?|css|csv|tsv|xml|svg)$",
+      "flags": "i"
+    },
+    "codexCodePatch": {
+      "source": "\\*\\*\\*\\s+(Update|Add|Delete)\\s+File:\\s+[^\\n\"\\\\]*\\.(cs|shader|hlsl|cginc|compute|js|mjs|cjs|ts|tsx|py|uss|uxml)\\b",
+      "flags": "i"
+    },
+    "codexVerify": {
+      "source": "check_compile_errors|get_unity_logs|play_game|execute_script",
+      "flags": "i"
+    }
+  },
+  "irreversible": {
+    "secrets": {
+      "mode": "block"
+    },
+    "destructive": {
+      "mode": "remind"
+    }
+  },
+  "factcheck": {
+    "mode": "remind",
+    "minChars": 200,
+    "noCheck": {
+      "source": "不用查|不要查|别查|不要调用|不要读|不用读|凭印象|随便聊|闲聊|只凭(你)?(此刻)?上下文",
+      "flags": ""
+    }
+  }
+}

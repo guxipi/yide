@@ -41,7 +41,7 @@ node scripts/install-codex.js
 
 装完必须人做一步：在 Codex 里输入 `/hooks`,把翼德的 hooks 逐条 trust。Codex 按 hook 内容哈希记信任，`hooks/hooks.codex.json` 不改就只需要信任一次。改了插件代码后重跑 `codex plugin add yide@guji-tools`,Codex 才会重新拷贝到缓存。
 
-装完 Codex 默认推理强度会是 high(勾哥 2026-10-15 拍板)。翼德在 Codex 下多两道闸：改写闸拦"没让重构却推倒既有代码",查证闸拦"交互会话里一个工具没调就长篇作答"。
+装完 Codex 默认推理强度会是 high(勾哥 2026-10-15 拍板)。翼德在 Codex 下多两道闸：改写闸提醒"没让重构却推倒既有代码",查证闸提醒"交互会话里一个工具没调就长篇作答"(默认都是提醒一次，见下面「闸门模式」)。
 
 共用记忆不是复制，而是 `scripts/memory-bridge.js` 在 Codex 开会话时按 cwd 找到 Claude Code 的 `~/.claude/projects/<slug>/memory/`,把 `MEMORY.md` 注入进去，并告诉 Codex 写回同一目录。Codex 下有两处已知差异：沙箱不让起子进程，所以 `scope.js check` 会提示改走"自己跑 verify,再 attest";诚实度闸门读不懂 Codex 的会话记录格式，在 Codex 下不触发。
 
@@ -95,6 +95,23 @@ node scripts/install-codex.js
 | **项目信息探测** | 进 Unity 项目自动读出版本 / 渲染管线 / 输入系统 / Addressables / 脚本后端,不用你告诉它。 |
 | **记忆沉淀** | 开会话时若距上次整理超过一天会提醒,你说"整理记忆"才理。 |
 | **保持轻** | 开场只带身份 + 红线,不会越用越臃肿;还有个"称重器"盯着开场注入别超标。 |
+
+### 闸门模式(提醒为主，只在防事故和客观未完成处硬拦)
+
+翼德的闸门分三种模式:`block`(没解决就拦,Stop 闸反复拦但有次数上限)、`remind`(只提醒一次:动手前的闸拦一次，原样再提交同一个调用就放行;收尾的闸每回合最多拦一次，回应后就能收尾)、`off`(不管)。默认硬拦三处:`hook-rules.json` 里记下的红线规则、收尾时还挂着 Unity 锁(持锁闸)、本会话自己登记的 scope 还有没收敛的条目(覆盖度闸:check 过没过是客观的，拦到过为止，最多连拦 `maxBlocks` 次);改写闸、skill 闸、诚实度闸、查证闸默认都是 `remind`。
+
+阈值、关键词和模式的默认值在 `scripts/gate-defaults.json`。要改就在大脑里写 `.meta/gates.json`,只写想改的键，例如 `{"scope":{"mode":"remind"},"rewrite":{"lines":100}}`;正则写成 `{"source":"…","flags":"i"}`。文件缺失或写坏了就用默认值，单项写错只回落那一项(格式详见 `scripts/gates.js` 开头)。skill 闸的每条闸也可以自带 `"mode"`。
+
+诚实度闸的 `honesty.verifyCmd` 认的是真跑过的命令:命令先按 `&&`、`||`、`;`、`|`、换行拆段，剥掉 `cd`、`FOO=bar` 赋值、`env`/`time`/`npx` 和 `sh -c` 外壳，再从每段的命令词开头匹配(命令词取文件名、不分大小写，引号里的参数不算)。`echo npm test`、`# npm test` 这类只是文字里带关键词的不算跑过。覆盖时照样写正则，按同样的方式用。
+
+不可撤销操作(`irreversible`)分两类，规则随插件发在 `scripts/irreversible-defaults.json`,和大脑自己的 `hook-rules.json` 并存(后者照旧永远硬拦):
+
+| 类 | 管什么 | 默认 |
+|---|---|---|
+| 打印密钥(secrets) | 用 cat / head / grep / Get-Content 等打印密钥文件(`.env`、`~/.ssh`、`~/.aws`、`id_rsa`、`*.pem`、`credentials`…) | `block`:密钥进了对话记录就收不回，要用户自己看、只贴需要的那一项 |
+| 撤不回的操作(destructive) | `git push --force`、`git reset --hard`、`git clean -f`、`git checkout -- <路径>`、`git restore`、`git branch -D`、`git stash drop/clear`、`gh pr merge`、`gh repo delete`、`gh release delete`、`npm publish` | `remind`:拦一次说明撤不回，用户这一回合要的就是它就原样再提交 |
+
+改模式或关掉:`.meta/gates.json` 写 `{"irreversible":{"destructive":{"mode":"off"}}}` 这样只写要改的那一类。规则只看得见命令文本(剥掉外壳之后),写进脚本、换个拼法就拦不到，所以它降低风险，不是消除风险。读密钥文件的命令也不会被自动放行，落回正常审批。
 
 ## 翼德 vs Claude(它俩的分工)
 
