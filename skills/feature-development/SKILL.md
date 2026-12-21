@@ -89,7 +89,7 @@ dump 真相的方法:写一次性探针 .cs 放 **Assets 外**(项目根 `Temp/`
 ## 第五步:验证 → 收尾(不测不算完)
 
 1. **编译干净**:按 `playmode-verify-iterate` 第〇步交叉验证(`console status` + grep `error CS`;`unity recompile` 非 0 当失败)。
-2. **进 Play 端到端真测 + 迭代到满分**:这是头号铁律,驱动方法见 `playmode-verify-iterate`,测哪些 flow、过哪些门禁见工程级 skill `qa-testing`——不是截一张图就完,是真点击走全链路、发现问题回来一轮轮修到玩家体验满分。
+2. **进 Play 端到端真测 + 迭代到满分**:这是头号铁律,驱动方法见 `playmode-verify-iterate`,测哪些 flow、过哪些门禁见工程级 skill `qa-testing`——不是截一张图就完,是真点击走全链路、一次测全、一波改完,两轮落地到玩家体验满分。
 3. **收尾**:按三层分法回写——这次定下的规则、数值、内容(游戏是什么)改 vault 设计文档;读代码和文档也推不出、不知道会做错的事(引擎和工具的隐藏事实、勾哥对做法的纠正)才写进 vault 对应系统的 `AI记忆/`;进度和状态不记(分法见 vault `07 - AI上下文/AI记忆/工作法/feedback-what-goes-where-skill-memory-gdd-20261127.md`)。推进了 ER 产品就 `progress.js bump`;玩家可见的推进按 `todo-to-planyway` 模式 B 直接上传 Planyway,不用问(工具/文档/纯重构不发)。
 4. 非琐碎改动跑一次内置 `/code-review`(或"翼德 评审")让独立上下文挑正确性/耦合。
 

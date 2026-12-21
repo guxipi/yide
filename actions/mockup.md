@@ -58,7 +58,7 @@ mockup 是"长什么样",sidecar 是"每块干什么/怎么交互/复用什么/�
 2. **截图**(Bash;路径有空格用引号):
    ```
    "<chrome>" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
-     --window-size=560,1480 --screenshot="<项目>/QA/_mock_shot.png" "file:///<html 绝对路径>"
+     --window-size=800,1480 --screenshot="<项目>/QA/_mock_shot.png" "file:///<html 绝对路径>"
    ```
    - headless 截的是 **window-size 区域**(非整页)。窄而高的 window 让 `fit()` 把手机框放大看清细节;但 **window 宽度必须 > 缩放后手机框宽**(踩过:window 640 把 ~670px 宽的手机框右侧切掉)——取 **800×1480** 左右最稳。
    - `force-device-scale-factor=2` 出 2× 高清图,字和描边看得清。

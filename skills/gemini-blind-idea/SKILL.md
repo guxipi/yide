@@ -67,7 +67,7 @@ node <yide>/skills/gemini-blind-idea/scripts/ask.js --brief <追问.md> --resume
 
 产物落在题目文件旁边(或 `--out` 指的目录):`<题目名>.gemini.md` 是原话,文件头注明模型、用量、对话 id;`<题目名>.gemini.json` 里有实际发出去的全文,可以回头查题目有没有带偏。题目和产物先放 scratchpad;勾哥采用了、要进设计稿时再连同原话一起搬进 vault 对应系统的目录。
 
-模型默认 `gemini-4-hydrogen-high`。看图意见和追问用 `--model gemini-4-hydrogen-medium` 就够。`xhigh` 只在勾哥点名时用。模型名会换代,报 unknown model 就跑 `agy models` 看现在有哪些,改脚本里的 `DEFAULT_MODEL`。
+默认模型是脚本里的 `DEFAULT_MODEL`,现在的名字看 `ai-routing` 第 8 节。看图意见和追问用同一个模型的 medium 档(`--model` 传它的 medium 名字)就够。`xhigh` 只在勾哥点名时用。模型名会换代,报 unknown model 就跑 `agy models` 看现在有哪些,改脚本里的 `DEFAULT_MODEL` 和 `ai-routing` 第 8 节。
 
 ## 5. 拿回来怎么给勾哥
 

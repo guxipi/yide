@@ -165,9 +165,9 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 
 ## 交付前硬规则与自查(本项目)
 
-**数值真源** = `UI_Visual_Design_Guidelines.md`(项目内 `Claude Feature Docs/UI Visual Design/`,基于真实代码:RarityConfig.cs / UICurrencyItemWidget 等)+ kit prefab dump(配方提取法)。hex / 尺寸 / 时长以这两者为准,散文描述让位。
+**数值真源** = vault `013 美术/AI记忆/现行口径_UI视觉kit.md`(旧的 `UI_Visual_Design_Guidelines.md` 已进 `10 - Old Dev Doc`,不再当依据)+ kit prefab dump(配方提取法)。hex / 尺寸 / 时长以这两者为准,散文描述让位。
 
-**交付前 6 条自查**:① 无裸 hex(色值可溯源到 Guidelines / kit dump)② 框体策略统一(同一屏用同一种底图;读起来不圆润、没有双层边,见总纲红线第 7 条)③ 锚点用预设、无绝对坐标硬编码 ④ 同轴只有一个尺寸权威(LayoutGroup / ContentSizeFitter / 显式,三选一)⑤ 字体规范见下 ⑥ 可点元素挂 `Core.UI.PressScale`。
+**交付前 6 条自查**:① 无裸 hex(色值可溯源到现行口径 / kit dump)② 框体策略统一(同一屏用同一种底图;读起来不圆润、没有双层边,见总纲红线第 7 条)③ 锚点用预设、无绝对坐标硬编码 ④ 同轴只有一个尺寸权威(LayoutGroup / ContentSizeFitter / 显式,三选一)⑤ 字体规范见下 ⑥ 可点元素挂 `Core.UI.PressScale`。
 
 - **底图优先用美术资产**:渐变、圆角、投影通常来自九宫格美术图(kit 或 2026-10-12 批准的新底图);代码方案不禁止,结果过总纲即可。注意 kit 的面板和按钮底图把大圆角、双层边画死在九宫格贴图里,改尺寸收不小(总纲附录);用 kit 底图做出来读成"圆滚滚、双层边"就没过红线第 7 条,这时换底图还是另找办法,先和勾哥对一下。
 - **`Core.UI.PressScale`**(已入库 `Assets/Scripts/Core/UI/PressScale.cs`):kit 按钮是纯 Image 无按压反馈,新按钮一律挂上;unscaled time,timeScale=0 下照常工作。

@@ -31,9 +31,9 @@
 
 在 Blender 里把模型按固定视角正交渲成"画布"(只有固有色 Emission,不乘 AO、不打任何光,纯绿底)→ sol 在画布上原位上色 → 配准回画布 → hardhue 纠意外色漂 → 每个面挑最正对、看得见它的视角,把画投影回 UV → 每类物件出一张图集。
 
-上色单派 sol,`run_codex.sh` 默认就是 sol,不用带 `CODEX_MODEL`。例外是城市地面铺装(板缝、广场砖、路缘面、路面字形),那几张带 `CODEX_MODEL=gpt-6.1-terra`。image 1 永远是本张画布,sol 在它上面原位改、版式不动,颜色就是画布上的颜色(= 无 hue 概念图本色)。可选参考两种:`prompt.card` = 本件自己的拆件格,只学笔触放在哪、多疏多密;`prompt.style_refs` = mo.co 笔触参考(首选 vault `013 美术/mo.co截图/车辆语言基准_20261127/` 的原图或裁区),只学笔触形状、大小、疏密和顺结构的放法。两种参考的提示词都写死「颜色、色调、光照、阴影、环境色只看 image 1」,回图照常跑 hardhue 和 `img_colorcheck.py`。发光件写进 `prompt.lights`,只在发光件自己身上画亮芯 + 自身色边,不往墙面、地面、邻件画光(铁规 0);周围的光交给 Unity 的灯和 emission。
+上色单派哪个模型、哪几类件例外,看 `ai-routing` 第 2 节。`run_codex.sh` 的默认模型就是上色那一家,不用带 `CODEX_MODEL`;例外的件(城市地面铺装)按 `ai-routing` 第 8 节带 `CODEX_MODEL`。image 1 永远是本张画布,sol 在它上面原位改、版式不动,颜色就是画布上的颜色(= 无 hue 概念图本色)。可选参考两种:`prompt.card` = 本件自己的拆件格,只学笔触放在哪、多疏多密;`prompt.style_refs` = mo.co 笔触参考(首选 vault `013 美术/mo.co截图/车辆语言基准_20261127/` 的原图或裁区),只学笔触形状、大小、疏密和顺结构的放法。两种参考的提示词都写死「颜色、色调、光照、阴影、环境色只看 image 1」,回图照常跑 hardhue 和 `img_colorcheck.py`。发光件写进 `prompt.lights`,只在发光件自己身上画亮芯 + 自身色边,不往墙面、地面、邻件画光(铁规 0);周围的光交给 Unity 的灯和 emission。
 
-分工:贴图这一路的生图由 codex sol 画;顶点色、程序化笔触、shader 这类路线由 Claude 做,能出 00 那种笔触就算数。不许拿占位色块冒充上色交付;Claude 出底稿、配准、投影、验收。看图验收必须亲眼看。
+分工:贴图这一路的生图由 codex 画;顶点色、程序化笔触、shader 这类路线由 Claude 做,能出 00 那种笔触就算数。不许拿占位色块冒充上色交付;Claude 出底稿、配准、投影、验收。看图验收必须亲眼看。
 
 **ER 的游戏镜头不转**(V5:从南 46° 俯视;换了镜头就按新镜头定主视角)。所以主视角就是"游戏镜头方向的正交视图 G",再补 E/W 侧视(0.6 倍密度,只在屏幕边缘斜着看到);朝北的面永远不上屏幕,不画。这样画的正好是玩家看到的那一面,张数也只有六面全画的一半左右。
 
@@ -42,7 +42,7 @@
 B="<blender.exe>"; S=<yide>/skills/er-blender/scripts/paintover; W=<工作目录>; CFG=<配置>.json
 "$B" -b <场景>.blend --factory-startup -P $S/po_canvas.py --python-exit-code 1 -- --cfg $CFG --out $W     # 1 底稿
 py -3 $S/po_prompts.py $CFG $W                                                                             # 2 提示词(末行打出每单参考张数 N = 1 + card + style_refs 张数,也写进 refcount_<set>.txt)
-cat $W/joblist_<set>.txt | xargs -P 4 -I{} bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh $W {} $N # 2 sol 上色(放进一个 run_in_background;城市地面铺装那几张前面加 env CODEX_MODEL=gpt-6.1-terra)
+cat $W/joblist_<set>.txt | xargs -P 4 -I{} bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh $W {} $N # 2 上色(放进一个 run_in_background;城市地面铺装那几张前面加 env CODEX_MODEL=<ai-routing 第 8 节 terra 的名字>)
 py -3 $S/po_register.py $W --set <set>                                                                     # 3 配准 + 门(绿色 / 黄绿物件加 --strict-key;稀疏侧视 ECC 发散加 --identity)
 py -3 $S/po_hardhue.py $W <sheet> ...                                                                        # 3.5 纠意外色漂:轮廓内逐像素 a/b 换回底稿(多色分件跟着底稿保留)、保留 sol 画的 L(笔触);和底稿差 > 24 的(本模型的灯)保留;`--lock-l` 连 L 一起换回 = 抹掉笔触,只在笔触画坏时用;po_colorlock(按类锁到 palette)不默认跑
 "$B" -b <场景>.blend --factory-startup -P $S/po_project.py --python-exit-code 1 -- --cfg $CFG --work $W   # 4 投影 + 图集

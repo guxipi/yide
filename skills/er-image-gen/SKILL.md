@@ -35,7 +35,7 @@ py -3 <yide>/skills/er-image-gen/scripts/style_blocks.py job.json <工作目录>
 bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh <工作目录> <name> <参考张数>   # 发单前再过一次 lint,见第 4 节
 ```
 
-job.json 的字段见 `style_blocks.py` 文件头。参考的 kind 五种:`film`(电影帧、实景,只取机位和布局)、`model`(3D 截图,只在出造型板那一张里用)、`sheet`(2D 造型板)、`bible`(角色手册板)、`base`(构图底稿)。商店 KV 和卡面继续用 `er-shop-mkt/scripts/mkprompt.py`,它的画法段已经改成从 `DRAWN` 取。
+job.json 的字段见 `style_blocks.py` 文件头。参考的 kind 六种:`film`(电影帧、实景,只取机位和布局)、`model`(3D 截图,只在出造型板那一张里用)、`sheet`(2D 造型板)、`bible`(角色手册板)、`base`(构图底稿)、`finish`(硬壳质感参考,见第 2 节第 1 条)。商店 KV 和卡面继续用 `er-shop-mkt/scripts/mkprompt.py`,它的画法段已经改成从 `DRAWN` 取。
 
 探索单也可以用它拼:不写 `anchor`,方向写进 `style`,`palette`、`light` 可省。
 

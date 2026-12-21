@@ -8,16 +8,16 @@
 ## 怎么做
 1. 找该游戏的实机视频(YouTube;优先 "no commentary" / 官方 gameplay / 4K-1080p 录屏;避开带主播摄像头框、大字幕、片头的段落)。`python -m yt_dlp --flat-playlist "ytsearch8:<query>" --print "%(id)s %(duration)s %(title)s"` 可搜。
 2. 只下小段再抽帧(本机有 `python -m yt_dlp` 与 `ffmpeg`):
-   `python -m yt_dlp -f "bv*[height<=1080][ext=mp4]/bv*[height<=1080]" --download-sections "*MM:SS-MM:SS" --force-keyframes-at-cuts -o "D:\screenshots\ER_主玩法打磨_20261006\research\harvest\tmp_<game>\clip_%(id)s_%(section_start)s.%(ext)s" <url>`(每段 ≤10 秒;多段可重复 `--download-sections`)
+   `python -m yt_dlp -f "bv*[height<=1080][ext=mp4]/bv*[height<=1080]" --download-sections "*MM:SS-MM:SS" --force-keyframes-at-cuts -o "<POLISH_DIR>\research\harvest\tmp_<game>\clip_%(id)s_%(section_start)s.%(ext)s" <url>`(每段 ≤10 秒;多段可重复 `--download-sections`)
    → `ffmpeg -y -i clip.mp4 -vf fps=1 f_%03d.jpg` → PIL 拼版(每格 ~480px,标文件名)→ Read 拼版 → 挑帧。
    不知道哪一段有什么:先用 storyboard/低清整段(`-f "bv*[height<=360]"`,整段下完用 `ffmpeg -vf fps=1/8` 抽稀拼版)定位时间点,再回头下 1080p 小段。
 3. 每个覆盖点挑 1–3 张**最能说明做法、没有运动模糊、UI 完整**的帧,拷进图库:
    `C:\DuckGames\Extraction\Claude Feature Docs\Competitive Research\images\<game_snake_case>\<game>_ytframe_mainH_<nn>.jpg`(沿用已有子目录;nn 从 01 递增;长边超 1920 缩到 1920,jpg 质量 90)。
-4. 写 catalog:`D:\screenshots\ER_主玩法打磨_20261006\research\harvest\<game_snake_case>.json`:
+4. 写 catalog:`<POLISH_DIR>\research\harvest\<game_snake_case>.json`:
    ```json
    [{"file":"mo_co/mo_co_ytframe_mainH_01.jpg","shows":"≤40字:画面里是什么、能看清哪种做法","tags":["G01","G07"],"src":"https://youtu.be/<id>?t=<秒>"}]
    ```
-   `tags` 用 topic id(见 `D:\screenshots\ER_主玩法打磨_20261006\TOPICS.md`,先读)。写完用 python 校验 JSON 能解析、每个文件存在。
+   `tags` 用 topic id(见 `<POLISH_DIR>\TOPICS.md`,先读)。写完用 python 校验 JSON 能解析、每个文件存在。
 5. 最后把你入库的全部帧拼成 1–2 张 contact sheet 存 `research\harvest\contact_<game>.jpg`(每格标 nn)。
 
 ## 覆盖点(每个游戏尽量都要有;该游戏没有的就跳过并在回复里说明)

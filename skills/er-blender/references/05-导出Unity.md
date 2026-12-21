@@ -14,7 +14,7 @@
 
 ## 法线:Blender 里调了法线,Unity 就要 Import
 
-在 Blender 里做了法线处理(加权法线、Data Transfer 投法线)的件,Unity ModelImporter 的 normals 必须是 **Import**;用 Calculate 会把 Blender 的结果冲掉。反过来,没进 Blender、只想在 Unity 里修"肉感"的件,才用 Calculate + smoothing angle(gaoguang-3d 的零成本层)。两条路别混。
+在 Blender 里做了法线处理(加权法线、Data Transfer 投法线)的件,Unity ModelImporter 的 normals 必须是 **Import**;用 Calculate 会把 Blender 的结果冲掉。反过来,没进 Blender、只想在 Unity 里修"肉感"的件,才用 Calculate + smoothing angle。两条路别混。
 
 ## 武器挂点:用命名 Empty,不猜
 
