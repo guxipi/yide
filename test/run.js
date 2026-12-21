@@ -465,6 +465,120 @@ t('3.7 lint-skill-refs:命中悬空引用、跳过占位/无根', () => {
   assert(lintRefs(sk, path.join(TMP, 'no-unity-here')).skipped === true, '无 Assets/ 的根应 skip');
 });
 
+t('3.8 lint-skill-consistency A:抓带日期拍板和原话,跳过 frontmatter/代码块/行内代码/范围', () => {
+  const { checkDatedQuotes } = require(path.join(SCRIPTS, 'lint-skill-consistency.js'));
+  const r = path.join(TMP, 'lintcons-a');
+  fs.mkdirSync(path.join(r, 'skills', 's1', 'references'), { recursive: true });
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'SKILL.md'), [
+    '---', 'description: 12-11 批过的标杆,2026-12-01 定', '---',
+    '- 先回看样板(12-13 勾哥)。',
+    '2026-12-15 的结果见下。',
+    '通道(勾哥 11-30:「两个都可以」)。',
+    '标准也是勾哥原话"太花了"。',
+    '勾哥说「可以」「够了」就冻结。',
+    '先交 3-5 个单元;mo.co 1-20 那张;比例 16-9;v0.80.36;见 `handoff_2026-10-27/a.html`。',
+    '```', '2026-01-02 勾哥:「代码块里不算」', '```',
+  ].join('\n'));
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'references', 'x.md'), '(12-13 勾哥)references 不在 A 的范围');
+  const f = checkDatedQuotes(r).findings;
+  const got = f.map(x => `${x.line}:${x.kind}:${x.match}`).sort();
+  const want = ['4:date:12-13', '5:date:2026-12-15', '6:date:11-30', '6:quote:勾哥 11-30:「', '7:quote:勾哥原话"'].sort();
+  assert(JSON.stringify(got) === JSON.stringify(want), '命中不对:' + got.join(' | '));
+});
+t('3.9 lint-skill-consistency B:缺失指针报出,存在/跨 skill/占位/仓外/代码块不报', () => {
+  const { checkMissingPointers } = require(path.join(SCRIPTS, 'lint-skill-consistency.js'));
+  const r = path.join(TMP, 'lintcons-b');
+  for (const d of ['skills/s1/references', 'skills/s1/scripts', 'skills/s2/references', 'actions', 'scripts']) fs.mkdirSync(path.join(r, d), { recursive: true });
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'references', 'ok.md'), 'x');
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'scripts', 'real.js'), '//');
+  fs.writeFileSync(path.join(r, 'skills', 's2', 'references', 'cross.md'), 'x');
+  fs.writeFileSync(path.join(r, 'scripts', 'lib.js'), '//');
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'SKILL.md'), [
+    '见 `references/ok.md` 和 `references/gone.md`。',
+    '占位 `references/<slug>.md`、`references/0X`;仓外 `~/x/references/a.md`、`Assets/A/B.cs`。',
+    '跑 `node "${CLAUDE_SKILL_DIR}/scripts/real.js"`;跨 skill 见 s2 `references/cross.md`;链接 [a](references/gone2.md)。',
+    '```', 'python scripts/nothere.py', '```',
+  ].join('\n'));
+  fs.writeFileSync(path.join(r, 'actions', 'a.md'), '跑 `node "${CLAUDE_SKILL_DIR}/scripts/lib.js"`,转 `actions/nope.md`。');
+  const res = checkMissingPointers(r);
+  const got = res.findings.map(x => `${x.file}:${x.line}:${x.ref}`).sort();
+  const want = ['actions/a.md:1:actions/nope.md', 'skills/s1/SKILL.md:1:references/gone.md', 'skills/s1/SKILL.md:3:references/gone2.md'].sort();
+  assert(JSON.stringify(got) === JSON.stringify(want), '缺失不对:' + got.join(' | '));
+});
+t('3.10 lint-skill-consistency C:同一事实多值才报;事实表每条恰好一个捕获组;--strict 才 exit 1', () => {
+  const lc = require(path.join(SCRIPTS, 'lint-skill-consistency.js'));
+  for (const f of lc.FACTS) {
+    assert(f.id && f.说明 && f.pattern instanceof RegExp, `事实 ${f.id} 缺字段`);
+    assert(new RegExp(f.pattern.source + '|').exec('').length === 2, `事实 ${f.id} 的正则应恰好一个捕获组`);
+  }
+  const r = path.join(TMP, 'lintcons-c');
+  fs.mkdirSync(path.join(r, 'skills', 's1', 'references'), { recursive: true });
+  fs.mkdirSync(path.join(r, 'actions'), { recursive: true });
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'SKILL.md'), '相机 FOV 25,倒角 Bevel 2 段');
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'references', '01.md'), '验收用 FOV 30');
+  fs.writeFileSync(path.join(r, 'actions', 'x.md'), '同上 Bevel 2 段');
+  const res = lc.checkConflictingValues(r);
+  assert(res.findings.length === 1 && res.findings[0].id === '游戏镜头FOV', '应只报 FOV 不一致');
+  assert(res.findings[0].values.map(v => v.value).sort().join() === '25,30', 'FOV 两个值');
+  assert(res.facts.find(f => f.id === 'kitlib倒角段数').values.length === 1, '倒角一致不报');
+  const cli = path.join(SCRIPTS, 'lint-skill-consistency.js');
+  execFileSync('node', [cli, r], { encoding: 'utf8' }); // 默认只报告,exit 0
+  let code = 0;
+  try { execFileSync('node', [cli, r, '--strict'], { encoding: 'utf8', stdio: 'pipe' }); } catch (e) { code = e.status; }
+  assert(code === 1, '--strict 有发现应 exit 1');
+});
+t('3.11 lint-skill-consistency 真仓:三项都跑得通;B 必须为零,A/C 只报告', () => {
+  const { run } = require(path.join(SCRIPTS, 'lint-skill-consistency.js'));
+  const r = run(ROOT);
+  for (const k of ['A', 'B', 'C']) assert(r[k] && Array.isArray(r[k].findings), `${k} 结果格式不对`);
+  assert(r.D && Number.isInteger(r.D.total) && Array.isArray(r.D.files), 'D 结果格式不对');
+  for (const f of r.A.findings) assert(f.file && f.line > 0 && (f.kind === 'date' || f.kind === 'quote'), 'A 条目格式不对');
+  for (const f of r.C.findings) assert(f.values.length > 1, 'C 发现应有多个值');
+  // B 在今天的仓里是零,收紧成门:以后新加的悬空指针直接失败
+  assert(r.B.findings.length === 0, 'B 出现悬空指针:' + r.B.findings.map(f => `${f.file}:${f.line} ${f.ref}`).join(', '));
+  console.log(`    (只报告,不算失败)一致性:A 带日期拍板/原话 ${r.A.findings.length} · B 悬空指针 ${r.B.findings.length}(门) · C 口径不一致 ${r.C.findings.length} · D 写死项目路径 ${r.D.total}`);
+});
+t('3.12 lint-skill-consistency D:列出写死的项目文件路径(skills 和 actions),占位不算,--strict 不因 D 失败', () => {
+  const lc = require(path.join(SCRIPTS, 'lint-skill-consistency.js'));
+  const r = path.join(TMP, 'lintcons-d');
+  fs.mkdirSync(path.join(r, 'skills', 's1', 'references'), { recursive: true });
+  fs.mkdirSync(path.join(r, 'actions'), { recursive: true });
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'SKILL.md'), '改 `Assets/Scripts/A.cs` 和 Assets/Prefabs/B.prefab;占位 Assets/<x>/C.cs、Assets/Name.unity;再提一次 Assets/Scripts/A.cs');
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'references', '01.md'), '服务端 CloudCode/src/E.cs');
+  fs.writeFileSync(path.join(r, 'actions', 'x.md'), '包 Packages/p/D.asset');
+  fs.writeFileSync(path.join(r, 'skills', 's1', 'references', '02.md'), '没有路径');
+  const d = lc.listProjectPaths(r);
+  assert(d.total === 4, 'D 总数应为 4:' + d.total);
+  const got = d.files.map(f => `${f.file}:${f.refs.length}`).join(' | ');
+  assert(got === 'skills/s1/SKILL.md:2 | actions/x.md:1 | skills/s1/references/01.md:1', 'D 分文件不对:' + got);
+  const out = lc.report(lc.run(r));
+  assert(/D 清单 4/.test(out) && /\[D\][^\n]*共 4 条/.test(out), '报告缺 D 汇总');
+  execFileSync('node', [path.join(SCRIPTS, 'lint-skill-consistency.js'), r, '--strict'], { encoding: 'utf8', stdio: 'pipe' }); // 只有 D,--strict 也 exit 0
+});
+t('3.13 audit-injection --real:真实注入超预算打 ⚠,默认 exit 0,--strict exit 1;小大脑不报', () => {
+  const mk = (name, extra) => {
+    const b = path.join(TMP, name);
+    fs.mkdirSync(path.join(b, 'core'), { recursive: true });
+    for (const f of ['identity.md', 'hard-rules.md', 'charter.md']) fs.copyFileSync(path.join(ROOT, 'templates', 'brain', 'core', f), path.join(b, 'core', f));
+    fs.writeFileSync(path.join(b, 'INDEX.md'), '# index');
+    if (extra) fs.writeFileSync(path.join(b, 'core', 'charter-extra.md'), extra);
+    return b;
+  };
+  const cli = path.join(SCRIPTS, 'audit-injection.js');
+  const env = b => Object.assign({}, process.env, { YIDE_HOME: b, YIDE_INJECT_BUDGET: '' });
+  const big = mk('audit-big', '## 补充\n' + '这是一段很长的用户补充。'.repeat(500));
+  const out = execFileSync('node', [cli, '--real'], { encoding: 'utf8', env: env(big) });
+  assert(/⚠ 真实注入 \d+ tokens 超出真实大脑预算 2000 tokens[^\n]*最重:补充/.test(out), '大脑超预算应打 ⚠ 和最重节:' + out.slice(-300));
+  let code = 0;
+  try { execFileSync('node', [cli, '--real', '--strict'], { encoding: 'utf8', stdio: 'pipe', env: env(big) }); } catch (e) { code = e.status; }
+  assert(code === 1, '--strict 超预算应 exit 1');
+  const small = mk('audit-small', '');
+  const out2 = execFileSync('node', [cli, '--real', '--strict'], { encoding: 'utf8', env: env(small) });
+  assert(!/⚠/.test(out2) && /真实大脑预算 2000 tokens → ✅/.test(out2), '小大脑不应报 ⚠');
+  const out3 = execFileSync('node', [cli, '--real'], { encoding: 'utf8', env: Object.assign(env(big), { YIDE_INJECT_BUDGET: '99999' }) });
+  assert(!/⚠/.test(out3), 'YIDE_INJECT_BUDGET 应能调高预算');
+});
+
 // === 8g. brain-git 大脑 git 同步(2026-07-02 audit Phase 5)===
 t('5.3 brain-git:非 git no-op;git 仓 sync 提交+推、无改动不提交、status clean', () => {
   const bg = require(path.join(SCRIPTS, 'brain-git.js'));

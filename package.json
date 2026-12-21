@@ -7,6 +7,7 @@
     "test": "node test/run.js",
     "audit": "node scripts/audit-injection.js",
     "audit:real": "node scripts/audit-injection.js --real",
-    "validate": "node scripts/validate-skills.js"
+    "validate": "node scripts/validate-skills.js",
+    "lint:consistency": "node scripts/lint-skill-consistency.js"
   }
 }

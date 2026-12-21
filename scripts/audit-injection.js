@@ -4,7 +4,9 @@
 // 两种模式:
 //   (默认)  node scripts/audit-injection.js        → 量"模板基线"(可复现,只 core 三件),对比软预算。
 //   --real  node scripts/audit-injection.js --real → 量真实大脑的实际注入(复制到临时目录,只读不动 live),
-//                                                     按 ER 会话稳态分节报字数/估 tokens —— 看真身有多重。
+//                                                     按 ER 会话稳态分节报字数/估 tokens —— 看真身有多重,
+//                                                     并对比"真实大脑预算",超了打 ⚠ 和最重的几节。
+//   --strict(配 --real)超真实预算时 exit 1;不加只报告,exit 0。
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -13,8 +15,16 @@ const { brainDir } = require(path.join(__dirname, 'lib.js'));
 
 const ROOT = path.resolve(__dirname, '..');
 const BUDGET_TOKENS = 900;     // 软预算:模板基线常驻注入上限(超了该精简;真实大脑会再叠加用户身份/项目档案)
+// 真实大脑预算:模板基线之外还叠加用户身份、补充准则、项目专属,单独一条线,不然真身变胖没人看见。
+// 环境变量 YIDE_INJECT_BUDGET(tokens,正整数)可覆盖;非法值回落默认。
+const REAL_BUDGET_DEFAULT = 2000;
 const CHARS_PER_TOKEN = 2.2;   // 中文粗估
 const REAL = process.argv.includes('--real');
+const STRICT = process.argv.includes('--strict');
+function realBudget() {
+  const v = Number(process.env.YIDE_INJECT_BUDGET);
+  return Number.isInteger(v) && v > 0 ? v : REAL_BUDGET_DEFAULT;
+}
 
 function pluginVer() {
   try { return JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).version || '0.0.0'; }
@@ -77,6 +87,14 @@ if (REAL) {
   console.log('翼德 · 开场注入称重(真实大脑副本 · ER 会话稳态,只读不动 live)\n');
   for (const s of sections) console.log(`  ${String(s.chars).padStart(5)} 字   ${s.title}`);
   console.log(`\n  合计 ${total} 字 ≈ ${tokens} tokens(真实注入;默认 npm run audit 只量模板基线)`);
+  const budget = realBudget();
+  if (tokens <= budget) {
+    console.log(`  真实大脑预算 ${budget} tokens → ✅ 在预算内`);
+  } else {
+    const top = sections.slice(0, 3).map(s => `${s.title} ${s.chars} 字`).join(' · ');
+    console.log(`  ⚠ 真实注入 ${tokens} tokens 超出真实大脑预算 ${budget} tokens(YIDE_INJECT_BUDGET 可调);最重:${top}`);
+    if (STRICT) process.exitCode = 1;
+  }
 } else {
   console.log('翼德 · 开场常驻注入称重(模板基线,不含真实用户身份/项目内容)\n');
   for (const s of sections) console.log(`  ${String(s.chars).padStart(5)} 字   ${s.title}`);

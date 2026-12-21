@@ -128,7 +128,8 @@ yide/
 ## 跨平台 / Windows
 为了在勾哥的 Windows 上不出岔子:hook 用更稳的调用方式(绕开一个已知的路径反斜杠 bug)、文件操作全走 Node、用 `.gitattributes` 锁住换行符。只依赖 `node`(Claude Code 自带),没有任何第三方包。
 
-> 开发者自检(维护翼德时用):`npm test`(逻辑回归)· `npm run audit`(开场注入称重)。
+> 开发者自检(维护翼德时用):`npm test`(逻辑回归)· `npm run audit`(开场注入称重)· `npm run lint:consistency`(`scripts/lint-skill-consistency.js`:skill 里的带日期拍板和原话、悬空指针、两处口径不一致,只报告;直接跑脚本加 `--strict` 时有发现即失败)
+> `npm run audit:real`(量真实大脑的开场注入,对比真实大脑预算,默认 2000 tokens,环境变量 `YIDE_INJECT_BUDGET` 可调;超了打 ⚠ 和最重的几节,加 `--strict` 时超了即失败)。一致性体检的 D 项列出 skill 里写死的游戏项目文件路径有多少条,存在性没有项目根查不了,有项目时用 `scripts/lint-skill-refs.js <项目根>` 查。
 
 ---
 

@@ -1,0 +1,27 @@
+# 每个 PR 和推到 main 都跑同一套检查。没有路径过滤、没有 if 条件:被跳过的 job 会算通过。
+# 仓库零依赖,不需要安装步骤,也不需要密钥。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: 逻辑回归
+        run: node test/run.js
+      - name: skill 校验
+        run: node scripts/validate-skills.js
+      - name: skill 一致性体检(只报告)
+        run: node scripts/lint-skill-consistency.js

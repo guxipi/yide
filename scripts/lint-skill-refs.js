@@ -3,6 +3,8 @@
 // 对一个真实 Unity 项目根逐个查存在性 —— 抓"文件被移/改名后 skill 还指旧路径"的悬空引用。
 //   node scripts/lint-skill-refs.js [项目根]   （项目根缺省取 YIDE_UNITY_PROJECT / CLAUDE_PROJECT_DIR）
 // 项目根不存在 / 不是 Unity 工程(无 Assets/)→ 跳过(exit 0,别在别人机器上误报)。仅 Node 内置模块。
+// 存在性只能对着真实项目查,CI 和没有项目的机器上查不了;这些路径有多少条、在哪些文件里,
+// 由 lint-skill-consistency.js 的 D 项清单在任何机器上列出(同一个 extractRefs)。
 'use strict';
 const fs = require('fs');
 const path = require('path');
