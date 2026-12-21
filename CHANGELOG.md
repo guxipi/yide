@@ -2,6 +2,15 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.39 — 2026-12-21 合进 12-19 / 12-20 云端那批整合和架构分支(勾哥:「全合，冲突你可以 call Fable 解决」)
+- 红线不再靠 IMPORTANT 标记加载，规矩写成带理由的平句;记下的规矩带上时效，整理时清过期的阶段口径(fix-steering / arch1)。
+- 闸门阈值和关键词搬进配置，默认提醒、只在防事故处硬拦;覆盖度闸默认硬拦;自动放行收紧，诚实度闸只认真跑过的命令;Blender skill 闸默认关(fix-gates / arch5 / 整合第 3 步)。
+- 每个 PR 跑 CI,测试里加 skill 一致性体检，真实大脑注入有预算(fix-checks / arch4)。
+- 工作准则补七条工程取舍原则，第 8 条写明能力地图三层和查的顺序(working-principles)。
+- 项目记忆只认一个位置(arch2);sheet_helpers / po_review / hero_swap 脚本去重(整合第 6 步)。
+- 带日期的原话、当时的数据移出 skill 正文，进各自 `references/来由.md`;绝对规矩补上原因;互相矛盾以最新拍板为准;模型分工和现行模型名只在 `ai-routing` 写一次(fix-reasons / fix-roles / 整合第 2、4 步)。和 main 上整合第 1/5 步、生图探索、v0.80.38 能力地图指针在 5 个文件上冲突，由 Fable 解:现行口径取 main,搬原话取分支。
+- `node test/run.js` 111 过 / 0 败;validate-skills 通过。
+
 ### v0.80.38 — 2026-12-20 ER 写代码的 skill 指到能力地图,不再教「查手写注册表」「抄 helper」(勾哥:「把能力地图 properly implemented … no need to invent wheel anymore」)
 - 能力地图本体不在本仓:它是 Extraction 仓的项目级 skill `.claude/skills/er-reuse-first/`(`map/` 首选实现、`flows/` 玩法流程入口、`all/` 全量),由 `Tools/CapabilityMap/build.py` 从代码生成。本仓只放指针,不抄内容。
 - `ui-placement`:「做任何 UI 先查注册表」改成先查能力地图;手写注册表登记不全,查不到不等于没有,新建 universal 件照旧回填。
