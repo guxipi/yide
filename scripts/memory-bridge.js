@@ -2,37 +2,17 @@
 // 翼德 · 记忆桥(只挂在 Codex 的 SessionStart 上;Claude Code 原生自动加载 MEMORY.md,不需要它)。
 //
 // 目的:Claude Code 与 Codex 共用同一份项目记忆,不做第二份拷贝。
-//   - 真源 = Claude Code 的项目记忆目录 ~/.claude/projects/<slug>/memory/(MEMORY.md 索引 + 一事一文件)。
-//   - 本脚本按 session cwd 向上逐级找对应的记忆目录,把 MEMORY.md 索引 + 写回规则 + 宿主差异
+//   - 真源 = Claude Code 读的那个项目记忆目录(MEMORY.md 索引 + 一事一文件)。
+//   - 目录怎么找交给 memory-dir.js:先看项目 .claude/settings.local.json / settings.json、再看用户级
+//     ~/.claude/settings.json 的 autoMemoryDirectory,都没配才按 slug 找默认的 ~/.claude/projects/<slug>/memory/。
+//   - 本脚本把"读的是哪个目录、从哪来、MEMORY.md 哪天更新"一行 + MEMORY.md 索引 + 写回规则 + 宿主差异
 //     作为 additionalContext 注入 Codex。Codex 学到的新事实也写回同一目录,两边下次开会话都能看到。
-// slug 规则与 Claude Code 一致:绝对路径里非 [A-Za-z0-9] 的字符一律换成 '-'(盘符大小写不敏感)。
+//   - 配了目录但没有 MEMORY.md 时只说一行,不退回别的目录(否则又悄悄读到旧记忆)。
 // 安全模型:任何异常一律静默退出 0,绝不挡会话。仅用 Node 内置模块。
 'use strict';
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-
-const PROJECTS = process.env.YIDE_CLAUDE_PROJECTS || path.join(os.homedir(), '.claude', 'projects');
-
-function slugOf(p) { return String(p).replace(/[^A-Za-z0-9]/g, '-'); }
-
-// cwd 向上逐级找,返回 { dir, root }:dir=记忆目录,root=它对应的项目根。
-function findMemory(cwd) {
-  let names;
-  try { names = fs.readdirSync(PROJECTS); } catch { return null; }
-  const byLower = new Map(names.map(n => [n.toLowerCase(), n]));
-  let cur = path.resolve(cwd);
-  for (;;) {
-    const hit = byLower.get(slugOf(cur).toLowerCase());
-    if (hit) {
-      const dir = path.join(PROJECTS, hit, 'memory');
-      if (fs.existsSync(path.join(dir, 'MEMORY.md'))) return { dir, root: cur };
-    }
-    const up = path.dirname(cur);
-    if (up === cur) return null;
-    cur = up;
-  }
-}
+const { resolveMemory, projectsDir } = require(path.join(__dirname, 'memory-dir.js'));
 
 const HOST_NOTES =
   '## 宿主差异(你在 Codex 里,翼德规矩原文是按 Claude Code 写的)\n' +
@@ -58,17 +38,20 @@ try {
   let input = {};
   try { input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch {}
   const cwd = (typeof input.cwd === 'string' && input.cwd) || process.cwd();
-  const mem = findMemory(cwd);
+  const mem = resolveMemory(cwd);
 
   let ctx = '# 翼德 · 共用项目记忆(与 Claude Code 同一份)\n\n';
-  if (mem) {
+  if (mem && mem.mtime) {
     let index = '';
     try { index = fs.readFileSync(path.join(mem.dir, 'MEMORY.md'), 'utf8').trim(); } catch {}
+    ctx += `本会话读的记忆目录:\`${mem.dir}\`(来源:${mem.source};MEMORY.md 最后更新 ${mem.mtime})。\n\n`;
     ctx += `本项目(${mem.root})的记忆索引如下。每行是一条记忆的指针;要细节就读对应文件(在 \`${mem.dir}\` 下),` +
       '别凭索引一句话下结论。条目带日期,反映写入时的事实;涉及文件、函数、开关的,用前先核实还在。\n\n' +
       index + '\n\n' + writeRules(mem.dir) + '\n';
+  } else if (mem) {
+    ctx += `⚠️ 记忆目录按配置是 \`${mem.dir}\`(来源:${mem.source}),但里面没有 MEMORY.md:本会话没有项目记忆可读,也没改读别的目录。先确认路径或同步盘是否挂上;要新开就在那里建 MEMORY.md。\n\n`;
   } else {
-    ctx += `当前目录(${cwd})没有对应的 Claude Code 项目记忆。若要新开,目录为 ${PROJECTS}\\<cwd 非字母数字换成 - 的 slug>\\memory\\。\n\n`;
+    ctx += `当前目录(${cwd})没有对应的 Claude Code 项目记忆。若要新开,目录为 ${projectsDir()}\\<cwd 非字母数字换成 - 的 slug>\\memory\\。\n\n`;
   }
   ctx += HOST_NOTES;
 

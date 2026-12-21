@@ -9,6 +9,7 @@
 //   2) config.toml 顶层加 project_doc_fallback_filenames = ["CLAUDE.md"]
 //      → Codex 在没有 AGENTS.md 的目录读 CLAUDE.md,和 Claude Code 共用同一份项目说明。
 //   3) sandbox_workspace_write.writable_roots 补上 翼德大脑 / ~/.yide-local / Claude 项目记忆
+//      (在项目目录里跑时,该项目 autoMemoryDirectory 配的记忆目录也一并补上)
 //      → Codex 能登记 scope、写回共用记忆(否则沙箱拦写)。
 //   4) --trust 给的目录标 trusted(项目级 .codex 层和 hooks 才生效)。
 // 改 config.toml 前先备份为 config.toml.bak-yide-<时间戳>。
@@ -21,6 +22,7 @@ const path = require('path');
 const { execSync } = require('child_process');
 const { brainDir } = require(path.join(__dirname, 'lib.js'));
 const { localDir } = require(path.join(__dirname, 'store.js'));
+const { resolveMemory, DEFAULT_SOURCE } = require(path.join(__dirname, 'memory-dir.js'));
 
 const REPO = path.resolve(__dirname, '..');
 const MARKET = 'guji-tools';
@@ -86,9 +88,11 @@ function patchConfig() {
     else if (/"(low|minimal|medium)"/.test(lines[i])) { changes.push(`model_reasoning_effort: ${lines[i].trim()} → "high"`); lines[i] = 'model_reasoning_effort = "high"'; }
   }
 
-  // 3) writable_roots
+  // 3) writable_roots(项目用 autoMemoryDirectory 把记忆放在别处时,把那个目录也放开,Codex 才能写回同一份)
+  const mem = resolveMemory(process.cwd());
+  const memDir = (mem && mem.source !== DEFAULT_SOURCE) ? [mem.dir] : [];
   const want = [...new Set([
-    path.join(os.homedir(), '.yide'), brainDir(), realOrSelf(brainDir()), localDir(), path.join(os.homedir(), '.claude', 'projects'),
+    path.join(os.homedir(), '.yide'), brainDir(), realOrSelf(brainDir()), localDir(), path.join(os.homedir(), '.claude', 'projects'), ...memDir,
   ].map(p => path.resolve(p)))];
   const secIdx = lines.findIndex(l => /^\s*\[sandbox_workspace_write\]\s*(#.*)?$/.test(l));
   if (secIdx < 0) {

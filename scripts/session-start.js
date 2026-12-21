@@ -13,6 +13,7 @@ const store = require(path.join(__dirname, 'store.js'));
 const { resolve } = require(path.join(__dirname, 'resolve.js'));
 const host = require(path.join(__dirname, 'host.js'));
 const sessionTitle = require(path.join(__dirname, 'session-title.js'));
+const { resolveMemory } = require(path.join(__dirname, 'memory-dir.js'));
 
 // 本机附加脚本(~/.yide-local/local-hooks.json;没有就不跑,后台分离、不影响简报)
 try { require(path.join(__dirname, 'local-hooks.js')).fire('SessionStart'); } catch {}
@@ -112,6 +113,12 @@ try {
 
   let ctx = '# 🗡️ 翼德简报 — 个人上下文中枢\n' +
     '以下是关于当前用户的持久上下文。请全程遵守,尤其 hard-rules;需要细节就读 ~/.yide 下对应文件,不要猜。\n';
+  // 项目记忆位置:只说设置解析到哪(hook 看不到 Claude Code 实际加载了什么);什么都解析不到就不说。
+  try {
+    const mem = resolveMemory(PROJECT);
+    if (mem && mem.mtime) ctx += `项目记忆按配置在 \`${mem.dir}\`(${mem.source}),MEMORY.md 最后更新 ${mem.mtime}。\n`;
+    else if (mem) ctx += `⚠️ 项目记忆按配置在 \`${mem.dir}\`(${mem.source}),但那里没有 MEMORY.md:本会话读不到项目记忆,先查路径或同步盘。\n`;
+  } catch {}
   if (pullWarn) ctx += `\n---\n## ⚠️ 大脑同步\ngit pull 失败(${pullWarn}),本机大脑可能落后其他机器;联网后手动 \`git -C <大脑目录> pull --ff-only\`。\n`;
 
   // 永远带:身份(用户层)+ 红线 + 工作准则(发货默认 + 用户层,resolver 在"读取时"合并,不写盘)

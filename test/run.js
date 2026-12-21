@@ -606,6 +606,115 @@ t('5.3 brain-git:非 git no-op;git 仓 sync 提交+推、无改动不提交、st
   assert(s.git && !s.dirty && s.ahead === 0 && s.behind === 0 && s.remoteReachable, 'status 应 clean+可达:' + JSON.stringify(s));
 });
 
+// === 8h. 记忆位置(autoMemoryDirectory)===
+// 都在子进程里跑,HOME/USERPROFILE 指向临时假主目录,不读真实 ~/.claude。
+function memHome(name) {
+  const h = path.join(TMP, 'memloc', name, 'home');
+  fs.mkdirSync(path.join(h, '.claude'), { recursive: true });
+  return h;
+}
+function memEnv(home, extra) {
+  return Object.assign({}, process.env, { HOME: home, USERPROFILE: home, YIDE_CLAUDE_PROJECTS: path.join(home, '.claude', 'projects') }, extra || {});
+}
+function resolveIn(cwd, home, extra) {
+  const code = `process.stdout.write(JSON.stringify(require(${JSON.stringify(path.join(SCRIPTS, 'memory-dir.js'))}).resolveMemory(${JSON.stringify(cwd)})))`;
+  return JSON.parse(execFileSync('node', ['-e', code], { encoding: 'utf8', env: memEnv(home, extra) }));
+}
+function memSettings(dir, name, obj, raw) {
+  fs.mkdirSync(path.join(dir, '.claude'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.claude', name), raw !== undefined ? raw : JSON.stringify(obj));
+}
+function memIndex(dir, text) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'MEMORY.md'), text || '- [x](x.md) 钩子'); }
+t('8h.1 优先级:local > 项目 settings.json > 用户级', () => {
+  const home = memHome('prio');
+  const proj = path.join(TMP, 'memloc', 'prio', 'proj');
+  const sub = path.join(proj, 'src', 'deep');
+  fs.mkdirSync(sub, { recursive: true });
+  memSettings(home, 'settings.json', { autoMemoryDirectory: path.join(TMP, 'memloc', 'prio', 'user-mem') });
+  let r = resolveIn(sub, home);
+  assert(r && r.dir === path.join(TMP, 'memloc', 'prio', 'user-mem') && /用户级/.test(r.source), '只有用户级时应用用户级:' + JSON.stringify(r));
+  memSettings(proj, 'settings.json', { autoMemoryDirectory: path.join(TMP, 'memloc', 'prio', 'proj-mem') });
+  r = resolveIn(sub, home);
+  assert(r.dir === path.join(TMP, 'memloc', 'prio', 'proj-mem') && r.source === 'settings.json 的 autoMemoryDirectory' && r.root === proj, '项目级应压过用户级:' + JSON.stringify(r));
+  memSettings(proj, 'settings.local.json', { autoMemoryDirectory: path.join(TMP, 'memloc', 'prio', 'local-mem') });
+  r = resolveIn(sub, home);
+  assert(r.dir === path.join(TMP, 'memloc', 'prio', 'local-mem') && /settings\.local\.json/.test(r.source), 'local 应压过项目级:' + JSON.stringify(r));
+});
+t('8h.2 ~ 展开 + 相对路径按项目根解析 + BOM 容忍', () => {
+  const home = memHome('tilde');
+  const proj = path.join(TMP, 'memloc', 'tilde', 'proj');
+  fs.mkdirSync(proj, { recursive: true });
+  memSettings(proj, 'settings.local.json', null, '\uFEFF' + JSON.stringify({ autoMemoryDirectory: '~/共享盘/项目记忆' }));
+  let r = resolveIn(proj, home);
+  assert(r && r.dir === path.join(home, '共享盘', '项目记忆'), '~ 应展开成假主目录:' + JSON.stringify(r));
+  memSettings(proj, 'settings.local.json', { autoMemoryDirectory: 'notes/mem' });
+  r = resolveIn(proj, home);
+  assert(r.dir === path.join(proj, 'notes', 'mem'), '相对路径应按项目根解析:' + JSON.stringify(r));
+});
+t('8h.3 坏 JSON 跳过;都没配回落 slug(YIDE_CLAUDE_PROJECTS)', () => {
+  const home = memHome('bad');
+  const proj = path.join(TMP, 'memloc', 'bad', 'proj');
+  fs.mkdirSync(proj, { recursive: true });
+  memSettings(proj, 'settings.local.json', null, '{ 坏掉的 json');
+  memSettings(proj, 'settings.json', { autoMemoryDirectory: path.join(TMP, 'memloc', 'bad', 'ok-mem') });
+  let r = resolveIn(proj, home);
+  assert(r && r.dir === path.join(TMP, 'memloc', 'bad', 'ok-mem'), '坏 local 应跳过,用项目 settings.json:' + JSON.stringify(r));
+  const proj2 = path.join(TMP, 'memloc', 'bad', 'proj2');
+  fs.mkdirSync(proj2, { recursive: true });
+  memSettings(proj2, 'settings.local.json', null, 'not json');
+  const slugDir = path.join(home, '.claude', 'projects', proj2.replace(/[^A-Za-z0-9]/g, '-'), 'memory');
+  memIndex(slugDir);
+  r = resolveIn(proj2, home);
+  assert(r && r.dir === slugDir && r.source === '默认位置' && /^\d{4}-\d{2}-\d{2}$/.test(r.mtime), '应回落 slug:' + JSON.stringify(r));
+  assert(resolveIn(path.join(TMP, 'memloc', 'bad'), memHome('bad-empty')) === null, '什么都没有应 null');
+});
+t('8h.4 配了目录但没 MEMORY.md:照报,不换成 slug 目录', () => {
+  const home = memHome('empty');
+  const proj = path.join(TMP, 'memloc', 'empty', 'proj');
+  fs.mkdirSync(proj, { recursive: true });
+  memIndex(path.join(home, '.claude', 'projects', proj.replace(/[^A-Za-z0-9]/g, '-'), 'memory'), '- 旧记忆STALE');
+  const cfg = path.join(TMP, 'memloc', 'empty', 'not-there');
+  memSettings(proj, 'settings.local.json', { autoMemoryDirectory: cfg });
+  const r = resolveIn(proj, home);
+  assert(r && r.dir === cfg && r.mtime === null, '应返回配置目录且 mtime=null:' + JSON.stringify(r));
+  const out = JSON.parse(execFileSync('node', [path.join(SCRIPTS, 'memory-bridge.js')], { input: JSON.stringify({ cwd: proj }), encoding: 'utf8', env: memEnv(home) }));
+  const ctx = out.hookSpecificOutput.additionalContext;
+  assert(ctx.includes(cfg) && /没有 MEMORY\.md/.test(ctx), '记忆桥应说配置目录没有 MEMORY.md');
+  assert(!/旧记忆STALE/.test(ctx), '不该退回 slug 目录的旧索引');
+});
+t('8h.5 memory-bridge 开头一行:目录 + 来源 + 日期,再接索引', () => {
+  const home = memHome('bridge');
+  const proj = path.join(TMP, 'memloc', 'bridge', 'proj');
+  fs.mkdirSync(proj, { recursive: true });
+  const mem = path.join(TMP, 'memloc', 'bridge', 'shared-mem');
+  memIndex(mem, '- [甲](a.md) 共享索引MARK');
+  memSettings(proj, 'settings.local.json', { autoMemoryDirectory: mem });
+  const out = JSON.parse(execFileSync('node', [path.join(SCRIPTS, 'memory-bridge.js')], { input: JSON.stringify({ cwd: proj }), encoding: 'utf8', env: memEnv(home) }));
+  const ctx = out.hookSpecificOutput.additionalContext;
+  const line = ctx.split('\n').find(l => l.includes('本会话读的记忆目录')) || '';
+  assert(line.includes(mem) && line.includes('settings.local.json 的 autoMemoryDirectory') && /\d{4}-\d{2}-\d{2}/.test(line), '应有目录/来源/日期一行:' + line);
+  assert(/共享索引MARK/.test(ctx) && /写回规则/.test(ctx), '应注入索引和写回规则');
+});
+t('8h.6 session-start 简报带记忆位置一行;解析不到就不说', () => {
+  const home = memHome('start');
+  const proj = path.join(TMP, 'memloc', 'start', 'proj');
+  fs.mkdirSync(proj, { recursive: true });
+  const sb = path.join(TMP, 'memloc', 'start', '.yide');
+  fs.mkdirSync(path.join(sb, 'core'), { recursive: true });
+  for (const f of ['identity.md', 'hard-rules.md', 'charter.md']) fs.copyFileSync(path.join(ROOT, 'templates', 'brain', 'core', f), path.join(sb, 'core', f));
+  fs.writeFileSync(path.join(sb, 'INDEX.md'), '# index');
+  const run = () => JSON.parse(execFileSync('node', [path.join(SCRIPTS, 'session-start.js')], {
+    input: '{}', encoding: 'utf8', env: memEnv(home, { YIDE_HOME: sb, CLAUDE_PLUGIN_ROOT: ROOT, CLAUDE_PROJECT_DIR: proj }),
+  })).hookSpecificOutput.additionalContext;
+  assert(!/项目记忆按配置/.test(run()), '什么都解析不到不该加行');
+  const mem = path.join(TMP, 'memloc', 'start', 'mem');
+  memSettings(proj, 'settings.local.json', { autoMemoryDirectory: mem });
+  assert(/⚠️ 项目记忆按配置在 .*没有 MEMORY\.md/.test(run()), '配了但没 MEMORY.md 应给警告行');
+  memIndex(mem);
+  const line = run().split('\n').find(l => l.startsWith('项目记忆按配置在')) || '';
+  assert(line.includes(mem) && line.includes('settings.local.json') && /\d{4}-\d{2}-\d{2}/.test(line), '应有目录/来源/日期一行:' + line);
+});
+
 // === 8f. guid-find(2026-07-02 audit Phase 4)===
 t('4.3 guid-find:asset→GUID 解析、反查引用者、跳过自身 .meta', () => {
   const { resolveGuid, findReferencers } = require(path.join(SCRIPTS, 'guid-find.js'));
