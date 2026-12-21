@@ -240,6 +240,31 @@ t('resolve:发货默认+用户层 读取时合并(去重不拆 + 自定义 + 禁
   assert(/工作准则/.test(resolve('charter', ROOT, rb)), 'charter 应能从插件读到');
 });
 
+t('resolve:红线认编号列表项,不再要求 IMPORTANT;带 IMPORTANT 的旧行照收且 key 不变', () => {
+  const { resolve } = require(path.join(SCRIPTS, 'resolve.js'));
+  const rb = path.join(TMP, 'resolvebrain-plain', '.yide');
+  fs.mkdirSync(path.join(rb, 'core'), { recursive: true });
+  fs.mkdirSync(path.join(rb, '.meta'), { recursive: true });
+  fs.writeFileSync(path.join(rb, 'core', 'hard-rules.md'), [
+    '# 绝对红线',
+    '> 说明行不是红线。',
+    '1. **[sev:5]** 不带标记的规则,因为理由写清了就够。(防无标记)',
+    '2. **[sev:8]** IMPORTANT — 旧写法改写默认。(防"编造事实/API")',
+    '- 不是编号项,不收。(防非编号)',
+    '普通段落也不收。(防段落)',
+  ].join('\n'));
+  let out = resolve('hard-rules', ROOT, rb);
+  assert(/防无标记/.test(out), '不带 IMPORTANT 的编号项应收进红线');
+  assert(/旧写法改写默认/.test(out) && (out.match(/防"编造事实\/API"/g) || []).length === 1, '带 IMPORTANT 的旧行应照收,且仍按同 tag 改写默认');
+  assert(!/防非编号/.test(out) && !/防段落/.test(out) && !/说明行/.test(out), '非编号行不该收进红线');
+  // key 不变:按旧 key 禁用仍生效
+  fs.writeFileSync(path.join(rb, '.meta', 'redline-suppress.json'), JSON.stringify(['防"编造事实/API"', '防无标记']));
+  out = resolve('hard-rules', ROOT, rb);
+  assert(!/防"编造事实\/API"/.test(out) && !/防无标记/.test(out), 'suppress 按原 key 生效');
+  assert(/防"未经同意大改"/.test(out), '另一条发货默认不受影响');
+  assert(!/IMPORTANT/.test(resolve('hard-rules', ROOT, path.join(TMP, 'resolvebrain-none'))), '发货默认红线不再带 IMPORTANT');
+});
+
 t('adb 只读取证放行;adb shell/install 仍审批', () => {
   assert(preToolDecision({ tool_name: 'Bash', tool_input: { command: 'adb logcat -d' } }) === 'allow', 'adb logcat 应放行');
   assert(preToolDecision({ tool_name: 'Bash', tool_input: { command: 'adb devices' } }) === 'allow', 'adb devices 应放行');

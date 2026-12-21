@@ -18,10 +18,11 @@ function rd(p) { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; }
 function shipped(pluginRoot, rel) { return path.join(pluginRoot, 'templates', 'brain', rel); }
 
 // 把红线 md 解析成 [{key,line}]:默认以 (防XXX) 结尾作稳定 key;无 tag 的自定义用整行当 key
+// 红线 = 文件里的编号列表项。不再要求带 IMPORTANT:规则靠写清理由生效,不靠大写标记;旧大脑带着它照样收、key 不变。
 function parseRules(text) {
   const out = [];
   for (const raw of String(text || '').split('\n')) {
-    if (!/^\s*\d+\.\s/.test(raw) || !/IMPORTANT/.test(raw)) continue;
+    if (!/^\s*\d+\.\s/.test(raw)) continue;
     const m = raw.match(/\((防[^)）]+)\)/);
     out.push({ key: m ? m[1] : raw.trim(), line: raw.trim() });
   }

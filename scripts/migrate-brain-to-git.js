@@ -36,7 +36,7 @@ const GITIGNORE = `# 机器私有 / 易变状态(不跨机共享)
 .backup-*/
 `;
 
-// 5.4 红线⑧定向豁免(用户层,含 IMPORTANT 才会被 resolver 收进红线)
+// 5.4 红线⑧定向豁免(用户层,写成编号列表项才会被 resolver 收进红线)
 const EXEMPTION = `\n9. **[sev:2]** IMPORTANT — **yide-brain 大脑仓**的自动 \`git commit\`/\`push\`(record/consolidate/note 等写大脑后收尾同步)属**工具自身数据持久化**,**站立授权、不必每次问**;这是红线⑧的**定向豁免,仅限 yide-brain 仓**,绝不涉及任何项目代码仓。(工具自身持久化)\n`;
 
 function sh(cmd, args, opts) { return cp.execFileSync(cmd, args, Object.assign({ encoding: 'utf8', stdio: 'pipe' }, opts || {})); }
