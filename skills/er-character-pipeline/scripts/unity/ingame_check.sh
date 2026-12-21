@@ -6,7 +6,7 @@
 # usage: ingame_check.sh <AvatarNameContains> <OUTDIR> [STATES]
 #   STATES = "state:layer:t,..." frozen-pose captures after the expedition capture
 #            (default "Sprint:0:0.35,HeroPistolRecoil:WeaponHold:0.35,death:0:0.55" - death last, see below; layer = index or name)
-# Prerequisites: `ucli.sh guard` OK; Hero.prefab locally swapped (hero_swap.cs); nobody else is using Play.
+# Prerequisites: `ucli.sh guard` OK; Hero.prefab locally swapped (hero_swap_keepall.cs); nobody else is using Play.
 # Output: OUTDIR/{home,gear,briefing,expedition,expedition_hi,state_*}.png + ingame.log. A missing capture or "no <name>"
 # in the log = FAIL. Then the main session crops/looks at: gear (size, faces camera, gun in hand, no giant objects),
 # expedition (top-down readability, feet on ground, hair/skirt not exploding, HP bar position).

@@ -1,7 +1,7 @@
-// 10-08 Rook: use THIS instead of hero_swap.cs when Hero.prefab nests the model in a prefab instance (Hero > Wren[Wren.prefab] > Model[Animator])
+// 10-08 Rook: for when Hero.prefab nests the model in a prefab instance (Hero > Wren[Wren.prefab] > Model[Animator])
 // and the Animator node carries shared hero components. Keeps every behaviour except the old character face/spring/skirt ones,
-// replaces the whole outermost instance, removes empty stray instances of the old character prefab. Same args as hero_swap.cs.
-// ucli.sh eval hero_swap.cs HERO=Assets/Prefabs/Heroes/Hero.prefab NEWPREFAB=Assets/.../<Name>.prefab RATIO=0.9
+// replaces the whole outermost instance, removes empty stray instances of the old character prefab.
+// ucli.sh eval hero_swap_keepall.cs HERO=Assets/Prefabs/Heroes/Hero.prefab NEWPREFAB=Assets/.../<Name>.prefab RATIO=0.9
 // LOCAL ACCEPTANCE SWAP - do not commit Hero.prefab unless the user decided this character replaces the hero.
 // 1. backs up HERO to Assets/Temp/HeroOld.prefab (first run only; weapon_mount.cs needs it; delete it at the end)
 // 2. measures the old model's visible height, instantiates NEWPREFAB in its place

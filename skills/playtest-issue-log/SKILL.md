@@ -12,7 +12,7 @@ description: 勾哥在真机上边玩边口述问题,总控会话全程录屏、
 ## 0 开工
 
 1. **找工地**。当前这一轮测试的表、截图目录、测试机写在 ER vault 的记忆 `01 - 星际拓荒重构/07 - AI上下文/AI记忆/工作法/release-issue-sheet-worksite-20261218.md`。新开一轮测试(新版本)就复制那张表的三页结构(Refine / Bug / 定级标准),截图目录新建 `00 - 项目管理/版本release测试_<日期>/截图/`,并把新工地写回记忆。
-2. **连表**。表在 Chrome 里开着,用 Claude in Chrome 读写(读 `chrome-browser` skill)。把 `scripts/sheet_helpers.js` 整段贴进 javascript_tool 执行一次,再 `__mkUpload()`。
+2. **连表**。表在 Chrome 里开着,用 Claude in Chrome 读写(读 `chrome-browser` skill)。把 `<yide>/scripts/sheet_helpers.js` 整段贴进 javascript_tool 执行一次,再 `__mkUpload()`。
 3. **连机**。adb 只用 scrcpy 自带那份(和 Unity 自带的混用会互相重启服务)。`adb devices` 看到设备再往下。
 4. **开整局录屏和日志**,两条都放后台跑,记下开录时刻(文件名里带):
 

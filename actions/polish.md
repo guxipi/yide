@@ -66,7 +66,7 @@
 - 列:`# | 现状图 | 方向 | 参考游戏 | 对照图 | 他们怎么做 | Action 候选 | 成本 | 翼德建议 | 勾哥拍板 | 讨论备注 | 来源`;表头冻结;第 2 行一句用法。
 - 每 topic 一条色带(标题+目标+现状根因),带图行在前(行高 190,对照图嵌格),额外 action 行在后;「现状图」列按 topic **纵向合并**并**顶对齐**,现状大图挨着参考图看;★首选行黄底;来源列用超链接。
 - 表尾「**定案施工单**」(片/名称/做什么/依据行/状态):拍板后填,每棒完成把状态改 ✅+commit hash;下一批追加 Batch 块(topic/原话/做法/状态)再接对照块。
-- **写表管线**(`templates/polish/gen_sheet.py` + `sheet_helpers.js`):block JSON → payload(HTML 表 + 图片放置表 + 行高)→ Chrome MCP 合成 paste 贴表 → `file_upload` 把图传进页内 `<input type=file>` → 合成 paste 落浮动图 → JS 点「Put image in selected cell」。**一份 JSON 同时生成表格与知识库 md + manifest**。
+- **写表管线**(`templates/polish/gen_sheet.py` + `scripts/sheet_helpers.js`):block JSON → payload(HTML 表 + 图片放置表 + 行高)→ Chrome MCP 合成 paste 贴表 → `file_upload` 把图传进页内 `<input type=file>` → 合成 paste 落浮动图 → JS 点「Put image in selected cell」。**一份 JSON 同时生成表格与知识库 md + manifest**。
 - **写表三坑(都踩过)**:① 页内长任务(贴 8 块/嵌 72 图)用 **window.__job 完成标记 + 轮询**,**超时后绝不再发任何会改 selection 的脚本**(会把块贴错位、图漂到别处);② 嵌图失败的要重试,失败残留的**浮动图**要逐张选中 Delete;③ 带 colspan 的 HTML 表会撑宽列,贴完复位列宽;`white-space:normal` 不一定生效,选区后用 `alt+/` 菜单搜索「Wrap text」「Text align: Middle/Top」真点。
 - 写中文/格式/图都走合成事件,不碰系统剪贴板(和勾哥共用会互相污染)。
 
@@ -151,4 +151,4 @@
 简报页、主页两次的过程资料在 vault `034_主页HOME/AI记忆/`(`briefing-room-polish-worksite`、`home-tab-polish-worksite`),基地页、主玩法在 `07 - AI上下文/AI记忆/_archive_20261031/`;只为追溯,做法以本文件为准。
 
 ## 模板与脚本
-`${CLAUDE_SKILL_DIR}/templates/polish/`:`gen_sheet.py`(block JSON → 表格 payload + 知识库 md/manifest;多分页大表用 `gen_sheet_multitab.py`)、`harvest_prompt_template.md` / `swap_prompt_template.md`(实机帧收割 / 换图质检工单)、`contact.py`(拼版验图)、`sheet_helpers.js`(Chrome MCP 页内助手:合成 paste / 嵌图 / 调行高列宽 / 任务标记)、`workorder_template.md`(施工工单)、`research_prompt_template.md`(调研工单)、`play_route_template.md`(驱动手册骨架)。用前先读一遍,路径和表头按本次替换。
+`${CLAUDE_SKILL_DIR}/templates/polish/`:`gen_sheet.py`(block JSON → 表格 payload + 知识库 md/manifest;多分页大表用 `gen_sheet_multitab.py`)、`harvest_prompt_template.md` / `swap_prompt_template.md`(实机帧收割 / 换图质检工单)、`contact.py`(拼版验图)、`workorder_template.md`(施工工单)、`research_prompt_template.md`(调研工单)、`play_route_template.md`(驱动手册骨架)。Chrome MCP 页内助手(合成 paste / 嵌图 / 调行高列宽 / 任务标记)在 `${CLAUDE_SKILL_DIR}/scripts/sheet_helpers.js`(和 playtest-issue-log 共用)。用前先读一遍,路径和表头按本次替换。

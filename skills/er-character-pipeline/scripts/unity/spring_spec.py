@@ -2,7 +2,7 @@
 
 usage: py -3 spring_spec.py --config char.json [--face-type "Gameplay.Actors.WrenFaceController, Assembly-CSharp"]
 Prints, in order: guard, import_setup, enforce_tpose, avatar_check, materials_setup, prefab_build, render_views (unlit +
-LabLit), hero_swap, weapon_mount, avatar_check again. (fix_animator_node.cs is a repair tool, not in the list.) Copy-paste them one at a time and read each result before the next.
+LabLit), hero_swap_keepall, weapon_mount, avatar_check again. (fix_animator_node.cs is a repair tool, not in the list.) Copy-paste them one at a time and read each result before the next.
 """
 import argparse
 import os
@@ -75,7 +75,7 @@ def main():
     print(f'{U} eval {ev}/render_views.cs PREFAB="{prefab}" OUT="{rout}_unlit" LIGHTSET="Assets/Prefabs/Environment/LightSet.prefab" UNLIT=1')
     print(f'{U} eval {ev}/render_views.cs PREFAB="{prefab}" OUT="{rout}_lit" LIGHTSET="Assets/Prefabs/Environment/LightSet.prefab" UNLIT=0')
     hp = u.get("hero_prefab", "Assets/Prefabs/Heroes/Hero.prefab")
-    print(f'# before hero_swap: back up the hero prefab to Assets/Temp/HeroOld.prefab (hero_swap.cs does it) and outside the project')
+    print(f'# before hero_swap: back up the hero prefab to Assets/Temp/HeroOld.prefab (hero_swap_keepall.cs does it) and outside the project')
     print(f'{U} eval {ev}/hero_swap_keepall.cs HERO="{hp}" NEWPREFAB="{prefab}" RATIO={u.get("height_vs_old_hero", 0.9)}')
     print(f'{U} eval {ev}/weapon_mount.cs HERO="{hp}" OLDHERO="Assets/Temp/HeroOld.prefab" CLIP="{u.get("grip_reference_clip")}"')
     print(f'{U} eval {ev}/avatar_check.cs FBX="{fbx}"')

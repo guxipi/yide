@@ -4,7 +4,7 @@
 #   set POLISH_DIR=D:\screenshots\ER_<屏>_<日期>   (现状裁图 now_<id>.png 在此;产物 stage\payload<TAG>.json 与压缩后的图也落此)
 #   set GEN_BLOCKS=P1,P2,P3,P4  GEN_START=4(表头在第 3 行)  GEN_TAG=   → python gen_sheet.py --kb
 #   第二批:GEN_BLOCKS=B1,...  GEN_START=<空行后的行号>  GEN_TAG=_B2
-# 然后在 Chrome MCP 里:file_upload payload 到页内 input → JS 读 JSON → __paste 各块 → file_upload 图 → __putImg 逐张(见 sheet_helpers.js)
+# 然后在 Chrome MCP 里:file_upload payload 到页内 input → JS 读 JSON → __paste 各块 → file_upload 图 → __putImg 逐张(见仓库根 scripts/sheet_helpers.js)
 # data.json -> (1) staged images (2) payload.json for the Sheets page JS (3) KB markdown + manifest
 import json, os, html, sys
 from PIL import Image

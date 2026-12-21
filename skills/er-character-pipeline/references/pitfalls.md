@@ -66,7 +66,6 @@
 | 61 | 头盔(琥珀面罩)被当成头发/挂着脖子权重,远距权重报几百 | 颜色规则看色相,琥珀=棕 | 背上悬空硬件单独一根 rigid + capsule_radius,max_head 放开 | 6 |
 | 62 | 长脸角色嘴落在 face_calib 蓝带下面 | 默认投影按圆脸 Head 骨推 | 看 calib 调 center_z/ortho_scale(Rook 0.884/0.185);棕发角色 hair_hue_ranges 留空 | 7 |
 | 63 | sol 出图 1254x1254,face_atlas 判 FAIL size | sol 偶尔不按要求尺寸 | 缩回 1024,原图留 *-1254 | 7 |
-| 64 | hero_swap 后 HeroGunHoldPose/HeroPreviewShow/HeroLegTidy 全没了;或删旧模型报错 | 标准版只搬 UnitAnimator;Hero 里模型是嵌套预制体实例,子物体删不掉 | 用 hero_swap_keepall.cs;spring_spec 打印的命令清单行号别数错(Rook 误跑标准版,靠工程外备份还原) | 8 |
 | 65 | ingame_check 后坐截图人弯着腰 | anim_state 只切指定层,base 层还停在上一个 death | 默认顺序改成 Sprint → Recoil → death | 9 |
 | 66 | 实机脚本从 Expedition 直接起,装备页按钮全 none | playModeStartScene 是"当前场景" | 跑前设 Boot;**跑完还原成开工时实读的原值(Boot 和 HomeScreen 之间会变,见 playmode-verify-iterate 第〇步),不要设 null**——从当前场景进会有一批服务不初始化 | 9 |
 | 68 | Blender 里头盔/小件好好的,Unity 里边条和高光全黑 | 面朝里,Blender 默认双面看不出,Unity 剔除背面 | 生成件逐面检查法线朝外;进 Unity 前开背面剔除渲一遍 | 8 |
@@ -80,7 +79,7 @@
 | 76 | 手从袖子里剔掉后手指权重变成脊柱 | 剔出来的手落进"外套躯干剥手臂权重"的规则 | 剔出的手单独记集合,所有剥离规则跳过 | 6 |
 | 77 | 胶片条每帧一样 / 永远是绑定姿势 / 拍的是上一次的姿势 | SampleAnimation 对 Humanoid 在编辑器里只生效一次;Animator 在子节点上时采根节点无效;编辑器下蒙皮不随骨骼即时重算 | film_strip.cs 改用 AnimationMode 采 Animator 所在节点 + 预热一次 + forceMatrixRecalculationPerRender | 8 |
 | 78 | 借来的 fold_arms 抱臂时手摊平、指尖外翘像劈掌 | 动作按 Wren 身材做,宽袖撑粗前臂,手不收进胳膊 | 借别人的手部接触类动作先拍特写,不对就换动作 | 8 |
-| 79 | 身高比例按"旧主角"换,结果矮 1% | hero_swap 以当前 Hero 里的模型为基准,当前模型不一定是比例基准(当时是 0.99 倍宇航员的 Rook) | 换前从 git 历史取宇航员版 Hero.prefab 量高(3.649),按它算目标高度 | 8 |
+| 79 | 身高比例按"旧主角"换,结果矮 1% | hero_swap_keepall 以当前 Hero 里的模型为基准,当前模型不一定是比例基准(当时是 0.99 倍宇航员的 Rook) | 换前从 git 历史取宇航员版 Hero.prefab 量高(3.649),按它算目标高度 | 8 |
 | 138 | 带尾巴/长吻的角色竖图放不下 | 侧面宽度接近身高 | 四视图改 1024×1024 方图(sheet.size/top 跟着改),人形 body.txt 换成角色专用 prompt | 1 |
 | 139 | 宽体角色跑步肚子和围裙下摆被腿撕开 | Tripo 把大腿权重刷到肚子中间 | `rig.upleg_cut` 渐隐给 Hips,且必须在接缝平滑之后再复核一次(平滑会扩散回去) | 6 |
 | 140 | 左右不对称的义肢肩轴歪 | 左右平均把机械臂肩点挪了 5% | `rig.mirror_skip` 跳过手臂;机械件用 `hard_skin` 按段硬绑 | 6 |

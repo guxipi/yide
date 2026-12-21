@@ -37,7 +37,7 @@ py -3 scripts/unity/spring_spec.py --config <cfg> --face-type "Gameplay.Actors.W
 | 6 | `materials_setup.cs` | remapped 每个 embedded 名都映射到 `<Name>.mat` / `<Name>Face.mat`;emission 贴图名 |
 | 7 | `prefab_build.cs` | `PREFAB OK`、springBones 数 = 次级骨数(不含 _Tip)、没有 "WARN leaf spring bone" |
 | 8 | `render_views.cs UNLIT=1` 和 `UNLIT=0` | 见 8.3 |
-| 9 | `hero_swap.cs`(本地验收用) | HERO SWAP OK、oldH/newScale/newH、repointed、UNRESOLVED 只剩 WeaponHolder._mountPoint |
+| 9 | `hero_swap_keepall.cs`(本地验收用) | HERO SWAP OK、oldH/newScale/newH、repointed、UNRESOLVED 只剩 WeaponHolder._mountPoint |
 | 10 | `weapon_mount.cs` | WEAPON MOUNT OK、assigned、lscl 在 0.1~3(~100 倍 = FBX 根缩放的坑回来了) |
 | 11 | `avatar_check.cs` | 再确认一次 |
 
@@ -46,8 +46,8 @@ py -3 scripts/unity/spring_spec.py --config <cfg> --face-type "Gameplay.Actors.W
 - 再看 `UNLIT=0`(`Lab/LabLit` + LightSet 真光):不能"崩坏"。3D 着色现行统一 Lab/LabLit(默认不是上限),参数表和发光键见 gaoguang-3d 第 1 节(以 `battery_goblin_revised.mat` 为准);这组值是 materials_setup 的默认值,由 spring_spec 从配置 `unity.lablit` 填。LabLit 没有描边。别照抄 engineer.mat(KayKit 低模平色角色的旧材质),叠在自带厚涂明暗的 AI 角色上明暗会算两遍(勾哥:"跟 Tripo 里像两个人")。
 - 看:脸干净、厚涂色阶保住、头发和膝盖后面没有黑描边、没有过曝;受光面和背光面各一张;top70 俯视能认出角色。
 
-## 8.4 换主角时的三个结构要求(hero_swap.cs 已经做对,手改时别破坏)
-**优先用 `eval/hero_swap_keepall.cs`**:Hero.prefab 里模型是嵌套预制体实例(Hero > <旧角色>[prefab] > Model[Animator];结构改过就先读 prefab 再用),Animator 节点上挂着共用组件(UnitAnimator、HeroAnimationRig、HeroGunHoldPose、HeroPreviewShow、HeroLegTidy)。keepall 版替换整个实例、保留这些组件,只不搬旧角色的表情控制器 / SpringManager / HeroSkirtFollow,并删掉旧角色的空壳实例。标准版 hero_swap.cs 只搬 UnitAnimator,别再用在现在的 Hero.prefab 上。换前把 Hero.prefab 拷到工程外备份。
+## 8.4 换主角时的三个结构要求(hero_swap_keepall.cs 已经做对,手改时别破坏)
+**用 `eval/hero_swap_keepall.cs`**:Hero.prefab 里模型是嵌套预制体实例(Hero > <旧角色>[prefab] > Model[Animator];结构改过就先读 prefab 再用),Animator 节点上挂着共用组件(UnitAnimator、HeroAnimationRig、HeroGunHoldPose、HeroPreviewShow、HeroLegTidy)。keepall 版替换整个实例、保留这些组件,只不搬旧角色的表情控制器 / SpringManager / HeroSkirtFollow,并删掉旧角色的空壳实例。换前把 Hero.prefab 拷到工程外备份。
 
 1. **缩放和 180° 转身放在 Animator 那一层**。CharacterPreviewController(装备页预览)只取带 Animator 的 GameObject,包在外面一层的缩放/转身会丢,装备页里人会又小又背对镜头。180° 是玩家"负 forward"约定(PlayerController 故意反着转,模型根补 180°),不要去"修"这个负号。
 2. **WeaponMount 挂在右手骨下,位姿从旧主角换算**。两个主角播同一条 clip 的同一帧,把旧挂点相对旧手骨的位姿搬到新手骨上,所有枪原来的握持参数(GunClassVisualLibrary 的 GripRotation 等)就能直接用。
