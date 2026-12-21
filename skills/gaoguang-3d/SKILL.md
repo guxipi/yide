@@ -51,7 +51,7 @@ dump 真值(一次性探针 .cs 放 **Assets 外**,如项目根 `Temp/`,用 `uni
 AI 模型 pivot 常不在模型中心,旋转时会"甩"。修法:
 1. **量化**:实例化到 identity,合并所有 Renderer.bounds(跳过 ParticleSystemRenderer),对比 bounds.center 与 root position。再实例化使用方 prefab(如 LootCarrier)同样量一次——子节点常带旋转/缩放,偏移会被放大换轴(Scientist:FBX 本地 Z +0.088,经 Y90°+1.64 缩放后变成 X +0.145)。
 2. **补偿**:`PrefabUtility.LoadPrefabContents(prefabPath)` → 找到 FBX 实例子节点(通常叫 Model)→ `model.localPosition -= new Vector3(offset.x, 0, offset.z)` —— **只补 XZ,Y 不动(脚要贴地)** → `SaveAsPrefabAsset` → `UnloadPrefabContents`(放 finally)。
-3. **复测**:修完重新量,bounds.center 的 XZ 必须 ≈ (0,0)。再 grep prefab 确认只多了 m_LocalPosition.x/z 两个 override,没有别的脏改动。
+3. **复测**:修完重新量,bounds.center 的 XZ 必须 ≈ (0,0),否则旋转时还会甩。再 grep prefab 确认只多了 m_LocalPosition.x/z 两个 override,没有别的脏改动。
 4. 注意:Generic rig 的动画通常动 Armature 子节点、不动 FBX root,offset 安全;但若 Animator 开了 root motion 要重验。
 
 ## 3. 配动画:有骨架没 clip 的模型(Tripo rig 常态)

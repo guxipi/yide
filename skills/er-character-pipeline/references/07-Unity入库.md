@@ -43,7 +43,7 @@ py -3 scripts/unity/spring_spec.py --config <cfg> --face-type "Gameplay.Actors.W
 
 ## 8.3 着色门:Unity 里和 Tripo 里必须是同一个人
 - 先看 `UNLIT=1`(URP/Unlit 纯贴图):应和 Blender 里的 tex 渲染几乎一样。不一样 = 贴图/UV/材质 remap 有问题(常见:新 FBX 的材质名变了,旧 remap 不生效,身体变素色、脸上贴了整张图集——重跑 materials_setup)。
-- 再看 `UNLIT=0`(`Lab/LabLit` + LightSet 真光):不能"崩坏"。3D 着色现行统一 Lab/LabLit(默认不是上限),参数表和发光键见 gaoguang-3d 第 1 节(以 `battery_goblin_revised.mat` 为准);这组值是 materials_setup 的默认值,由 spring_spec 从配置 `unity.lablit` 填。LabLit 没有描边。别照抄 engineer.mat(KayKit 低模平色角色的旧材质),叠在自带厚涂明暗的 AI 角色上明暗会算两遍(勾哥:"跟 Tripo 里像两个人")。
+- 再看 `UNLIT=0`(`Lab/LabLit` + LightSet 真光):不能"崩坏"。3D 着色现行统一 Lab/LabLit(默认不是上限),参数表和发光键见 gaoguang-3d 第 1 节(以 `battery_goblin_revised.mat` 为准);这组值是 materials_setup 的默认值,由 spring_spec 从配置 `unity.lablit` 填。LabLit 没有描边。别照抄 engineer.mat(KayKit 低模平色角色的旧材质),叠在自带厚涂明暗的 AI 角色上明暗会算两遍。
 - 看:脸干净、厚涂色阶保住、头发和膝盖后面没有黑描边、没有过曝;受光面和背光面各一张;top70 俯视能认出角色。
 
 ## 8.4 换主角时的三个结构要求(hero_swap_keepall.cs 已经做对,手改时别破坏)
@@ -66,7 +66,7 @@ AVATAR PASS(+ .meta diff);材质 remap 覆盖全部 embedded 名;UNLIT 和 LabLi
 **验收**:① 离线:编辑器里 SampleAnimation 后用反射调组件的 Awake/LateUpdate(把 _response 设很大)拍开/关对照,run/jump_down/laugh_01/cheer;注意 SampleAnimation 不会复位裙摆骨,关组件那组要把 gain 设 0 再调一次 LateUpdate 复位。② 远征:`PlayerController.OnControlStarted(true)` + `OnControlInput(new Vector3(1,0,0.3f), true)` 冲刺,起步和稳定各拍一组。③ Gear 页强制大动作。看:大腿不穿出前片、后片不钟形、前片不翻领。
 大腿根和裙摆下沿偶见小白碎片时,先查贴图里有没有白面;Wren 上贴图没有,疑似边缘光打在裙子内侧薄面上。
 
-**腿型:`Gameplay.Animation.HeroLegTidy`**(勾哥:"外八字和膝盖外翻")。Tripo 模型本身脚尖外撇约 9°,Tripo 的预设动作(尤其 cheer)两腿外分、膝盖外翻。每帧动画后:大腿绕"髋→脚腕"轴转,让膝盖回到正前方(脚腕不动,IK 结果保留);脚尖外撇超过 8° 的绕脚腕竖轴转回;膝角小于 110°(跪坐、深蹲)不动。不要在 Avatar 基准姿势上修:试过,工程里的 Mixamo 动作反而外撇到 18~48°,已还原。
+**腿型:`Gameplay.Animation.HeroLegTidy`**。Tripo 模型本身脚尖外撇约 9°,Tripo 的预设动作(尤其 cheer)两腿外分、膝盖外翻。每帧动画后:大腿绕"髋→脚腕"轴转,让膝盖回到正前方(脚腕不动,IK 结果保留);脚尖外撇超过 8° 的绕脚腕竖轴转回;膝角小于 110°(跪坐、深蹲)不动。不要在 Avatar 基准姿势上修:试过,工程里的 Mixamo 动作反而外撇到 18~48°,已还原。
 
 ## 8.8 装备页/背包预览:不持枪 + 1~2 个性格动作 + 表情循环
 现行预览:背包和装备页里角色手上不拿枪,只循环 idle,隔几秒插一个能认出这个人性格的动作,同时换表情(展示方式改了以设计文档为准,这里只管接法)。**每个角色的动作和表情配在自己 prefab 的 Animator 节点上:组件 `Gameplay.Animation.HeroShowcase`(Idle、Fidgets[Clip/Expression/MaxSeconds]、IdleGap)。** 播放器 `HeroPreviewShow` 是通用的:优先读角色的 HeroShowcase,没有才用自己身上的兜底字段;表情走接口 `Gameplay.Actors.IExpressionFace`(WrenFaceController、CharacterFaceController 都实现,新表情控制器也要实现它,否则预览里表情不动)。换主角时不用动 Hero.prefab 上的 HeroPreviewShow。组件 `Gameplay.Animation.HeroPreviewShow`(PlayableGraph,idle 循环 + 交叉淡入小动作),挂在 Hero.prefab 的 Animator 节点上并**默认关闭**,局内永远不跑;`CharacterPreviewController` / `ProfileCharacterPreviewController` 生成预览时启用它,有它就不挂枪、不开持枪层。

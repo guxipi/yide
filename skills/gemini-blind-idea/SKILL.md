@@ -5,8 +5,6 @@ description: 需要发散创意时叫 Antigravity 里的 Gemini 独立出一版(
 
 # 盲问 Gemini(创意环节的独立第二意见)
 
-来由(2026-12-15 勾哥):「Claude 很多时候的想法都比较的雷同,然后会给很多人都给到同样的创意,这个是我不希望看到的……让他独立思考,不要给他 brief 你的 perspective,就是让他独立的去给到一个创意」「只有在需要有创意的时候 call 一下」「玩法还有 visual 方面,我可能都想要 involve Gemini,来给我们一个 second opinion」。
-
 这份 skill 只管一件事:到了要创意的地方,用 `scripts/ask.js` 把一道不带出题方观点的题发给 Gemini,把它的原话拿回来。走的是 Antigravity 订阅额度,不是 API key。
 
 它和 Astra 的咨询单不是一回事,也不互相替代:什么样的创意点两家都叫、Gemini 免费档的周额度怎么省,看 `ai-routing` 第 3、5 节。
@@ -83,7 +81,7 @@ node <yide>/skills/gemini-blind-idea/scripts/ask.js --brief <追问.md> --resume
 
 ## 6. 额度
 
-一个创意点只问一次。不为「再来几个」自动重问,不拿同一道题换个说法再发,不把它当陪聊。勾哥挑了方案要深化时才追问一轮。实测(2026-12-15):一道创意题 high 档进 1.1 万、出 1.6 万 token,约两分钟;一道看图题 medium 档进 1.4 万、出 0.4 万,约半分钟。想看周额度还剩多少跑 `agy usage`。
+一个创意点只问一次。不为「再来几个」自动重问,不拿同一道题换个说法再发,不把它当陪聊。勾哥挑了方案要深化时才追问一轮。想看周额度还剩多少跑 `agy usage`。
 
 ## 7. 环境和坑
 

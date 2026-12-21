@@ -76,4 +76,4 @@
 
 **一句话总纲:先测量、再诊断、贴纹理、真流程验证、异常必追根、收尾留资产。参考 spec 是抄答案,老 prefab 的 scale/z/override 是暗雷,真点击是照妖镜。**
 
-标本:BuildingInfoPanel 对齐 PopupDim_Base_HQ/StoragVault/MedicalStation + UIBuildingInfoPopup 对齐 Popup_Base_HQ_Info(2026-07-02)——builder `Tools/Setup/Building Info Panel - Rebuild`,通用件 `UITimerWidget`/`CountdownTimer`/`UILabelValueRowWidget`,坑记录见 memory `base-tab-ui-and-deploy`。
+标本:BuildingInfoPanel 对齐 PopupDim_Base_HQ/StoragVault/MedicalStation + UIBuildingInfoPopup 对齐 Popup_Base_HQ_Info——builder `Tools/Setup/Building Info Panel - Rebuild`,通用件 `UITimerWidget`/`CountdownTimer`/`UILabelValueRowWidget`,坑记录见 memory `base-tab-ui-and-deploy`。

@@ -11,7 +11,7 @@ description: ER 非角色的 Blender 活:POI / 建筑 / 小件建模、paint-ove
 
 | 要做的事 | 去哪 |
 |---|---|
-| POI 建筑(有顶屋、母舱、遗址残壳、城市楼)和联邦硬表面小件:先做部件再按设计坐标拼,不做地板;Claude 直接做(勾哥定) | 本 skill `references/07-建筑部件拼装.md` + `scripts/kit/` |
+| POI 建筑(有顶屋、母舱、遗址残壳、城市楼)和联邦硬表面小件:先做部件再按设计坐标拼,不做地板;Claude 直接做 | 本 skill `references/07-建筑部件拼装.md` + `scripts/kit/` |
 | paint-over(楼体、小件、家具、道具):画法按 00 第二、三节;**手段按效果选**(00 第四节):顶点色 `scripts/paintover/po_vertex.py` 出固有色 + 棱边短条 / 局部面状提亮(按面硬边、稀疏),大面内的斜块楔形、玻璃、屏幕、招牌、标识走贴图,两者可混用 | 本 skill `references/08-干净上色paintover.md` |
 | 贴图 paint-over 管线:底稿 → sol 上色 → 配准 → hardhue(纠意外色漂)→ 投影回 UV → 图集 | 本 skill `references/08-干净上色paintover.md` + `scripts/paintover/`;换场景只写一个配置 JSON |
 | 角色(四视图 → Tripo → 绑骨 → 表情 → 入库) | er-character-pipeline(它的 Blender 坑同样以本 skill 的 02 为准) |

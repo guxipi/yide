@@ -22,7 +22,7 @@ description: 在 Extraction 做成品级 3D 世界空间特效(掉落、拾取�
 | 媒介 | Image/TMP + sliced sprite + 底纹 | ParticleSystem + mesh + 透明/叠加材质 + emission |
 | 上色 | sprite 自带色 / Image.color | **运行时 tint**:`ParticleSystem.main.startColor`(Color 模式)+ `MaterialPropertyBlock`(多候选属性) |
 | 动效 | DOTween 改 anchoredPosition/scale/alpha | 粒子自演 + DOTween/脚本叠 transform(悬浮/呼吸/pop)+ 一次性 burst |
-| 性能 | draw call / 图集 | **粒子数 / overdraw / 叠加混合**;高频生成必须池化(半透明是默认,控制 overdraw 靠层数、面积和粒子数,不靠改成不透明) |
+| 性能 | draw call / 图集 | **粒子数 / overdraw / 叠加混合**;高频生成必须池化,因为特效会被实例化很多份(半透明是默认,控制 overdraw 靠层数、面积和粒子数,不靠改成不透明) |
 | 看效果 | F8 截屏(overlay canvas 截图盲) | edit-mode `capture_scene_object`(静态)+ play `ScreenCapture`(运动) |
 
 核心:**VFX 是会动的、会被实例化很多份的、要按类型变色的**。这三点决定了 tint 管线、池化、动效分层是必修。
