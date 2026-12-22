@@ -13,9 +13,11 @@
     py -3 style_blocks.py job.json OUT_DIR      # 写 OUT_DIR/p_<name>.txt,并跑 style_lint
     job.json = [{"name": "S4-a", "size": "portrait",
                  "what": "一句话:这张图是什么、画面里在发生什么",
-                 "anchor": "<画法锚图的绝对路径>",                     # 定稿写,永远是 image 1;探索不写
+                 "anchor": "<画法锚图的绝对路径>",                     # 定稿写,永远是 image 1;探索不写。有 ER 角色的图 = 那个角色的手册定稿板
+                 "manner": "er",                                       # 可省,默认 er(照手册画);"kv" = mo.co KV 画法锚,只给商店 KV 线
+                 "scene_light": true,                                  # 可省;过场关键帧、KV 这类带颜色的光写 true
                  "style": "探索时自己提的方向,用自己的话写",            # 只对探索,可省;原样成一段
-                 "refs": [["<路径>", "film", "只取什么"],               # kind: film / model / bible / sheet / base / finish
+                 "refs": [["<路径>", "film", "只取什么"],               # kind: film / model / bible / sheet / base / finish / backdrop
                           ["<路径>", "model", "这是谁、有哪些部件和本色"]],
                  "layout": "机位、主体位置和大小、安全带",
                  "palette": "正面写这张图的颜色:天、远近的楼、地面、每个主体的本色各是什么,强调色只出现在哪",  # 定稿必填:不写,画法锚的颜色会串进来
@@ -28,7 +30,7 @@ import os
 import subprocess
 import sys
 
-SIZE = {"portrait": "portrait 1024x1536", "landscape": "landscape 1672x941", "grid": "landscape 1536x1024"}
+SIZE = {"portrait": "portrait 1024x1536", "landscape": "landscape 1672x941", "grid": "landscape 1536x1024", "film": "portrait 941x1672"}
 
 # 画法段。只用正面的话写曲面;几何词(flat / planes / facets / hard-edged / crisp / chunky / low-poly / 3D)
 # 正写否定写都不进,style_lint 会拦。image {a} 是画法锚(mo.co 官方 KV 那一家)。
@@ -46,6 +48,20 @@ _DRAWN = ("HOW IT IS DRAWN: image {{a}} is the finish to match. It is a 2D anime
           "its colours, people and city stay out.")
 DRAWN = _DRAWN.format(forms=SOFT_FORMS)
 DRAWN_HARD = _DRAWN.format(forms=HARD_FORMS)
+
+# 画面里有 ER 角色的图用这一段,image {a} 是那个角色的手册定稿板(013 美术/角色手册/img/ 的定稿正脸板或全身板)。
+# 2026-12-22 勾哥:「画风完全跟人物手册是两个画风和笔触」。查实是 12-10 起把 mo.co KV 当画法锚、手册板只当「是谁」,
+# DRAWN 写的又是圆、软、渐变、动漫脸,和手册自己的画法相反。这一段照 Rook 角色手册「画法」一节写,
+# 不用 two-tone / hard-edged / angular 这些 lint 拦的词。job 里 "manner": "er"(默认)。
+DRAWN_ER = ("HOW IT IS DRAWN: exactly the way image {a} itself is drawn. Image {a} is our approved character sheet and the finish to match, "
+            "for the people and for everything around them: a hand-drawn 2D game illustration. Shading is two tones with a hard edge between "
+            "them, plus one deeper cast-shadow shape inside the shadow side; inside a tone there are a few smaller hard-edged patches, as on "
+            "the hair, cheeks and suit of image {a}. Shadow colours are saturated: skin in shadow is redder, white cloth in shadow is "
+            "violet-grey, and a thin blue-violet edge light runs along the shadow-side silhouette. Highlights are small and hard-edged. "
+            "There is no outline around the figure; thin dark line appears only locally: the upper eyelid, one side of the jaw, one stroke on "
+            "the nose bridge, the edge of the mouth. Hair is a few big pointed clumps with smaller patches inside. Light never fades softly "
+            "across a surface: every change of light is a shape with an edge. Everything behind the people is painted by the same hand, "
+            "one step simpler than the figures.")
 
 # 每种参考图只说「从它取什么」和「怎么画出来」,不列一串不许学的东西。
 ROLE = {
@@ -66,6 +82,11 @@ ROLE = {
                "the narrow bevel at each turn, the thick handles and frames. Not its shape, not its colours, not its light. {note}"),
     "base": ("Image {k} (layout draft built from game screenshots): where everything stands and how large it is. {note} "
              "Redraw every surface in the manner of image {a}."),
+    # 背景画法板(天、云、星球、太空、远景这类东西先单独按手册画法画一张,勾哥批过):背景长什么样、怎么画都照它。
+    # 手册板全是灰底,背景只靠文字写,出图模型就按它自己默认的画(地球 = 卫星照片加喷枪大气光)。
+    "backdrop": ("Image {k} (our own background sheet, already painted in our manner): {note} "
+                 "Everything behind the people is painted exactly as image {k} is painted: the same few big tone areas, "
+                 "the same clean edges, the same amount of detail."),
 }
 # 探索单没有画法锚,这三种角色句换成不提 image {a} 的说法,画法跟这张图自己的方向走。
 ROLE_FREE = dict(ROLE,
@@ -97,14 +118,21 @@ def build(job):
     refs = [job["anchor"]] + [r[0] for r in job.get("refs", [])]
     check_refs(job, refs)
     roles = "\n".join(role(kind, i + 2, note) for i, (_, kind, note) in enumerate(job.get("refs", [])))
-    parts = [job["what"].strip(), (DRAWN_HARD if job.get("hard") else DRAWN).format(a=1)]
+    # manner: "er" = 照手册画(默认;anchor 是角色手册定稿板);"kv" = 12-10 的 mo.co KV 画法锚(只剩商店 KV 这条线用)
+    manner = job.get("manner", "er")
+    if manner == "er" and "角色手册" not in job["anchor"] and not job.get("hard"):
+        sys.exit(f"{job['name']}: manner 'er' wants the character's handbook sheet as anchor (013 美术/角色手册/img/...); "
+                 "write \"manner\": \"kv\" only for the shop KV line")
+    drawn = DRAWN_HARD if job.get("hard") else DRAWN_ER if manner == "er" else DRAWN
+    parts = [job["what"].strip(), drawn.format(a=1)]
     if roles:
         parts.append("WHAT EACH OTHER IMAGE GIVES:\n" + roles)
     parts.append("LAYOUT: " + job["layout"].strip())
     if not job.get("palette"):
         sys.exit(f"{job['name']}: 'palette' is required (state the picture's own colours, or the anchor's palette leaks in)")
     parts.append("PALETTE: " + job["palette"].strip())
-    parts.append("LIGHT: " + job["light"].strip() + LIGHT_TAIL)
+    # "scene_light": true = 这张图的光带颜色(过场关键帧、KV:金色日光、蓝紫暗部),不加「光只改明暗」那一句
+    parts.append("LIGHT: " + job["light"].strip() + ("" if job.get("scene_light") else LIGHT_TAIL))
     parts.append(leave_out(job))
     return head([r.replace("\\", "/") for r in refs], job["name"], SIZE[job.get("size", "portrait")]) + "\n\n".join(parts) + "\n"
 

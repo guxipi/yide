@@ -8,7 +8,10 @@
   2. 太长、否定太多:正文超过 3200 字符,或否定词超过 14 个,或 AVOID / Leave out 段超过 450 字符。
   3. 没有画法锚:必须有 HOW IT IS DRAWN 段并点名一张图当画法;没有 PALETTE 段(正面写这张图自己的颜色)。
   4. 3D 截图 / 白模 / 模型渲染当参考,却没写「照画法锚重画」。
-警告(从不拦):参考里有自己上一轮的成图(cur_ / _try / _r3 这类名字),只有改图单才该出现。
+  5. 背景只有文字(2026-12-22 勾哥:「背景 AI 感极强,特别如果有地球作为背景的时候」):正文写到 Earth / planet / clouds / sky / space /
+     stars 这类大背景,却没有一张 backdrop(背景画法板)参考;或写了 glow / luminous / atmosphere / cinematic / realistic 这类
+     把背景推向照片和喷枪的词。手册板全是灰底,背景没有参考时出图模型按它自己默认的画。
+警告(从不拦):参考里有自己上一轮的成图(cur_ / _try / _r3 / 出图/img/01_a 这类名字),只有改图单才该出现。
 
 两种单子(SKILL.md 第 1 节):
   探索单 = 没有「HOW IT IS DRAWN:」段。画法方向是模型自己提的,上面四类都不查,只查参考张数。
@@ -33,7 +36,10 @@ NEG = re.compile(r"\b(no|not|never|without|nor|don't|do not|must not|avoid)\b", 
 ANCHOR = re.compile(r"HOW IT IS DRAWN[^\n]{0,80}\bimages? \d", re.I)
 MODEL_REF = re.compile(r"(screenshots? of (our|the) (game|3D)|game[- ]models?|3D models?|untextured model|whitebox|render of the (real )?level)", re.I)
 REDRAW = re.compile(r"\b(redraw|draw (it|them|these|him|her)\b[^.\n]{0,60}(manner|way|like) )", re.I)
-OWN = re.compile(r"(^|/)(cur_|prev_|src_)|_try\d|_r\d+\.", re.I)
+OWN = re.compile(r"(^|/)(cur_|prev_|src_)|_try\d|_r\d+\.|(^|/)成图/|/出图/img/|/img/\d+b?(_\w+)?\.(png|jpg)$", re.I)
+BG_NOUN = re.compile(r"\b(earth|planet|clouds?|sky|skies|outer space|starfield|stars|nebula|horizon|ocean|sea)\b", re.I)
+BG_SHEET = re.compile(r"our own background sheet", re.I)
+BG_WORD = re.compile(r"\b(glow\w*|luminous|atmospher\w+|cinematic|realistic|volumetric|photoreal\w*|lens flare|bloom)\b", re.I)
 MAX_BODY, MAX_NEG, MAX_AVOID = 3200, 14, 450
 
 
@@ -56,11 +62,15 @@ def lint(path):
         errs.append(f"参考 {len(refs)} 张,image_gen 一次最多 5 张")
     if not re.search(r"HOW IT IS DRAWN:", b):
         return errs, [], [], "探索单"
-    hits = sorted({m.group(0).lower() for p in GEOM for m in re.finditer(p, b, re.I)})
+    # 照手册画的单子(DRAWN_ER):手册的画法就是硬边两阶,hard-edged / two tones 是它的原话,不算几何词(12-22 四轮对照)
+    er = "our approved character sheet and the finish to match" in b
+    geom = [p for p in GEOM if not (er and p in (r"hard[- ]edged?", r"two[- ]tone"))]
+    hits = sorted({m.group(0).lower() for p in geom for m in re.finditer(p, b, re.I)})
     if hits:
         style.append("几何词(正写否定写都算,删掉,画法照 style_blocks.DRAWN 用曲面的话写): " + ", ".join(hits))
-    if len(b) > MAX_BODY:
-        style.append(f"正文 {len(b)} 字符,上限 {MAX_BODY}:布局和造型留下,画法只留 DRAWN 一段,重复的禁令删掉")
+    max_body = 5000 if er else MAX_BODY   # 照手册画的单子画法段本身 1100 字符,再加四张参考的角色句,3200 放不下
+    if len(b) > max_body:
+        style.append(f"正文 {len(b)} 字符,上限 {max_body}:布局和造型留下,画法只留 DRAWN 一段,重复的禁令删掉")
     n = len(NEG.findall(b))
     if n > MAX_NEG:
         style.append(f"否定词 {n} 个,上限 {MAX_NEG}:能改成正面说「画成什么」的都改")
@@ -73,6 +83,12 @@ def lint(path):
         style.append("缺配色段:要有「PALETTE: ...」正面写这张图自己的颜色(商店 KV 模板的 TIME AND LIGHT 也算),不写画法锚的颜色会串进来")
     if MODEL_REF.search(b) and not REDRAW.search(b):
         style.append("喂了 3D 截图 / 模型渲染,却没写照画法锚重画(Redraw ... in the manner of image N):模型的棱面会被原样画出来")
+    if BG_NOUN.search(b) and not BG_SHEET.search(b) and not re.search(r"^WHAT: a background painting", b, re.M | re.I):
+        style.append("背景只有文字:写到了 " + ", ".join(sorted({m.group(0).lower() for m in BG_NOUN.finditer(b)}))
+                     + ",却没有 backdrop(背景画法板)参考;先按手册画法单出一张背景板给勾哥看过,再当 backdrop 喂")
+    bgw = sorted({m.group(0).lower() for m in BG_WORD.finditer(b)})
+    if bgw:
+        style.append("把背景推向照片和喷枪的词(删掉,改成写形状:几块色、边在哪、哪面受光): " + ", ".join(bgw))
     own = [r.replace("\\", "/").split("/")[-1] for r in refs if OWN.search(r.replace("\\", "/"))]
     if own:
         warns.append("参考里像是自己上一轮的成图(只有改图单才该喂,新图喂了画风会接力漂): " + ", ".join(own))

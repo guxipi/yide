@@ -2,6 +2,11 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.42 — 2026-12-22 er-image-gen:有 ER 角色的图画法照角色手册,背景先出背景画法板(勾哥:「画风完全跟人物手册是两个画风和笔触为什么？」「背景 AI 感极强，特别如果有地球作为背景的时候」)
+- `style_blocks.py` 加 `DRAWN_ER`(手册「画法」一节的原话),job 里 `"manner": "er"` 是默认值,画法锚换成那个角色的手册定稿板;mo.co KV 画法锚只剩商店 KV 线(`"manner": "kv"`)。加参考角色 `backdrop`(背景画法板)、`"scene_light"`、竖幅过场尺寸 `film`。
+- `style_lint.py` 加两项提醒:写到 Earth、planet、clouds、sky 这类大背景却没有背景板参考;写了 glow、luminous、atmosphere、cinematic、realistic。照手册画的单子里 hard-edged、two tones 不算几何词,正文上限放到 5000。
+- `SKILL.md` 第 2 节改第 1、3、4 条,加第 7 条(背景画法板)、第 8 条(工单正文内嵌原样转发,不让 sol 自己写 prompt、不让它读网盘文件);第 5 节验收加盲看。来由页记了 645 次调用的统计和四种写法的盲看分数。
+
 ### v0.80.41 — 2026-12-22 把 kryst 机上没提交的两处改动收进来(勾哥:「其它的可以先 commit & push」)
 - `er-icon-gen` 通道段加 12-19 的例外:金币、钻石、体力三枚主货币不喂资源图标那一家,颜色不锁死,用 ER 自己的标志来想。来由是 vault `013 美术/AI记忆/feedback-icon-brief-style-first-not-props-plus-lore-20261219.md`。
 - `ui-screen-redo/scripts/` 加 `rarity_truth.js`(从工程读物品真品阶,写真值表)和 `check_rarity.js`(核对稿里每件物品的切边色)。这两个脚本是 12-19 写的,`SKILL.md` 和 `tooling.md` 里还没有提到它们。
