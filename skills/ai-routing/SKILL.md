@@ -36,6 +36,9 @@ description: 三家 AI(Claude、codex 的 sol / terra / Astra、Antigravity 的 
 | 概念图、paint-over 上色 | sol;城市地面铺装(板缝、广场砖、路缘面、路面字形)例外,勾哥 12-03 点名 terra |
 | 其余出图 | 按 vault `013 美术/AI记忆/现行口径_参考与工具分工.md`(terra、sol、gemini 工具箱各管一类);关键帧、UI 材质、VFX 贴图、decal、局内 sprite / HUD 件现在走 terra |
 | 强一致核心(交易、经济、存档、服务端)的改动,合入前独立复核 | 换一家模型 read-only 看 diff:Astra(medium)或 sol(high) |
+| 非琐碎新代码的反手搓审(方案一次、产物一次,做法在翼德「评审」动作的「反手搓审」一节) | 没参与过这件活的 Claude 子 agent,要能读仓库、能上网查 |
+
+派写码单(给 Opus 也一样)再带一句:要新写通用逻辑先找现成的(charter 第 9 条的顺序),找到了在回报里写「复用 X」,没找到写查过哪几处。
 
 派写码单(给 Opus 也一样)写死一句:不加没要求的判空、try-catch 和 fallback,引用缺了就让它报错。兜底会把没接上的引用变成「没反应」,CloudCode 端点的 try-catch 就吞过空引用,看着全成功、存档一个字没写。外部输入和网络请求该处理的错误照常处理。
 
