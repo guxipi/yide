@@ -22,6 +22,7 @@ Wren 第一次把整条路走通,这个 skill 是那套成功做法加之后各�
 - **验收看全身四视图不看数字**:每个在用动作 `eval/fullbody.cs` 出正/侧/背/3/4,与 Wren 同机位并排,逐条列出不自然的点(脚掌俯仰、膝距、手臂贴身、手腕、头倾、朝向),派子 agent 修,再出同一组图复验;膝盖数值只能当辅助。改过 avatar 或骨架后,所有派生 .anim(裁剪待机、求解敬礼、舱内握把)全部作废重生成。
 - **门只认证据**:脚本打印的 PASS/FAIL 和主会话亲眼看过的对照板/裁图。sol 或任何报告里写的"pass"不算。每次修改都和上一版裁同一区域并排看,不对着 prompt 打勾。
 - **几何看灰模,贴图看不打光的纯贴图**,都从游戏会用的角度看(正、侧、3/4、70° 俯视)。
+- **脸、衣服、颜色和画法都从参考图来,单子里不描述**:单子只写参考图给不了的(姿势、正交、灰底、平光)和要跟图不一样的地方;图上看得见的再写一遍,出图不会更准,还会跟手册对不上。要加一句,先出图确认不加会错。四视图保持平光(Tripo 要),手册的方向光、边光、投影不进这几张图。插画类图拿 Rook 正脸板当唯一画法锚,这条不管四视图、结构参考和表情改图单:它们是给 Tripo 的平光图,各照各自角色的定稿板。
 - **识别件照定稿图的形状**,只许删悬空件、加粗细件。同一件东西有两种可行画法,做对照板让勾哥点。
 - **花点数的 Tripo 操作本会话做**(子 agent 不认转述授权);每次点 Generate 前核对设置。**不记点数、不记余额、不对账**,单次明显异常(>150)才提一句。
 - **Unity**:`scripts/unity/ucli.sh` 还是旧命令名(`cmd editor_status` / `cmd eval` / `cmd capture_game_view`),现版 CLI 会报 Command Not Found,改好之前照 playmode-verify-iterate 手拼 `unity cmd editor status` / `script eval` / `capture game_view`,每条带 `--project-path`;下文的 `ucli.sh guard/eval/stop` 指的是同样的动作。先查编辑器状态(guard);Play 中不写 .cs;收尾一定 stop 并确认;CLI 通用用法(eval 写法、Git Bash、不同步等异步)见 playmode-verify-iterate。不切场景、不碰无关改动、不 commit/push,除非勾哥说。
@@ -32,7 +33,7 @@ Wren 第一次把整条路走通,这个 skill 是那套成功做法加之后各�
 | 阶段 | 做什么 | 关键命令 | 出口门(全过才往下) | 细节 |
 |---|---|---|---|---|
 | 0 输入与核对 | 读真源、建配置、环境/权限/落点、查枪型和控制器现状 | — | 配置已填;环境自检过;落点已问;无人 Play | 00 |
-| 1 建模四视图 | A-pose 平光厚涂四视图,头身比按该角色手册定,识别件照原样 | `build_prompts.py fourview/edit/faceround` → `sol_image.sh` → `sheet_check.py` → `sheet_finalize.py` | `sheet_check --final` ALL PASS;头身比刻度图落在配置的 `head_ratio`;识别件逐视图表全对;脸型门(front+侧脸) | 01 |
+| 1 建模四视图 | A-pose 平光厚涂四视图,头身比按该角色手册定,识别件照原样 | `build_prompts.py fourview/edit` → 它打印的 `run_codex.sh` 命令 → `sheet_check.py` → `sheet_finalize.py` | `sheet_check --final` ALL PASS;头身比刻度图落在配置的 `head_ratio`;识别件逐视图表全对;脸型门(front+侧脸,对照该角色手册) | 01 |
 | 2 结构参考 | 把定稿四视图重画成柔和体积光的结构图(只给 Tripo 建形状) | `build_prompts.py struct` → sol → `silhouette_iou.py` | 四张 IOU ≥ 0.93;脸部结构看图门;存进 vault | 02 |
 | 3 Tripo 白模 | 浏览器验身;Multi-view,H3.1,Ultra 开,贴图关,6 万面(头小的角色 20 万面,见总纪律),30 点 | 网页(见 03);`inspect_model.py` | 下载文件验过;进 5.1 | 03 |
 | 4 Tripo 贴图 | 贴图页换上平光厚涂四张,Remove Lighting 关,4K,20 点 | 网页;`inspect_model.py` | 进 5.2 | 03 |
@@ -48,12 +49,11 @@ Wren 第一次把整条路走通,这个 skill 是那套成功做法加之后各�
 | 脚本 | 用途 |
 |---|---|
 | `_cfg.py` | 读角色配置(其他脚本共用) |
-| `build_prompts.py` | 从模板 + 配置生成 sol prompt(四视图/修图/圆脸/结构参考/表情),打印运行命令 |
-| `sol_image.sh` | 跑一个 sol 出图任务(stdin 喂 prompt、`--skip-git-repo-check`、日志) |
+| `build_prompts.py` | 从模板 + 配置生成 sol prompt(四视图/修图/结构参考/表情),打印运行命令 |
+| `er-shop-mkt/scripts/run_codex.sh` | 出图都走它(命令由 `build_prompts.py` 打印):单子原样转给画图模型,跑完查参考图和正文真的传到了 |
 | `sheet_check.py` | 四视图数值门 + 头部刻度裁图 + 对照板 |
 | `sheet_finalize.py` | 背景填 138、对齐 0.88 画高、可选色相修正 |
 | `crop_compare.py` | 同区域并排对比、量 HSV、裁头部给 sol 改 |
-| `sheet_paste.py` | 改好的头部裁图羽化贴回 |
 | `silhouette_iou.py` | 结构参考和平光图的轮廓一致性 |
 | `compare_board.py` | 四视图 vs 模型渲染两行对照板;任意图一行并排 |
 | `tex_clean.py` | 皮肤脏块检测 + push-pull 修补 |
@@ -64,7 +64,7 @@ Wren 第一次把整条路走通,这个 skill 是那套成功做法加之后各�
 | `blender/_bl.py` | Blender 公共函数(加载、正交相机、不打光/灰模材质、唯一正确的 FBX 导出) |
 | `blender/inspect_model.py` | 看下载文件里到底有什么(网格/骨骼/贴图/动作/朝向) |
 | `blender/render_views.py` | 和四视图同构图的正交渲染;灰模/纯贴图;特写;换贴图对比 |
-| `blender/clay_face.py` | 头部灰模多角度(脸型门) |
+| `blender/clay_face.py` | 头部灰模多角度(脸型门,对照该角色手册) |
 | `blender/tex_extract.py` | 导出三角形/UV/法线 + 原贴图给 tex_clean |
 | `blender/rig_build.py` | 配置驱动的修骨 + 次级链 + 权重 + 形变测试 + FBX |
 | `blender/rig_audit.py` | 绑骨数值审计(13 条门) |
@@ -84,7 +84,7 @@ Wren 第一次把整条路走通,这个 skill 是那套成功做法加之后各�
 | `unity/ingame_check.sh` | 实机流程跑一遍并截图,trap 保证 stop |
 | `unity/eval/*.cs` | import_setup、enforce_tpose、avatar_check、materials_setup、prefab_build、weapon_mount、fix_animator_node、render_views、anim_state、hero_swap_keepall(换主角用这个)、film_strip(真实动画胶片条) |
 
-`templates/`:`char_config.example.json`(Wren 真值,当填法示例;里面的设定文字以 Wren 角色手册为准)、`fourview/`(spec 骨架、英文主体、视图块、Wren 角色块写法示例、修图、圆脸、结构参考)、`face/expression_common.txt`、`sol/`(派给 sol 的绑骨/换脸任务书)、`unity/`(CharacterEnforceTPose.cs、CharacterFaceController.cs,要拷进工程的通用版)。
+`templates/`:`char_config.example.json`(Wren 真值,当填法示例;里面的设定文字以 Wren 角色手册为准)、`fourview/`(spec 骨架、姿势和背景的硬条件、各视图的开头、修图、结构参考)、`face/expression_common.txt`、`sol/`(派给 sol 的绑骨/换脸任务书)、`unity/`(CharacterEnforceTPose.cs、CharacterFaceController.cs,要拷进工程的通用版)。
 
 ## 什么时候停下来问勾哥
 识别件形状有两种读法;同一件东西出了两种可行画法;头身比、体态(驼背、宽体)在建模图里保留多少;角色落点(换主角/可选角色/NPC);要不要提交 Hero.prefab、manifest、新的 .cs;单次操作点数明显异常(> 150 点);任何要改共享系统(枪、动画控制器、血条)的事。

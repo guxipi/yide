@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one prompt file through codex image_gen and verify refs reached the image model.
+# Run one prompt file through codex image_gen and verify refs and order text reached the image model.
 # usage: bash run_codex.sh <work_dir> <name> <expected_ref_count>
 #   work_dir holds p_<name>.txt (from mkprompt.py); image lands in work_dir/img/<name>.png, log in work_dir/log_<name>.txt
 # Run with run_in_background, one at a time (parallel codex exec jams the Windows sandbox, see codex-executor sec 2); never pipe Chinese through PowerShell.
@@ -19,6 +19,6 @@ if [ "${STYLE_LINT:-1}" != "0" ]; then
 fi
 codex exec --skip-git-repo-check --enable skip_host_skill_discovery -m "$MODEL" -C "$(cygpath -m "$PWD" 2>/dev/null || pwd)" \
   "$(cat "p_$N.txt")" < /dev/null > "log_$N.txt" 2>&1
-PYTHONIOENCODING=utf-8 py -3 "$HERE/check_rollout.py" "log_$N.txt" "$R" || { echo "REJECT $N: refs not passed or skill loaded, rerun"; exit 1; }
+PYTHONIOENCODING=utf-8 py -3 "$HERE/check_rollout.py" "log_$N.txt" "$R" || { echo "REJECT $N: refs not passed, order text rewritten or skill loaded, rerun"; exit 1; }
 [ -f "img/$N.png" ] || { echo "REJECT $N: no image saved"; exit 1; }
 echo "OK $N -> $W/img/$N.png"

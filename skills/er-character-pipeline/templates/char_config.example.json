@@ -11,10 +11,8 @@
   "design_sheet": "img/expedition_人物设计板Wren_活力版B_v2_1672x941.png",
   "topdown": "img/expedition_Wren俯视图_1672x941.png",
   "expression_sheet": "img/expedition_Wren表情表_1672x941.png",
-  "format_template_front": "I:/My Drive/Obsidian/ExtractionRaider/01 - 星际拓荒重构/013 美术/角色手册/img/建模四视图/expedition_Wren建模四视图_front_1024x1536.png",
-  "age": "18-year-old young woman",
-  "one_line": "the smallest person in the roster, a lab-raised runaway who now catalogs jungle wildlife. Cute, clever.",
-  "skin_eyes_hair": "Warm tan skin, brown eyes, pink-to-purple twin-tails."
+  "face_sheet": null,
+  "format_template_front": "I:/My Drive/Obsidian/ExtractionRaider/01 - 星际拓荒重构/013 美术/角色手册/img/建模四视图/expedition_Wren建模四视图_front_1024x1536.png"
  },
  "identity_items": [
   "双马尾+彩色电线圈(四面都见)",
@@ -26,20 +24,13 @@
  ],
  "asymmetric_items": "tool pouch on HER RIGHT hip (= IMAGE LEFT in the front view)",
  "fourview": {
-  "_comment": "build_prompts.py 用。character_block 是英文的逐件简化描述(照 templates/fourview/character_block.wren.txt 写);相对路径相对 workspace。",
-  "character_block": "prompts/wren-character-block.txt",
-  "proportion_notes": "Shoulder width about 2.0x face width. Hand width 0.5x face width. Thick-soled boots: boot length about 1.0x head height, sole thickness about 0.12x head height. She is the shortest in the roster.",
-  "face_notes": "Brown eyes, warm tan skin.",
-  "identity_markers_en": "twin-tails with wire-coil ties, fluoro-green open jacket, cylindrical glowing canister backpack with muzzle cap, blank ear tag, tool pouch on her right hip, over-knee boots with knee pads",
+  "_comment": "view_notes:每个视图只写和定稿图不一样的地方、定稿图上看不见的地方(英文);脸、衣服、颜色、画法都从参考图来,不用写。",
   "view_notes": {
-   "front": "Both twin-tails visible left and right of the head, hanging outside the shoulders. The canister shows behind EACH shoulder with the muzzle cap rising above the shoulder line, plus the two dark straps on the chest. The ear tag is centered on the upper chest. The tool pouch is on HER RIGHT hip = IMAGE LEFT. Knee pads on both knees.",
-   "left": "Her LEFT twin-tail is the one fully visible, hanging beside the head in front of the canister, not overlapping it. The tool pouch is on her right hip, so it is NOT visible here. The canister sticks out toward the IMAGE RIGHT: round cylinder side, dark muzzle cap on top, base ring, strap over the shoulder.",
-   "right": "Her RIGHT twin-tail is the one fully visible. The tool pouch on her right hip faces the camera. The canister sticks out toward the IMAGE LEFT: round cylinder side, muzzle cap on top, base ring.",
-   "back": "The canister faces the camera squarely in the middle of the back: glass cylinder with glowing plants, muzzle cap with dark hollow on top, base ring, both straps. The twin-tails hang left and right of the canister without covering it. The tool pouch edge shows on the IMAGE RIGHT hip. No ear tag visible."
-  },
-  "volume_list": "skirt pleats, boots and the cylindrical backpack canister",
-  "eye_style": "brown irises with two small white catchlights",
-  "personality_note": ""
+   "front": "a small youthful face with full cheeks, a short soft chin and big brown eyes. Each twin-tail is one solid mass hanging outside the shoulder down to the chest; the wire coils at the ties are 3-4 fat loops. The canister on her back shows behind both shoulders, its dark cap rising above them. The skirt has 8-10 big pleats. The metal tag on her neck is blank.",
+   "left": "the canister on her back is an upright round glass cylinder with a dark cap on top and a dark ring at the bottom, the twin-tail hanging in front of it. The belt is plain on this side.",
+   "right": "the canister on her back is an upright round glass cylinder with a dark cap on top and a dark ring at the bottom, the twin-tail hanging in front of it. The tool pouch is on this hip.",
+   "back": "the canister stands upright in the middle of the back: a round glass cylinder of glowing plants from the shoulder blades to the belt, a dark cap with a hollow opening on top and a dark ring at the bottom. The twin-tails hang on either side of it."
+  }
  },
  "sheet": {
   "size": [

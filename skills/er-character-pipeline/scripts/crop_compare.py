@@ -3,10 +3,8 @@ never ticked off against the prompt's intent).
 
 usage:
   py -3 crop_compare.py --box x0 y0 x1 y1 --out board.png a.png b.png [c.png ...] [--scale 2] [--hsv]
-  py -3 crop_compare.py --box x0 y0 x1 y1 --save-crop head_crop.png --size 1024 view.png   # crop for a head edit
 --box is in pixels of each input (all inputs must share the canvas size), or fractions if all values <= 1.
 --hsv prints median H(deg)/S/V of saturated pixels inside the box for each image (measure before "fixing" a colour).
---save-crop writes the box of the single input resized to --size x --size, and a .box.txt next to it for sheet_paste.py.
 """
 import argparse
 import sys
@@ -34,18 +32,8 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--scale", type=float, default=2.0)
     ap.add_argument("--hsv", action="store_true")
-    ap.add_argument("--save-crop")
-    ap.add_argument("--size", type=int, default=1024)
     ap.add_argument("images", nargs="+")
     a = ap.parse_args()
-    if a.save_crop:
-        im = Image.open(a.images[0]).convert("RGB")
-        b = box_px(a.box, *im.size)
-        im.crop(b).resize((a.size, a.size), Image.LANCZOS).save(a.save_crop)
-        with open(os.path.splitext(a.save_crop)[0] + ".box.txt", "w") as f:
-            f.write(",".join(map(str, b)))
-        print("crop", a.save_crop, "box", b)
-        return
     crops = []
     for p in a.images:
         im = Image.open(p).convert("RGB")

@@ -4,7 +4,7 @@
 12 月 586 次 image_gen 调用的统计和对照实验见 references/来由.md。定稿单查四类写法:
   1. 几何词:low-poly / facet / polygon / planes of light / flat colour / hard-edged / crisp / two-tone / chunky / blocky / 3D render ...
      正着写、否定着写都拦。「flat colour + hard-edged two-tone + chunky forms」合起来就是 low-poly 的文字定义;
-     「NO low-poly, no facets」把这个词又送进去一遍。画法只用正面的话写曲面(见 style_blocks.DRAWN)。
+     「NO low-poly, no facets」把这个词又送进去一遍。画法只用 style_blocks 里那一段。
   2. 太长、否定太多:正文超过 3200 字符,或否定词超过 14 个,或 AVOID / Leave out 段超过 450 字符。
   3. 没有画法锚:必须有 HOW IT IS DRAWN 段并点名一张图当画法;没有 PALETTE 段(正面写这张图自己的颜色)。
   4. 3D 截图 / 白模 / 模型渲染当参考,却没写「照画法锚重画」。
@@ -67,10 +67,10 @@ def lint(path):
     geom = [p for p in GEOM if not (er and p in (r"hard[- ]edged?", r"two[- ]tone"))]
     hits = sorted({m.group(0).lower() for p in geom for m in re.finditer(p, b, re.I)})
     if hits:
-        style.append("几何词(正写否定写都算,删掉,画法照 style_blocks.DRAWN 用曲面的话写): " + ", ".join(hits))
+        style.append("几何词(正写否定写都算,删掉,画法只用 style_blocks 里那一段): " + ", ".join(hits))
     max_body = 5000 if er else MAX_BODY   # 照手册画的单子画法段本身 1100 字符,再加四张参考的角色句,3200 放不下
     if len(b) > max_body:
-        style.append(f"正文 {len(b)} 字符,上限 {max_body}:布局和造型留下,画法只留 DRAWN 一段,重复的禁令删掉")
+        style.append(f"正文 {len(b)} 字符,上限 {max_body}:布局和造型留下,画法只留 style_blocks 那一段,重复的禁令删掉")
     n = len(NEG.findall(b))
     if n > MAX_NEG:
         style.append(f"否定词 {n} 个,上限 {MAX_NEG}:能改成正面说「画成什么」的都改")

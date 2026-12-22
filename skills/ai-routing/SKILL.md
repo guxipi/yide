@@ -114,7 +114,7 @@ Kimi(`npm i -g @moonshot-ai/kimi-code`):无交互是 `kimi -p "<prompt>"`,这个
 
 | 叫法 | 现在的名字 | 脚本里的默认值 |
 |---|---|---|
-| sol | `gpt-6.1-sol` | `er-shop-mkt/scripts/run_codex.sh` 的 `CODEX_MODEL` 默认值;`er-character-pipeline/scripts/sol_image.sh` 的 `MODEL` 默认值 |
+| sol | `gpt-6.1-sol` | `er-shop-mkt/scripts/run_codex.sh` 的 `CODEX_MODEL` 默认值(角色管线出图也走这个脚本) |
 | terra | `gpt-6.1-terra` | 不是哪个脚本的默认值,跑 `run_codex.sh` 时带 `CODEX_MODEL=gpt-6.1-terra` |
 | Astra | 以 `~/.codex/config.toml` 里的为准,先 grep 再填 `-m`(手打版本号报过 400 model_not_found) | 无 |
 | Gemini | `gemini-4-hydrogen-high` | `gemini-blind-idea/scripts/ask.js` 的 `DEFAULT_MODEL` |

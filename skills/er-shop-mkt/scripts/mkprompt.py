@@ -6,21 +6,25 @@ jobs.json = [{"name": "card_vesper", "kind": "card"|"kv"|"object"|"cut"|"plate",
   plate: {"src": approved image, "remove": "the woman", "fill": "the ship bridge interior and the window"}
 Writes OUT_DIR/p_<name>.txt; images will be saved by codex to OUT_DIR/img/<name>.png.
 
-Templates are the W4 v3b/v4 prompts that passed review on 2026-10-27; edit fields, not the template text.
+kv and card: image 1 = Rook's face sheet for every hero: how people and things are drawn (style_blocks.DRAWN_ER);
+  then the hero's own two sheets (for Rook the first of them is image 1 itself): who the hero is;
+  then STYLE_KV, finished key arts (three for Rook, two for the others): only the warm rim light, the glow and the gradient backdrop.
+  Reference counts for run_codex.sh: card and kv 5, object / cut / plate 1.
+Edit the fields, not the template text.
 """
 import json, os, sys
 
 VAULT = os.environ.get('ER_VAULT', 'I:/My Drive/Obsidian/ExtractionRaider/01 - 星际拓荒重构')
 ART = VAULT + '/013 美术'
 V4_ICON = VAULT + '/011_基地星/art/基地星icon_v4_style_reference.png'
-# KV style refs, exactly these three (勾哥 2026-11-30 named them): two GP feature graphics + official mo.co KV. KV always via codex.
+# Three finished key arts (two store feature graphics + official mo.co KV): the light and the backdrop come from them, the drawing manner does not.
 ASO = os.path.dirname(VAULT) + '/06 - 发行/0604 - 商店页ASO/'
 STYLE_KV = [ASO + 'icon_FG重做_2026-11-25/第八版_黄昏加奖励/expedition_GP_feature_看守者指人_黄昏_1024x500.png',
             ASO + 'StoreListing/feature/expedition_FeatureGraphic_驾驶舱送行_1024x500.png',
             ART + '/mo.co截图/KV/moco_KV_城市天台三人_勾哥给_20261130.webp']
 B = ART + '/角色手册/img/'
-BIBLE = {  # finalized sheets only (er-character-sheet-ssot); verified md5 against W4 refs 2026-10-27
-    'Rook':   [B + 'expedition_主角定稿_全身与俯视_1672x941.png', B + 'expedition_主角定稿_正脸微笑与无表情_1672x941.png'],
+BIBLE = {  # finalized sheets only: who the hero is
+    'Rook':   [B + 'expedition_主角定稿_正脸微笑与无表情_1672x941.png', B + 'expedition_主角定稿_全身与俯视_1672x941.png'],
     'Vesper': [B + 'expedition_Vesper当前造型_1024x1536.png', B + 'expedition_Vesper真人动作六格_1024x1536.png'],
     'Coda':   [B + 'expedition_人物设计板Coda_A版v6_1672x941.png', B + 'expedition_Coda表情表_1672x941.png'],
     'Wren':   [B + 'expedition_人物设计板Wren_活力版B_v2_1672x941.png', B + 'expedition_Wren表情表_1672x941.png'],
@@ -35,30 +39,34 @@ def head(refs, out, size):
             f"Use the built-in image_gen tool (not a CLI fallback). Generate ONE NEW image, {size}, quality high. "
             f"Save it to ./img/{out}.png, then report the real pixel size. Do not touch any other file.\n\n")
 
-# Drawing manner comes from er-image-gen/scripts/style_blocks.py (one copy for KV, key frames and scene art). No geometry words here
-# (flat / two-tone / crisp / chunky): 12-10 audit showed they are what pushes the output toward low-poly.
+# Drawing manner: one copy for the whole repo, er-image-gen/scripts/style_blocks.py. Do not write drawing-manner sentences here.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'er-image-gen', 'scripts'))
-from style_blocks import DRAWN  # noqa: E402
-KVSTY = (DRAWN.format(a=1).replace('image 1 is the finish', 'images 1, 2 and 3 are the finish').replace('It is a 2D', 'They are 2D')
-         .replace('2D anime-style game illustration drawn', '2D game illustrations drawn').replace(', faces are drawn with clean simple anime features', '').replace('the way image 1 draws its people and its city', 'the way images 1, 2 and 3 draw theirs')
-         .replace('from image 1; its colours, people and city stay out', 'from them; their content, people, layout, time of day, light, text and logos stay out'))
-BIBLE_ROLE = ("Images 4 and 5 are the character sheet of {name}: who the character is. Reproduce EXACTLY this character ({keep}); add or change no feature. "
-              "Draw the character in the manner of images 1, 2 and 3.")
-AVOID = "Leave out: text, logos, UI, extra characters. Every character has exactly two arms and two hands."
+from style_blocks import DRAWN_ER  # noqa: E402
+KVSTY = DRAWN_ER.format(a=1)
+
+def refs_of(hero):
+    if hero == 'Rook':
+        return BIBLE['Rook'] + STYLE_KV
+    # 5 images is the tool's limit; the cockpit send-off is the one to drop: daylight, no warm rim light, and five other heroes in it
+    return BIBLE['Rook'][:1] + BIBLE[hero] + [STYLE_KV[0], STYLE_KV[2]]
+
+def bible_role(hero):
+    who, kv = ('1 and 2', '3, 4 and 5') if hero == 'Rook' else ('2 and 3', '4 and 5')
+    return f"Images {who} are {{name}}: {{keep}}.\nImages {kv}: only warm rim light, glow and gradient backdrop."
+
+AVOID = "Leave out: text, logos, UI."
 
 # template A: character key art (popup header, BP header, 7-day / growth fund head)
-KV = ("WHAT THIS IS: key art for {what} in our mobile game shop. Character, props and background must look like ONE painting with the same light and colour.\n\n"
-      + KVSTY + "\n\n" + BIBLE_ROLE + "\n\n" +
+KV = ("WHAT THIS IS: key art for {what} in our mobile game shop.\n\n"
+      + KVSTY + "\n\n{roles}\n\n"
       "STORY: {story}\n\nCOMPOSITION: {comp}\n\nTIME AND LIGHT: {light}\n\n" + AVOID)
 
 # template C: horizontal top-up card face (monthly card, ad-free, lifetime)
-CARD = ("WHAT THIS IS: the printed face of a horizontal prepaid gift card for our mobile game shop ({what}). Character, props and background must look like ONE painting with the same light and colour.\n\n"
-        + KVSTY + "\n\n" + BIBLE_ROLE + "\n\n" +
+CARD = ("WHAT THIS IS: the printed face of a horizontal prepaid gift card for our mobile game shop ({what}).\n\n"
+        + KVSTY + "\n\n{roles}\n\n"
         "STORY: {story}\n\n"
-        "COMPOSITION: landscape, like a credit card face. {name} in the LEFT 55%, framed from the waist up, slightly low camera, head near the top edge with a little headroom, "
-        "turned three-quarter toward image right. The RIGHT 40% is a calm simple {bg} gradient with only a few soft shapes, because big UI text goes there. "
-        "Background behind the character is a simple {bg} backdrop with a few wide soft diagonal light bands, like a premium card print, not a detailed scene.\n\n"
-        "TIME AND LIGHT: studio card print. Key light warm from upper left, cool violet ambient, a soft pale rim light on the right edge of the character; shadows cool blue-violet, never black.\n\n" + AVOID)
+        "COMPOSITION: {name} in the LEFT 55%, framed from the waist up, turned toward image right. The RIGHT 40% stays calm, because big UI text goes there. "
+        "The background is a simple {bg} backdrop with a few wide soft diagonal light bands, not a detailed scene.\n\n" + AVOID)
 
 # template B: objects / packaging in er-icon-gen v4 style (packs, point cards, task icon grids)
 ICON = ("The provided reference image is the STYLE reference: match its exact art style (palette, outline weight, gloss, shading): "
@@ -108,9 +116,10 @@ def build(job):
         body = CUT.format(**job) if k == 'cut' else PLATE.format(**job)
         return ("Do not read or load any skill. Call image_gen with referenced_image_paths set to EXACTLY " + json.dumps([src], ensure_ascii=False)
                 + " and pass the instructions below to image_gen verbatim. Write the paths as a literal array directly inside the image_gen call (do not store them in a variable or use load()).\n\n" + EDIT_HEAD.format(size=job.get('px', '1672x941'), out=n) + body)
-    refs = STYLE_KV + BIBLE[job['hero']]
+    refs = refs_of(job['hero'])
     f = dict(job, name=job['hero'])
-    f.setdefault('keep', 'face, hair, outfit, colours and accessories exactly as in the bible')
+    f.setdefault('keep', 'same face, hair, outfit and gear')
+    f['roles'] = bible_role(job['hero']).format(**f)
     if k == 'card':
         body = CARD.format(**f)
         if job.get('prop'):  # the product must read at a glance: key prop centred, ~45% card height, overlapping the hero
@@ -127,7 +136,7 @@ if __name__ == '__main__':
     out = sys.argv[2]
     os.makedirs(out + '/img', exist_ok=True)
     for j in jobs:
-        need = {'object': [V4_ICON], 'cut': [j.get('src', '')], 'plate': [j.get('src', '')]}.get(j['kind'], STYLE_KV + BIBLE.get(j.get('hero'), []))
+        need = {'object': [V4_ICON], 'cut': [j.get('src', '')], 'plate': [j.get('src', '')]}.get(j['kind']) or refs_of(j['hero'])
         for r in need:
             if not os.path.exists(r):
                 sys.exit(f"missing reference: {r}")

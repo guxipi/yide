@@ -2,6 +2,13 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.43 — 2026-12-22 出图 prompt 做减法:带人的图只说「照 Rook 正脸板画」,商店 KV 和角色管线的单子删到原来的一成到六成(勾哥:「我们的 skill prompt 要尽量做减法，如果一个 locate 到一句话影响了生图的某一方面，就先看删掉会不会影响整体，如果不影响就删掉，如果有影响就换一个说法」)
+- `er-image-gen`:`DRAWN_ER` 里逐条的画法描写全删,只剩「照 image 1 画」;写过硬边、色块、暗部颜色、头发分块,衣褶会被切成直边碎面。带人定稿单的 image 1 只认 Rook 正脸板,别的角色的板只管是谁(六个角色的板自己不是一种画法,勾哥选「Rook 正脸板当唯一锚」)。带人单不再追加「光只改明暗」。没人再用的 `DRAWN`、`SOFT_FORMS`、`manner`、`scene_light` 删掉,硬物仍用 `DRAWN_HARD`。`SKILL.md` 第 5 节加「改出图 prompt 先做减法」。
+- `er-shop-mkt`:KV 和卡面改成人照手册,旧 KV 参考排后面只给暖边光、光晕和渐变底(勾哥选的「人照手册,光用旧的」);大师卡 KV 单 2128 → 1381 字符。`check_rollout.py` 加正文比对,工单被转发的模型改写会拦。物件图标段没动。
+- `er-character-pipeline`:四视图、表情、结构参考三类单子删掉把参考图又写一遍的句子、脸型默认、重复禁令;Rook 四视图正面单正文 12082 → 1340 字符。出图改走 `style_blocks.head()` 加 `run_codex.sh` 原样转发(查到短单子被 codex 改写加了上千字符),`sol_image.sh`、`sheet_paste.py`、修圆脸两份模板和 `faceround` 子命令删掉。侧面、背面单和 Rook 以外的角色只试拼过,没出图验。
+- `lead-orchestration` 派单一节:调 skill、调 prompt 的单,交付物是改后的文字,完成线不写成出图。`ai-routing`、`reference-replicate` 各跟着改一句。
+- 物品图标、头像框、物件的画法和母版没动(勾哥:「物品头像框物件还是遵循原来的画法」)。
+
 ### v0.80.42 — 2026-12-22 er-image-gen:有 ER 角色的图画法照角色手册,背景先出背景画法板(勾哥:「画风完全跟人物手册是两个画风和笔触为什么？」「背景 AI 感极强，特别如果有地球作为背景的时候」)
 - `style_blocks.py` 加 `DRAWN_ER`(手册「画法」一节的原话),job 里 `"manner": "er"` 是默认值,画法锚换成那个角色的手册定稿板;mo.co KV 画法锚只剩商店 KV 线(`"manner": "kv"`)。加参考角色 `backdrop`(背景画法板)、`"scene_light"`、竖幅过场尺寸 `film`。
 - `style_lint.py` 加两项提醒:写到 Earth、planet、clouds、sky 这类大背景却没有背景板参考;写了 glow、luminous、atmosphere、cinematic、realistic。照手册画的单子里 hard-edged、two tones 不算几何词,正文上限放到 5000。
