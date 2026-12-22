@@ -45,9 +45,9 @@ DRAWN_HARD = _DRAWN.format(forms=HARD_FORMS)
 
 # 有 ER 角色的图用这一段,image {a} 永远是 Rook 正脸定稿板(ANCHOR_ER),画面里有没有 Rook 都是它;别的角色的板用 bible 句,只管这是谁。
 # 画法全交给 image {a} 自己说明,不写逐条描写。写过硬边、色块、头发分块、暗部颜色,
-# 衣褶会被切成大块直边面,删掉后更接近手册(2026-12-22,references/来由.md)。
+# 衣褶会被切成大块直边面,删掉后更接近手册;也不说它是 character sheet,说了会把别的角色画成 Rook(2026-12-22,references/来由.md)。
 ANCHOR_ER = "expedition_主角定稿_正脸微笑与无表情_1672x941.png"   # 在 013 美术/角色手册/img/
-DRAWN_ER = ("HOW IT IS DRAWN: the way image {a} is drawn. Image {a} is our approved character sheet and the finish to match, "
+DRAWN_ER = ("HOW IT IS DRAWN: the way image {a} is drawn. Image {a} is the finish to match, "
             "for the people and for everything around them.")
 
 # 每种参考图只说「从它取什么」和「怎么画出来」,不列一串不许学的东西。

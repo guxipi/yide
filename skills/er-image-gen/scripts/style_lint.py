@@ -63,7 +63,7 @@ def lint(path):
     if not re.search(r"HOW IT IS DRAWN:", b):
         return errs, [], [], "探索单"
     # 照手册画的单子(DRAWN_ER):手册的画法就是硬边两阶,hard-edged / two tones 是它的原话,不算几何词(12-22 四轮对照)
-    er = "our approved character sheet and the finish to match" in b
+    er = "is the finish to match, for the people and for everything around them" in b
     geom = [p for p in GEOM if not (er and p in (r"hard[- ]edged?", r"two[- ]tone"))]
     hits = sorted({m.group(0).lower() for p in geom for m in re.finditer(p, b, re.I)})
     if hits:
