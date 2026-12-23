@@ -22,7 +22,7 @@ codex exec --sandbox workspace-write --skip-git-repo-check --cd "<workdir>" \
 - **`< /dev/null` 必加**:非 TTY 下 codex exec 会挂起等 stdin EOF("Reading additional input from stdin...")。
 - **`--output-last-message`**:最终报告落文件,别从 stdout 抠(进度混在一起)。
 - 工单写成文件再 `"$(cat ...)"` 传入,避免引号地狱。
-- 后台跑(Bash run_in_background),等完成通知,不写 sleep 轮询;一单常 10-40 分钟。
+- 后台跑(Bash run_in_background),等完成通知,不写 sleep 轮询;一单常 10-40 分钟。出图单不照这一节手写 `codex exec`,走 `er-shop-mkt/scripts/run_codex.sh`:手写的一张要 90 秒以上,那条通道 30~45 秒。
 - **codex CLI 0.160 起已删掉 `--full-auto`**,施工用 `--sandbox workspace-write`(只读侦察仍 `--sandbox read-only`);带参考图用 `-i a.png -i b.png`(出图/对照任务必带)。`-i` 是可变参数,会把后面的位置参数也当图吞掉:带 `-i` 时 prompt 走 stdin(`- < order.md`,这时不用再加 `< /dev/null`)。一次最多 5 张输入图,超了没有产出。
 - PowerShell 不支持 `<` 重定向,上面的命令一律在 Bash 里跑(或 `cmd /c`)。打回续做用 `codex exec resume <session id> - < feedback.md`(id 在 stdout 日志头)。
 - 模型名看 `ai-routing` 第 8 节和 `~/.codex/config.toml`,不凭记忆手打(版本号常换);报"requires a newer version"就 `npm install -g @openai/codex@latest`。登录复用桌面 App 的配置,Extraction 已是 trusted 项目。
@@ -31,7 +31,7 @@ codex exec --sandbox workspace-write --skip-git-repo-check --cd "<workdir>" \
 
 **Windows 下并行跑多个 codex exec 会把沙箱层挤瘫**:每条 shell 命令起一个 `codex-windows-sandbox-setup` 进程,3 个实例并行 → 几十个沙箱进程空转 → 所有 agent 文件读超时 → sol 触发自己的"读不到就不盲改"红线,零改动退出(干净失败,报告说"请恢复终端访问")。
 
-- 一次只跑 **1 个** codex exec(用户上限 5,实测 3 就炸,别赌)。出图、上色单(`er-shop-mkt` 的 `run_codex.sh`)也一样一次一张。
+- 一次只跑 **1 个** codex exec(用户上限 5,实测 3 就炸,别赌)。例外:出图、上色单走 `er-shop-mkt` 的 `run_codex.sh` 快速通道时不起沙箱进程,可以三张并行(12-23 实测);它退回旧通道的单子(工单头不标准)仍然一次一张。
 - 炸过之后先清理:`Get-Process codex-windows-sandbox-setup | Stop-Process -Force`(桌面 App 的 codex 主进程别杀,看 StartTime 区分)。
 - sol 会自己 spawn 子 agent(session jsonl `thread_source:"subagent"`),进程数>agent 数是正常的。
 

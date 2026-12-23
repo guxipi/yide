@@ -42,7 +42,7 @@
 B="<blender.exe>"; S=<yide>/skills/er-blender/scripts/paintover; W=<工作目录>; CFG=<配置>.json
 "$B" -b <场景>.blend --factory-startup -P $S/po_canvas.py --python-exit-code 1 -- --cfg $CFG --out $W     # 1 底稿
 py -3 $S/po_prompts.py $CFG $W                                                                             # 2 提示词(末行打出每单参考张数 N = 1 + card + style_refs 张数,也写进 refcount_<set>.txt)
-cat $W/joblist_<set>.txt | xargs -P 4 -I{} bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh $W {} $N # 2 上色(放进一个 run_in_background;城市地面铺装那几张前面加 env CODEX_MODEL=<ai-routing 第 8 节 terra 的名字>)
+cat $W/joblist_<set>.txt | xargs -P 3 -I{} bash <yide>/skills/er-shop-mkt/scripts/run_codex.sh $W {} $N # 2 上色(放进一个 run_in_background;城市地面铺装那几张前面加 env CODEX_MODEL=<ai-routing 第 8 节 terra 的名字>)
 py -3 $S/po_register.py $W --set <set>                                                                     # 3 配准 + 门(绿色 / 黄绿物件加 --strict-key;稀疏侧视 ECC 发散加 --identity)
 py -3 $S/po_hardhue.py $W <sheet> ...                                                                        # 3.5 纠意外色漂:轮廓内逐像素 a/b 换回底稿(多色分件跟着底稿保留)、保留 sol 画的 L(笔触);和底稿差 > 24 的(本模型的灯)保留;`--lock-l` 连 L 一起换回 = 抹掉笔触,只在笔触画坏时用;po_colorlock(按类锁到 palette)不默认跑
 "$B" -b <场景>.blend --factory-startup -P $S/po_project.py --python-exit-code 1 -- --cfg $CFG --work $W   # 4 投影 + 图集
@@ -87,7 +87,7 @@ py -3 $S/po_board.py <板>.png 2 760 "之前" a.png "之后" b.png ...          
 | 画布边缘抗锯齿混进绿色 | 倒角上一圈绿线 | 只信任内缩 3 px 的内部,向外延 40 px 留边;去绿只在边缘 8 px 带里做,否则苔藓绿、绿灰扣带会被洗成灰 |
 | `mesh.materials.clear()` | 没投上的面渲成图集颜色(满屏绿) | 清材质会把所有面的 material_index 重置成 0。换材质一律按槽位原地替换 |
 | 多个物件在 blend 里重叠 | 遗址互相"挡住" | 遮挡只在同一组内判 |
-| 前台 shell 里 `cmd &` 起 codex | 任务被杀,没出图 | 并行一律放进一个 `run_in_background` 命令里,用 `xargs -P 4` |
+| 前台 shell 里 `cmd &` 起 codex | 任务被杀,没出图 | 并行一律放进一个 `run_in_background` 命令里,用 `xargs -P 3` |
 | 打包只填当前行 | 45 张 sheet | first-fit 打包后 24 张 |
 | 深色件被画成藏蓝 | 单件好看,和同套件放一起对不齐色 | `prompt.colors` 写死本套深色件的中性灰色值(例:「中性石板灰 #465C6D / #606F84,NOT navy, NOT blue」) |
 | joblist 写成 CRLF 换行 | xargs 拿到"名字\r",找不到提示词,全部 REJECT | po_prompts 改成只写 LF |
