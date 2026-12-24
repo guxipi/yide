@@ -12,13 +12,14 @@ description: 把活派给 OpenAI Codex CLI 执行的工作法:工单模板、串
 ```bash
 # 侦察(只读):
 codex exec --sandbox read-only --skip-git-repo-check --cd "<workdir>" \
-  --output-last-message "<scratchpad>/report.md" "$(cat <scratchpad>/order.md)" < /dev/null
+  --output-last-message "<jobdir>/report.md" "$(cat <jobdir>/order.md)" < /dev/null
 
 # 施工(可写 workdir):
 codex exec --sandbox workspace-write --skip-git-repo-check --cd "<workdir>" \
-  --output-last-message "<scratchpad>/report.md" "$(cat <scratchpad>/order.md)" < /dev/null
+  --output-last-message "<jobdir>/report.md" "$(cat <jobdir>/order.md)" < /dev/null
 ```
 
+- **`--cd` 和 `<jobdir>` 都不许在 C 盘**(12-24 勾哥):会话 scratchpad、`C:\tmp`、用户目录下新建的文件夹都算 C 盘。要留的产出放 vault 对应 feature 目录;工单、报告、草稿和中间文件放 `F:\codex_output\jobs\<日期>_<题目>\`(没有 F 盘的机器用别的非系统盘)。发单前看一眼这两个路径的盘符。唯一例外是要改的代码仓本来就在 C 盘(如 `er-website`):`--cd` 指仓库,`<jobdir>` 照样不放 C 盘。
 - **`< /dev/null` 必加**:非 TTY 下 codex exec 会挂起等 stdin EOF("Reading additional input from stdin...")。
 - **`--output-last-message`**:最终报告落文件,别从 stdout 抠(进度混在一起)。
 - 工单写成文件再 `"$(cat ...)"` 传入,避免引号地狱。
