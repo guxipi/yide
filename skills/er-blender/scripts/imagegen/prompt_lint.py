@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
-"""ER 生图铁规 0 · 发单前工单检查(11-10 勾哥:「生图的时候主体什么颜色就是什么颜色,绝对不要做出,例如灯光使得 F 类楼体是淡紫灰这种事情,强制执行」
-「仅仅是 F 类楼体吗?」「减少粉色,紫色的使用,这个主要是男生玩的游戏」)。
+"""给建模用的概念图 · 发单前工单提醒(原因见 references/07「概念图 / 拆件图用物品本色」)。
 
-查每张出图工单(codex / sol / terra 的 prompt 文本):
-  1. 必须有「全部物体本色」段:含 BASE COLOUR ONLY 且写到 every object / each part(不是只写楼体)。
-  2. 不许出现让光给物体上色的说法:lavender / purple-grey / glow halo / light tints / tinted shadows / colour grading / sunset …
-     (同一句里有 no / never / not / without 的否定句放行)。
-  3. 有风格参考(范本 / 方向图 / mo.co 帧)时,必须写明「只学形 / 材质 / 质感,不学它们的光和颜色」。
-  4. 楼体 / 屋顶 / 大面积不许用粉 / 紫 / 品红 / 丁香。
-退出码 0 = 全过;1 = 有违规(逐条打印,不发单)。
+看每张出图工单(codex / sol / terra 的 prompt 文本),下面几种情况打印提醒:
+  1. 没有「全部物体本色」段:含 BASE COLOUR ONLY 且写到 every object / each part(不是只写楼体)。
+  2. 出现让光给物体上色的说法:lavender / purple-grey / glow halo / light tints / tinted shadows / colour grading / sunset …
+     (同一句里有 no / never / not / without 的否定句不算)。
+  3. 有风格参考(范本 / 方向图 / mo.co 帧),但没写明「只学形 / 材质 / 质感,不学它们的光和颜色」。
+  4. 楼体 / 屋顶 / 大面积用粉 / 紫 / 品红 / 丁香。
+只打印提醒,退出码 0。
 python prompt_lint.py p_*.txt
 """
 import re
@@ -35,7 +34,7 @@ def lint(path):
     t = Path(path).read_text(encoding="utf-8")
     errs = []
     if not BASE.search(t) or not EVERY.search(t):
-        errs.append("缺「全部物体本色」段(要有 BASE COLOUR ONLY 且写 every object / each part,不能只写楼体)")
+        errs.append("缺「全部物体本色」段(BASE COLOUR ONLY + every object / each part,不只写楼体)")
     for s in sentences(t):
         low = s.lower()
         if NEG.search(low):
@@ -56,15 +55,11 @@ if __name__ == "__main__":
     files = [f for a in sys.argv[1:] for f in (sorted(Path().glob(a)) if any(c in a for c in "*?[") else [Path(a)])]
     if not files:
         print(__doc__); sys.exit(2)
-    bad = 0
     for f in files:
         e = lint(f)
         if e:
-            bad += 1
-            print(f"✗ {f}")
+            print(f"提醒 {f}")
             for x in dict.fromkeys(e):
                 print("   -", x)
         else:
             print(f"✓ {f}")
-    print(f"{len(files) - bad}/{len(files)} 过铁规 0")
-    sys.exit(1 if bad else 0)

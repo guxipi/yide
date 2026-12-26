@@ -55,8 +55,6 @@ job.json 的字段见 `style_blocks.py` 文件头。参考的 kind 七种:`film`
 - **定稿单**:查几何词;正文、否定词、Leave out 超长;没有「HOW IT IS DRAWN: image N」;没有 PALETTE 段;喂了 3D 截图却没写照锚重画;写到 Earth、planet、clouds、sky、stars 这类大背景却没有 `backdrop` 参考;写了 glow、luminous、atmosphere、cinematic、realistic。查出来默认只打印成提醒,照样发单;要拦就设 `STYLE_LINT=strict`,这时和以前一样不过不调 codex。参考里有像自己上一轮成图的文件名,只警告。
 - 参考超过 5 张两种单子都拦。paint-over 上色单、四视图单、抠图改图单、纯绿底物件单自动跳过。完全不跑 lint 用 `STYLE_LINT=0`,回报里写为什么。
 
-定稿单照旧另跑颜色铁规 0 的 `er-blender/scripts/imagegen/prompt_lint.py`,两个 lint 查的不是一回事;探索单不跑。
-
 ## 5. 回图验收和改画法段的对照
 
 回图先和画法锚同高并排。有 ER 角色的图(商店 KV 和卡面也算)看五处:有没有整圈黑描边、明暗分界清不清楚、衣褶是不是手册那种收尖的弧线(切成大块直边面不行,一整片平涂也不行)、暗部是不是带颜色而不是灰黑、头发是不是几大块;有一处不对就算漂。自己看完再找一个没看过工单的子 agent 盲看:只给 Rook 正脸板和候选图,不说哪张是新的,问哪张和手册是同一支笔、背景和人是不是同一支笔。再把背景单独裁出来和人并排:是不是同一支笔、同一盏灯,背景比人细、像照片、带喷枪光晕就退。漂了先查工单过没过 lint、参考里有没有没重画的 3D 截图和自己上一轮的成图,不靠加一句「不要 low-poly」去治。

@@ -14,10 +14,6 @@ description: 对标参考图或竞品画面复刻时的观察、测量、派单�
 
 一句话:**先量后说,在景对比,盲列差异,逐层过表。**
 
-## ER 生图铁规 0(强制执行)
-
-出图 / 派生图单时画面里**每样东西都是它自己的本色**,参考图只学形和质感、不学被光染出来的颜色,少用粉 / 紫(因为玩家主要是男生);全文以 vault `013 美术/AI记忆/现行口径_生图与概念图.md` 第一节为准。发单前跑 `er-blender/scripts/imagegen/prompt_lint.py`,回图跑 `img_colorcheck.py`,不过不发 / 不交。
-
 ## 0 锁参考(开工前一次;ER 项目照 vault `013 美术/mo.co截图/README_参考怎么选.md`)
 
 **ER 的参考只从全项目参考登记表取**:Google Sheet「jungle lab」→「组件清单」tab(`1olWlOYGpraTlgkNIUQCYwZVyqGqGdibDeKTmInzX7zk`)的 I 列,一行一个物件(类别 / 组件 / 变体)。

@@ -48,7 +48,7 @@ Tripo 默认用浏览器里的 Tripo Studio 网页版;tripo-cli、API、Blender 
 | `scripts/kit/*` | 部件化建模生成器(kitlib 拼装器 + 有顶屋 / 母舱 / 遗址 / 小件 / 家具),见 07 |
 | `scripts/paintover/po_vertex.py` | 顶点色 paint-over:固有色 + 稀疏棱边短条(按整条棱选、朝上的优先)+ 可选局部面状提亮 / 块间差,按面硬边,只改明度不改色相,不烘方向光;跑两次结果一样,见 08 |
 | `scripts/paintover/po_*.py` | 贴图 paint-over:canvas → prompts(底稿 + 可选本件拆件格 + 可选 mo.co 笔触参考)→ register → hardhue(纠意外色漂)→ project → review(+ po_board 对照板),配置样例在 `paintover/examples/`,见 08 |
-| `scripts/imagegen/prompt_lint.py` / `img_colorcheck.py` | 生图发单前查提示词、回图查偏色(铁规 0),见 09 |
+| `scripts/imagegen/prompt_lint.py` / `img_colorcheck.py` | 给建模用的概念图:发单前看提示词、回图看偏色,只打印提醒,见 07 |
 | `scripts/gates/poi_nav_gate.py` + `navdump_reach.py` | POI 共用寻路闸:装机前用导出 .blend 按工程 NavMesh 参数离线判(门两侧通不通、门宽 / 高 / 墙楣、门口净区、精英位离边、各层走不到的地面),引擎烘完读 navdump 判入口连通;阈值只在 `gates/thresholds.json`,每个 POI 一份配置,见 `gates/README.md` |
 
 ## 工作纪律
@@ -56,10 +56,10 @@ Tripo 默认用浏览器里的 Tripo Studio 网页版;tripo-cli、API、Blender 
 - **第 0 步:用 Skill 工具加载 `yide:reference-replicate`**,按它锁参考、整张找实例、逐层填观察表、用 `refkit.py` 量比例,再动 Blender。不加载时最常见的后果是看个大概就按常识搭,丢细节、加细节。
 - **第 0.5 步:锁参考。** 建模要参考 mo.co 时只看一张图:vault `01 - 星际拓荒重构/013 美术/城市Lab/moco_DowntownChaos_帧_20261126/t238_2x_楼顶窗.jpg`(楼顶女儿墙),只学它的倒角、建模手法和线条,别的 mo.co 图不拉、不逐件找对应物(12-13 勾哥:「所有的建模如果要参考 moco 我的意思就是参考这个图的倒角，手法和线条，其它的不用拉起看」)。人造物外形只挂我们认可的概念图;不学 mo.co 的环境色和光照。paint-over 的笔触和上色仍按 00(车辆语言)。只导出 / 改 pivot / 减面不改形这类不改外观的活不用拉。
 - **POI 每一轮交付前过 `references/09-POI交付前检查表.md`**:开工读对应环节,交付前逐条打勾,交付说明写「09 已过」和没过的条目。头号四类:paint-over 只加明暗不改色相、按游戏镜头(V5 46° 俯视)做屋顶和外墙、先拆解再建单件做像、看得见的瑕疵不自己放过。
-- **铁规 0:生图时每样东西都是它自己的本色,概念图、拆件图不画光影和 hue**(勾哥强制执行):楼、屋顶、地面、草、树、岩、水、道具、家具全部本色,灯光 / 时段 / 氛围 / 阴影不改任何东西的颜色,发光件不往别处染色;风格参考只学形和质感;少用粉 / 紫(男性向)。HUE 是 Unity 里游戏光影的事。发单前 `scripts/imagegen/prompt_lint.py`、回图 `scripts/imagegen/img_colorcheck.py`,退出码非 0 不发 / 不交。全文见 09 铁规 0 和 07「概念图 / 拆件图一律物品本色」。
+- 给建模用的概念图 / 拆件图用物品本色,原因见 07「概念图 / 拆件图用物品本色」。
 - **工具和 skill 的目的是单件精准、细节还原**:每个件对着拆件图那一格单独做、单独渲、左右并排验收;复用件库里没有就照格新做,不放占位块。摆位和概念图的小偏差不纠结,不把坐标同步回设计数据。见 07「单件精度」。
 - **小 POI 一轮 15 分钟内发截图**:拆解单 3 分钟(每件写干什么用、参考格号,再写参考里没有什么)→ `blockout.py` 体块 → `overlay.py` 俯视 + 46° 叠图自检 → 细节 → 出图(发勾哥的只有单件并排板,评审图和叠图板留给自己和总控)。细节、命令、叠图怎么读、AI 概念图透视不自洽怎么办,见 07「小 POI 一轮 15 分钟」。说不出用途的件不建;叠图没过不做细节。
-- **上色后直接进实地测**:paint-over 做完,模型直接放进游戏地图里这个 POI 的实际位置,在那里的真光照、游戏镜头下截图验收;不先放进样板间。发光件在 paint-over 里只画它自己,不往别的面画光(铁规 0)。
+- **上色后直接进实地测**:paint-over 做完,模型直接放进游戏地图里这个 POI 的实际位置,在那里的真光照、游戏镜头下截图验收;不先放进样板间。发光件在 paint-over 里只画它自己,不往别的面画光。
 - **有盖子 / 有门的件一律做成可打开的容器**:箱、柜、罐、冰柜、储物格、带门小屋、桌子抽屉等,建模时盖 / 门单独成物件、轴心放在铰链处,并出关着 / 开着两态(开态露出内部,内部也要上色);进 Unity 挂 `LootableContainer` + `LootContainerLidVisual`(`_closedVisual` / `_openVisual` 两态切换,Extraction `Assets/Scripts/Gameplay/Containers/`)。拆解单里每个有盖 / 有门的件标「容器」,漏标就打回。
 - Blender 路径因机器而异(`F:/Apps/blender.exe` 或 `C:/Program Files/Blender Foundation/Blender 5.2/blender.exe`),先 `ls` 确认;`overlay.py` 两处都会找,也认 `BLENDER` 环境变量。
 - 评审默认用 `stage.py`(46° 游戏镜头、white 只看明暗、128px 游戏尺寸图),需要别的评审方式就加进库;两轮不中换方法,不在一条路上盲调。

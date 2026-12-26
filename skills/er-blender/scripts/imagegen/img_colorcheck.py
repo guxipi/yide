@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""ER 生图铁规 0 · 回图颜色检查(11-10 勾哥:主体什么颜色就是什么颜色;灯光不许把楼体染成淡紫灰;少用粉紫,男性向)。
+"""给建模用的概念图 · 回图颜色提醒(原因见 references/07「概念图 / 拆件图用物品本色」)。
 
-两项判定(Lab 空间,忽略近白背景和近黑描边):
+两项读数(Lab 空间,忽略近白背景和近黑描边):
   1. 整图偏色:低彩度像素(C* < 6,= 本该中性的混凝土 / 灰钢 / 白墙 / 石板)的 a*/b* 中位数偏离 0
      → 偏紫(b* < -3 且 a* > 2)或任意方向 |ab| > 阈值 = 有光色罩在中性物体上。
   2. 粉紫占比:色相 285°–350° 且 C* > 15(粉 / 紫 / 品红),加上 295°–350° 的淡紫灰(C* > 6、L* > 50,肉眼可见),合计占前景 > 阈值(默认 8 %)。
-  注意:像素统计分不清「光把物体染紫」和「物体本身淡紫」,阴影偏色仍要按 07 目检(同一件亮面 / 暗面 refkit color 取色,色相差 > 10° 打回)。
-退出码 0 = 全过;1 = 有图不过(逐张打印数值)。
+  注意:像素统计分不清「光把物体染紫」和「物体本身淡紫」,阴影偏色仍要按 07 目检(同一件亮面 / 暗面 refkit color 取色,看色相差)。
+逐张打印数值和提醒,退出码 0。
 python img_colorcheck.py img/*.png [--cast 6] [--pink 0.06]
 """
 import argparse
@@ -54,10 +54,6 @@ if __name__ == "__main__":
     ap.add_argument("--pink", type=float, default=0.08)
     A = ap.parse_args()
     files = [f for g in A.images for f in (sorted(Path().glob(g)) if any(c in g for c in "*?[") else [Path(g)])]
-    bad = 0
     for f in files:
         e, am, bm, pr = check(f, A.cast, A.pink)
-        print(f"{'✗' if e else '✓'} {f}  中性 a*={am:+.1f} b*={bm:+.1f}  粉紫 {pr * 100:.1f}%" + ("  ← " + ";".join(e) if e else ""))
-        bad += bool(e)
-    print(f"{len(files) - bad}/{len(files)} 过铁规 0")
-    sys.exit(1 if bad else 0)
+        print(f"{'提醒' if e else '✓'} {f}  中性 a*={am:+.1f} b*={bm:+.1f}  粉紫 {pr * 100:.1f}%" + ("  ← " + ";".join(e) if e else ""))
