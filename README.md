@@ -79,6 +79,7 @@ node scripts/install-codex.js
 | `polish` | 打磨 / 打磨一屏 / refine / 精修 | 把一屏推到成品级:竞品调研 → 写表 → 弹窗拍板 → 方案 → 分片施工 → 亲眼验收 → 回填 |
 | `doctor` | 体检 / 诊断 / 自检 | 一屏自诊断(大脑指针 / hook / skill 预算 / Unity SmartMerge)+ 每项修复指引 |
 | `ketchup` | 补课 / 我不在的时候 / 说人话 | 你离开后变了什么、等你定什么,看一条回复就能拍板;「说人话」只重说上一条 |
+| `nocomments` | no-comments / 清注释 / 删废话注释 | 删当前改动里复述代码、讲修改经过的注释,原因、警告、交接留着 |
 
 说"翼德 记一下…/简报/整理/测试/蒸馏/用 maxim/起个计划"等自然语言也能触发。单入口 + 按需加载 = 不占上下文。
 
@@ -137,7 +138,7 @@ yide/
 ├── .claude-plugin/{plugin.json, marketplace.json}
 ├── SKILL.md                 # 单一 /yide 入口(派发)
 ├── skills/                  # 翼德托管的项目层 skill(自动发现,/yide:<名> 命名空间;v0.30.0 起)
-├── actions/                 # 按需加载:onboard/record/brief/consolidate/update/qa/review/note/distill/experts/prompts/plan/mockup/ui/storyboard/docs/playtest/voice/zhanji/polish/doctor/ketchup
+├── actions/                 # 按需加载:onboard/record/brief/consolidate/update/qa/review/note/distill/experts/prompts/plan/mockup/ui/storyboard/docs/playtest/voice/zhanji/polish/doctor/ketchup/nocomments
 ├── hooks/hooks.json         # exec 形式(Windows-safe)
 ├── scripts/*.js             # 全 Node,无第三方依赖
 ├── templates/brain/         # onboard 时复制到 ~/.yide

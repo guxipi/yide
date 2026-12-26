@@ -34,6 +34,7 @@ allowed-tools: Bash
 | `polish` / `打磨` / `打磨一屏` / `refine` / `精修` | `actions/polish.md` | 把一屏推到成品级:先问写哪个表格,竞品调研→写表→弹窗拍板→方案→分片施工(executor 串行)→亲眼验收→回填;含分工表、表格管线、出图通道、成品 checklist(2D/3D/动效/声音) |
 | `体检` / `诊断` / `doctor` / `自检` | `actions/doctor.md` | 一屏自诊断(大脑指针/hook/预算/SmartMerge…)+ 每项修复指引 |
 | `ketchup` / `补课` / `我不在的时候` / `说人话` | `actions/ketchup.md` | 补课:你离开后变了什么、等你定什么,看这一条就能拍板;只说「说人话」就把上一条用大白话重说 |
+| `nocomments` / `no-comments` / `清注释` / `删废话注释` | `actions/nocomments.md` | 清废话注释:只删当前改动里复述代码和讲修改经过的,原因、警告、交接留着 |
 
 ## 规则
 - 路由后,把 `$ARGUMENTS` 里动作词之后的内容当作该动作的输入(如"翼德 记一下 又用了 Debug.Log" → record,内容=后半句;"翼德 笔记 想做个新手引导" → note 录入)。
