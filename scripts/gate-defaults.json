@@ -23,13 +23,17 @@
     "mode": "block"
   },
   "honesty": {
-    "mode": "remind",
+    "mode": "block",
     "claim": {
       "source": "(已接通|接通了|部署完成|部署成功|已部署|测试通过|全部通过|验证通过|验收通过|已验证|修复完成|已修复并验证|(?<!un)verified|all tests pass(ed)?|tests? pass(ed)?|deployed successfully|works as expected)",
       "flags": "i"
     },
     "coplayReadonly": {
       "source": "^mcp__coplay[^_]*__(get_|list_|search_|read_|check_|capture_)",
+      "flags": "i"
+    },
+    "inspectOnly": {
+      "source": "^(ls|dir|cat|head|tail|less|more|grep|egrep|fgrep|rg|ag|find|fd|wc|stat|file|tree|du|df|pwd|cd|which|whereis|type|realpath|basename|dirname|diff|cmp|echo|printf|true|false|sleep|date|env|export|set|unset|alias|history|clear|read|test|\\[|mkdir|touch|cp|mv|rm|ln|chmod|chown|tar|zip|unzip|sed|awk|cut|sort|uniq|tr|jq|xargs|tee|git|get-childitem|gci|get-content|gc|select-string|sls|set-location|write-output|write-host|test-path|copy-item|move-item|remove-item|new-item|get-item|get-location|command|:|\\[\\[|for|case|esac|select|function|break|continue|return|exit)$",
       "flags": "i"
     },
     "docFile": {

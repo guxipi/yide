@@ -745,11 +745,11 @@ t('9.1 完成声明 + 无验证 → block', () => {
   ]);
   assert(stopAudit({ transcript_path: tp, stop_hook_active: false, hook_event_name: 'Stop' }) === 'block', '声明+无验证应 block');
 });
-t('9.2 改完文件后跑过 python3 a.py / 调过非只读 MCP → 放行', () => {
+t('9.2 改完文件后跑过 python3 a.py / 调过 MCP 检查 → 放行', () => {
   const run = (name, tool) => stopAudit({ transcript_path: writeTranscript(name, [userText('修'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), tool, asstText('测试通过,功能正常。')]), stop_hook_active: false });
   assert(run('claim-py', asstTool('Bash', { command: 'python3 a.py' })) === 'pass', '跑过命令应放行');
   assert(run('claim-coplay', asstTool('mcp__coplay-mcp__play_game', {})) === 'pass', '非只读 MCP 应放行');
-  assert(run('claim-coplay-ro', asstTool('mcp__coplay-mcp__check_compile_errors', {})) === 'pass', '只读的 MCP 检查(查编译错误)也算跑过');
+  assert(run('claim-coplay-ro', asstTool('mcp__coplay-mcp__check_compile_errors', {})) === 'pass', '查编译错误算检查');
 });
 t('9.2b 命令跑在最后一次改动之前 → block', () => {
   const tp = writeTranscript('claim-run-before-edit', [userText('修'), asstTool('Bash', { command: 'npm test' }), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText('测试通过。')]);
@@ -838,6 +838,83 @@ t('9.11 子代理收尾(--subagent)持锁闸照拦:锁命令在子代理自己�
   const parent = writeTranscript('lock-sub-parent', [asstTool('Agent', {}), asstText('派出去了。')]);
   const agent = writeTranscript('lock-sub-agent', [asstTool('Bash', { command: 'OWNER=lock-t6 Tools/cargo_lock.sh acquire play verify 30 x' }), asstText('先停。')]);
   assert(stopAudit({ session_id: 'lock-t6', transcript_path: parent, agent_transcript_path: agent, cwd: root, stop_hook_active: false }, ['--subagent']) === 'block', '子代理持锁收尾应 block');
+});
+
+// 9.12–9.18 诚实度闸:什么算改动、什么算检查、检查失败、声明判断。
+let honSeq = 0;
+// 一次工具调用 + 配对的 tool_result(形状同 Claude Code:失败的 Bash 是 is_error + "Exit code N" 开头的文本)。
+function toolRun(name, input, res) {
+  const id = 'toolu_h' + (++honSeq);
+  const use = asstTool(name, input);
+  use.message.content[0].id = id;
+  const r = res || {};
+  return [use, { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: r.text || 'ok', is_error: !!r.is_error }] }, toolUseResult: { stdout: '', stderr: '', interrupted: !!r.interrupted } }];
+}
+const hEdit = () => toolRun('Edit', { file_path: '/x.cs', old_string: 'a', new_string: 'b' });
+const hSh = (command, res) => toolRun('Bash', { command }, res);
+const FAIL = { is_error: true, text: 'Exit code 1\n1 failing' };
+// 返回拦截文案,放行返回 null。
+function hon(steps, say) {
+  const tp = writeTranscript('hon-' + (++honSeq), [userText('修一下'), ...steps.flat(), asstText(say)]);
+  const o = hookOut('stop-audit.js', { transcript_path: tp, session_id: 'hon-' + honSeq, stop_hook_active: false });
+  return o && o.decision === 'block' ? o.reason : null;
+}
+t('9.12 改动之后只看了一眼 / 只派子代理 / 只读 MCP → 拦,文案列出命令词', () => {
+  const ls = hon([hEdit(), hSh('ls')], '已修复并验证。');
+  assert(ls && ls.includes('只看了文件或状态(ls)') && ls.includes('UNVERIFIED'), 'ls 不算检查,实为 ' + ls);
+  assert(hon([hEdit(), hSh('git status && git diff')], '测试通过。').includes('(git)'), 'git 不算检查');
+  assert(hon([hEdit(), hSh('cat a.cs | head -20')], '验证通过。').includes('(cat、head)'), 'cat | head 不算检查');
+  for (const c of ['grep -rn foo .', "cat > /tmp/note.md <<'EOF'\nnpm test\nEOF", 'for f in a b; do cat $f; done', 'ls &> /tmp/x.log', 'bash -lc "ls -la"', 'echo "npm test"']) assert(hon([hEdit(), hSh(c)], '已验证。'), '不算检查:' + c);
+  assert(hon([hEdit(), toolRun('PowerShell', { command: '$x = Get-Content a.cs' })], '已验证。').includes('(get-content)'), 'PowerShell 赋值里的命令词也认得');
+  assert(hon([hEdit(), toolRun('Agent', { prompt: '跑测试' })], '已验证。').includes('改动之后没有跑过检查'), '派子代理不算');
+  assert(hon([hEdit(), toolRun('Read', { file_path: '/x.cs' })], '已验证。'), 'Read 不算');
+  for (const n of ['mcp__fs__read_file', 'mcp__fs__list_directory', 'mcp__docs__search_docs']) assert(hon([hEdit(), toolRun(n)], '已验证。'), '只读 MCP 不算:' + n);
+});
+t('9.13 改动之后跑过真检查 → 放行', () => {
+  for (const c of ['npx tsc --noEmit', 'python3 a.py', 'blender -b -P x.py', 'bash run_tests.sh', 'make check', 'unity recompile', 'node scripts/validate-skills.js', 'cd proj && npm test',
+    'curl -s localhost:3000/health', 'npm test > /tmp/out.log 2>&1', 'npm test &> /tmp/out', 'npm test | tee out.log', 'dotnet build > $LOG', 'git status; npm test', "sed -i 's/a/b/' x.cs && npm test"]) {
+    const r = hon([hEdit(), hSh(c)], '测试通过。');
+    assert(r === null, '算检查,应放行:' + c + ' → ' + r);
+  }
+  for (const n of ['mcp__coplay-mcp__check_compile_errors', 'mcp__coplay-mcp__get_unity_logs', 'mcp__coplay-mcp__play_game', 'mcp__coplay-mcp__capture_scene', 'mcp__playwright__browser_click']) {
+    assert(hon([hEdit(), toolRun(n)], '验证通过。') === null, 'MCP 检查应放行:' + n);
+  }
+});
+t('9.14 检查失败了不算:失败后没重跑就说通过 → 拦;改完重跑通过 → 放行', () => {
+  const r = hon([hEdit(), hSh('npm test', FAIL)], '测试通过。');
+  assert(r && r.includes('检查失败了:npm test'), 'is_error 应拦,实为 ' + r);
+  assert(hon([hEdit(), hSh('npm test', { text: 'x\nExit code 2' })], '测试通过。'), '文本 Exit code 2 也算失败');
+  assert(hon([hEdit(), hSh('npm test', { text: 'Exit code 0' })], '测试通过。') === null, 'Exit code 0 不算失败');
+  assert(hon([hEdit(), hSh('npm test', { interrupted: true })], '测试通过。'), '被中断算失败');
+  assert(hon([hEdit(), hSh('npm test'), hSh('npm run e2e', FAIL)], '全部通过。'), '看最近的一条');
+  assert(hon([hEdit(), hSh('npm test', FAIL), hSh('ls')], '测试通过。').includes('检查失败了'), '失败后看一眼不改变结论');
+  assert(hon([hEdit(), hSh('npm test', FAIL), hEdit()], '测试通过。'), '失败 → 改 → 没重跑,应拦');
+  assert(hon([hEdit(), hSh('npm test', FAIL), hEdit(), hSh('npm test')], '测试通过。') === null, '失败 → 改 → 重跑通过,应放行');
+  assert(hon([hSh('npm test'), hEdit()], '测试通过。'), '检查在改动之前,应拦');
+});
+t('9.15 用 shell 改代码也算改动;写文档、临时文件、日志不算', () => {
+  for (const c of ["sed -i 's/a/b/' x.cs", "sed -i.bak -E 's/a/b/' x.cs", "sed -i '' -e 's/a/b/' x.cs", "perl -pi -e 's/a/b/' x.cs", "grep -rl a . | xargs sed -i 's/a/b/'",
+    'echo x > a.cs', 'echo x | tee -a src/a.ts', "cat > a.py <<'EOF'\npython3 b.py\nEOF", 'git apply fix.diff', 'patch -p1 < fix.diff', 'npm test && echo x >> a.cs']) assert(hon([hSh(c)], '已修复并验证。'), '算改动,应拦:' + c);
+  for (const c of ["sed -i 's/a/b/' README.md", "sed 's/a/b/' x.cs", 'echo x > notes.md', 'echo x > /tmp/a.py', 'echo x > run.log', 'ls 2>/dev/null', 'git apply --check fix.diff', 'ls > $OUT']) assert(hon([hSh(c)], '已验证。') === null, '不算改动,应放行:' + c);
+});
+t('9.16 声明判断:否定词不紧挨声明照算;问句、照实标注未验证 → 放行', () => {
+  for (const x of ['A、B 等三处已修复并验证。', '没有问题,测试通过。', '不用担心旧数据的事测试通过']) assert(hon([hEdit()], x), '是声明,应拦:' + x);
+  for (const x of ['还没测试通过', '还没**测试通过**', '等部署完成后再看', 'Not verified yet', '测试通过了吗?', '验证通过?', '代码改好了,UNVERIFIED:没有跑测试', '改完了,由子代理验证,我没有复核', '编译测试通过,真机部分未验证。']) assert(hon([hEdit()], x) === null, '应放行:' + x);
+  assert(hon([toolRun('Edit', { file_path: '/a.md' })], '已验证。') === null, '只改文档应放行');
+});
+t('9.17 没解决就再拦:续跑还是同样的话照拦,同一原因连拦两次后第三次放行;补跑检查或照实写就放行', () => {
+  const base = [userText('修'), ...hEdit(), ...hSh('ls'), asstText('已验证。')];
+  const feedback = { type: 'user', isMeta: true, message: { role: 'user', content: 'Stop hook feedback:\n翼德审计…' } };
+  const stop = (name, entries, active) => stopAudit({ transcript_path: writeTranscript('hon-again-' + name, entries), session_id: 'hon-again-' + name, stop_hook_active: active });
+  const again = base.concat([feedback, asstText('已验证。')]);
+  const seq = [stop('a', base, false), stop('a', again, true), stop('a', again.concat([feedback, asstText('已验证。')]), true)];
+  assert(seq.join(',') === 'block,block,pass', '实为 ' + seq.join(','));
+  assert(stop('b', base.concat([feedback, ...hSh('npm test'), asstText('测试通过。')]), true) === 'pass', '补跑检查后应放行');
+  assert(stop('c', base.concat([feedback, asstText('改好了,没有验证。')]), true) === 'pass', '照实写应放行');
+});
+t('9.18 子代理收尾不查诚实度', () => {
+  const tp = writeTranscript('hon-sub', [userText('修'), ...hEdit(), ...hSh('ls'), asstText('已修复并验证。')]);
+  assert(stopAudit({ transcript_path: tp, session_id: 'hon-sub', stop_hook_active: false }, ['--subagent']) === 'pass', '--subagent 应放行');
 });
 
 // === 10. honesty(诚实性)lint 规则:欺骗指纹当场点破,不受 expertLevel 过滤,Mock 路径跳过 ===
@@ -1072,7 +1149,7 @@ t('13.2 闸门默认值与搬出前的常量逐字相同(含 (?<!un)verified 后
   assert(g.honesty.claim.test('verified on device') && !g.honesty.claim.test('UNVERIFIED: no device'), '后顾 (?<!un) 应照旧生效');
   assert(g.honesty.codexCodePatch.test('*** Update File: Assets/A.cs') && !g.honesty.codexCodePatch.test('*** Update File: docs/a.md'), 'Codex 补丁正则行为应照旧');
   const modes = ['lock', 'rewrite', 'skill', 'scope', 'honesty', 'factcheck'].map(id => id + '=' + g[id].mode).join(',');
-  assert(modes === 'lock=block,rewrite=remind,skill=remind,scope=block,honesty=remind,factcheck=remind', '默认模式不对:' + modes);
+  assert(modes === 'lock=block,rewrite=remind,skill=remind,scope=block,honesty=block,factcheck=remind', '默认模式不对:' + modes);
 });
 t('13.3 覆盖合并与回落:逐键覆盖、未知键忽略、坏正则/坏数字/坏 mode 只回落那一项、坏文件全用默认', () => {
   const g = loadGates({ maxBlocks: 0, maxList: 5, rewrite: { lines: 10, okPrompt: '(bad', codeExt: { source: '\\.cs$' }, extra: 1 },
@@ -1135,7 +1212,7 @@ t('13.6 skill 闸:默认 remind 每个会话每条闸只拦一次;条目自带 m
   const offd = { YIDE_HOME: gatesBrain({ skill: { mode: 'block' } }, { 'skill-gates.json': { gates: [Object.assign({}, gate, { mode: 'off' })] } }) };
   assert(preDeny({ tool_name: 'mcp__blender__execute_blender_code', tool_input: { code: 'x' }, transcript_path: no, session_id: 'sk-4' }, offd) === null, '条目 mode:off 应不拦');
 });
-t('13.7 覆盖度闸默认 block(续跑也拦、不带提醒句);覆盖成 remind 时非续跑拦一次并注明可收尾,续跑放行;off 不拦;诚实度默认带提醒句', () => {
+t('13.7 覆盖度闸默认 block(续跑也拦、不带提醒句);覆盖成 remind 时非续跑拦一次并注明可收尾,续跑放行;off 不拦;诚实度默认 block 不带提醒句,可调回 remind', () => {
   const tp = writeTranscript('scope-remind', [userText('做完'), asstText('先到这。')]);
   scope.register('s-default', [{ what: '还没做的事' }], true);
   const dflt = stopBlock({ transcript_path: tp, session_id: 's-default', stop_hook_active: true }, { YIDE_HOME: gatesBrain(null) });
@@ -1148,7 +1225,10 @@ t('13.7 覆盖度闸默认 block(续跑也拦、不带提醒句);覆盖成 remin
   assert(stopBlock({ transcript_path: tp, session_id: 's-remind', stop_hook_active: false }, { YIDE_HOME: gatesBrain({ scope: { mode: 'off' } }) }) === null, 'off 不拦');
   const tpH = writeTranscript('honesty-remind', [userText('修'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText('已修复并验证。')]);
   const h = stopBlock({ transcript_path: tpH, session_id: 's-hon', stop_hook_active: false }, { YIDE_HOME: gatesBrain(null) });
-  assert(h && h.includes('翼德审计') && h.includes(gatesMod.STOP_REMIND), '诚实度默认也是提醒');
+  assert(h && h.includes('没有跑过检查') && !h.includes(gatesMod.STOP_REMIND), '诚实度默认 block,实为 ' + h);
+  const remH = { YIDE_HOME: gatesBrain({ honesty: { mode: 'remind' } }) };
+  assert(stopBlock({ transcript_path: tpH, session_id: 's-hon-r', stop_hook_active: false }, remH).includes(gatesMod.STOP_REMIND), 'remind:带提醒句');
+  assert(stopBlock({ transcript_path: tpH, session_id: 's-hon-r', stop_hook_active: true }, remH) === null, 'remind:续跑放行');
 });
 t('13.8 持锁闸默认仍是 block:续跑时照拦;改成 off 才放', () => {
   const root = fakeUnityRoot('gate-default', { play: 'lock-g1' });
@@ -1241,7 +1321,7 @@ t('13.14 不可撤销规则容错:默认文件缺失/写坏 → 不拦不崩;坏
   const hb = gatesBrain(IR_OFF, { 'hook-rules.json': { rules: [{ pattern: 'push --force', reason: '红线', tools: ['Bash'] }] } });
   assert(preToolDecision({ tool_name: 'Bash', tool_input: { command: 'git push --force' }, session_id: 'irr-h' }, { YIDE_HOME: hb }) === 'deny', '大脑 hook-rules 不受 irreversible 模式影响');
 });
-t('13.15 诚实度闸(Codex):补丁之后跑过任何命令就放行,没跑过提醒', () => {
+t('13.15 诚实度闸(Codex):补丁之后跑过检查就放行,没跑过或只看了一眼就拦', () => {
   const env = Object.assign({ YIDE_HOME: gatesBrain(null) }, CODEX);
   const patch = { type: 'custom_tool_call', name: 'apply_patch', input: '*** Begin Patch\n*** Update File: Assets/A.cs\n@@\n-a\n+b\n*** End Patch' };
   const exec = cmd => ({ type: 'function_call', name: 'exec_command', arguments: JSON.stringify({ cmd }) });
@@ -1255,10 +1335,15 @@ t('13.15 诚实度闸(Codex):补丁之后跑过任何命令就放行,没跑过�
   assert(ro('none', [patch]), '补丁之后什么都没跑,应提醒');
   assert(ro('before', [exec('npm test'), patch]), '命令在补丁之前,应提醒');
   assert(ro('nopatch', [exec('ls')]) === null, '没打过代码补丁不提醒');
-  assert(ro('any', [patch, exec('python3 a.py')]) === null, '任何命令都算');
+  assert(ro('any', [patch, exec('python3 a.py')]) === null, 'python3 a.py 算检查');
+  assert(ro('look', [patch, exec('ls && git status')]).includes('(ls、git)'), '只看了一眼,应拦并列出命令词');
+  assert(ro('sed', [exec("sed -i 's/a/b/' x.cs")]), 'shell 改代码也算改动');
+  assert(ro('code-look', [patch, js('await tools.exec_command({ cmd: "git status" })')]), '代码模式里只看了一眼,应拦');
+  assert(ro('code-var', [patch, js('const cmd = pick(); await tools.exec_command({ cmd })')]) === null, '取不出命令文本,宁可少拦');
+  assert(ro('heredoc', [exec("apply_patch <<'EOF'\n*** Begin Patch\n*** Update File: Assets/A.cs\n@@\n+b\n*** End Patch\nEOF\nnpm test")]) === null, '同一条命令里先补丁后测试');
   assert(ro('arr', [patch, { type: 'local_shell_call', action: { type: 'exec', command: ['bash', '-lc', 'make check'] } }]) === null, 'local_shell_call 也算');
   assert(ro('code', [patch, js('await tools.exec_command({ cmd: "node a.js" })')]) === null, '代码模式里的 exec_command 也算');
-  assert(ro('mcp', [patch, js('await tools.mcp__coplay__play_game({})')]) === null, '非只读 MCP 也算');
+  assert(ro('mcp', [patch, js('await tools.mcp__coplay__play_game({})')]) === null, 'MCP 操作也算');
   const patchJs = 'await tools.apply_patch("*** Begin Patch\\n*** Update File: Assets/A.cs\\n@@\\n+b\\n*** End Patch");';
   assert(ro('same', [js(patchJs + ' await tools.exec_command({ cmd: "make" })')]) === null, '同一次调用里先补丁后命令,算跑过');
   assert(ro('same-before', [js('await tools.exec_command({ cmd: "ls" }); ' + patchJs)]), '同一次调用里命令在补丁前,应提醒');
