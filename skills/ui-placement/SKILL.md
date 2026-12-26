@@ -43,6 +43,7 @@ Hand-EDITING `.prefab`/`.unity` stays banned — but **READING them with Grep/Re
 - Walk the tree by fileID: `m_Children`/`m_Father` on RectTransforms; read anchors/pivot/`m_LocalScale`/`m_SizeDelta` plus the LayoutGroup block (`m_Spacing`, `m_ChildAlignment`, `m_ChildControl*`).
 - Nested prefabs appear as `PrefabInstance` blocks — their `m_Modifications` list is where per-instance size/active overrides hide (e.g. a hidden "+" button = `m_IsActive 0` on a child fileID).
 - **Before editing a prefab, grep the scene for `target: {fileID: <that RT's fileID>, guid: <prefab guid>`** — a scene override on the same property masks your prefab edit ([[ui-prefab-not-scene-copy]]). No hits = the prefab edit will take effect.
+- 查一张图或一个 prefab 被谁引用:`node scripts/guid-find.js <asset路径|GUID> <项目根>`(翼德工具仓)。
 
 ## Seeing the result — Unity CLI first; Coplay capture is BROKEN for UI
 **A0. 首选 = `unity command capture game_view -- --source screen --width 1080 --height 2340`**(Play 中;含 Screen Space-Overlay UI;宽高、`--save_path` 落进 Assets、取内联 base64 的写法见 `playmode-verify-iterate` 第〇步截图那行);切过 Game 视图尺寸先回读是竖屏，原尺寸拍现状图的做法见 `ui-screen-redo/references/tooling.md`「拍现状图」。下面 A/A2 是 CLI 不可用时的老通道。

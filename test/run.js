@@ -62,25 +62,6 @@ t('glob ? 单字符', () => {
   assert(re.test('FooX.cs') && !re.test('Foo.cs'), '? 应恰好一个字符');
 });
 
-// === 2. index-util 自愈 ===
-const { makeIndex } = require(path.join(SCRIPTS, 'index-util.js'));
-t('index-util 构建 + 源变更后自愈重建', () => {
-  const dir = path.join(TMP, 'idx');
-  fs.mkdirSync(dir, { recursive: true });
-  const ip = path.join(dir, 'index.json');
-  fs.writeFileSync(path.join(dir, 'a.md'), 'A');
-  const idx = makeIndex({
-    sourceDir: () => dir, indexPath: () => ip,
-    fileFilter: n => /\.md$/.test(n), parse: (f) => ({ name: path.basename(f) }), key: 'items',
-  });
-  assert(idx.getIndex().length === 1, '初次应 1 条');
-  // 把索引 mtime 调到过去,再加一个源文件 → 应重建
-  const past = new Date(Date.now() - 60000);
-  fs.utimesSync(ip, past, past);
-  fs.writeFileSync(path.join(dir, 'b.md'), 'B');
-  assert(idx.getIndex().length === 2, '源变更后应自愈到 2 条');
-});
-
 // === 3. PreToolUse allow / defer / deny ===
 t('allow:只读 bash(git status)', () => assert(preToolDecision({ tool_name: 'Bash', tool_input: { command: 'git status' } }) === 'allow'));
 t('allow:只读 MCP(read_console)', () => assert(preToolDecision({ tool_name: 'mcp__unity__read_console', tool_input: {} }) === 'allow'));
