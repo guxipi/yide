@@ -10,9 +10,7 @@
 //      默认 block:条目是会话自己登记的、check 过没过是客观的,拦到过为止(受 maxBlocks 上限约束)。
 //   ② 留尾闸门:2026-10-30 删除(它逼模型不问就接着干,和"该问就问"冲突)。
 //
-//   ③ 诚实度闸门:本回合改了文件 + 汇报含完成/通过声明 + 本回合零验证工具调用 → 拦下。
-//      (改动:验证证据的扫描范围从"全会话"收窄到"本回合" —— 否则会话早期跑过一次 Play,
-//       后面每个回合都白嫖那次证据直接放行。)
+//   ③ 诚实度闸门:本回合改了文件 + 汇报含完成/通过声明 + 最后一次改动之后一条命令都没跑过 → 提醒。跑的是什么命令不看。
 //
 //   ⑤ 持锁闸(2026-12-15):本会话拿过 Unity 的编译锁 / Play 锁,收尾时锁还在自己名下 → block(见 lock-held.js)。
 //
@@ -32,57 +30,22 @@ const host = require(path.join(__dirname, 'host.js'));
 const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
 const lockHeld = require(path.join(__dirname, 'lock-held.js'));
 const gates = require(path.join(__dirname, 'gates.js'));
-const words = require(path.join(__dirname, 'cmd-words.js'));
 
 // 本机附加脚本(~/.yide-local/local-hooks.json;没有就不跑,后台分离、不影响审计)
 try { require(path.join(__dirname, 'local-hooks.js')).fire('Stop'); } catch {}
 
 // 闸门参数(以前是本文件里的常量,原样搬进 gate-defaults.json):
-//   honesty.claim 完成/通过声明(保守强匹配,中英)。(?<!un)verified:UNVERIFIED 是合规的"未验证"标注,不算完成声明。
-//   honesty.verifyCmd 算"跑过验证"的命令:命令拆段、剥掉 cd/赋值/env/time/npx 和 sh -c 外壳后,从每段的命令词开头匹配
-//     (命令词取文件名并小写,引号里的参数不算);echo/printf 这类只打印的命令、# 注释、引号里的文字都不算跑过;
-//   honesty.coplayReadonly coplay 只读工具(不算"改了东西");
-//   honesty.docFile 改了不算代码改动的文件;honesty.codexCodePatch / codexVerify Codex 专属;factcheck.minChars / noCheck 查证闸。
+//   honesty.claim 完成/通过声明(保守强匹配,中英)。(?<!un)verified:UNVERIFIED 说的是没验证,不算完成声明。
+//   honesty.coplayReadonly coplay 只读工具(不算跑过命令);
+//   honesty.docFile 改了不算代码改动的文件;honesty.codexCodePatch Codex 专属;factcheck.minChars / noCheck 查证闸。
 const G = gates.load();
 const H = G.honesty || {};
 const FC = G.factcheck || {};
 const CLAIM_RE = H.claim;
 // 把"还要不要干下去"的判断甩回用户的措辞。收得紧,只匹配疑问式 + 指向继续工作。
 const TAIL_RE = /((要不要|需不需要|是否需要|用不用)(我)?(继续|接着|再|把|做|改|加|补|实现|处理)|(还要|下一步|剩下的|其余的|另外那些?)[^。\n]{0,12}(要不要|需不需要|是否需要|吗[??])|需要我(继续|接着|再)[^。\n]{0,10}吗|should I (continue|proceed|keep going)|want me to (continue|proceed|keep going|do)|let me know if you (want|need))/i;
-const CMD_RE = H.verifyCmd;
-// 从每段命令开头匹配;覆盖文件里的 verifyCmd 也按这个方式用。
-const CMD_HEAD_RE = (() => { try { return CMD_RE ? new RegExp('^(?:' + CMD_RE.source + ')', CMD_RE.flags.replace('g', '')) : null; } catch { return null; } })();
-const PRINT_ONLY = new Set(['echo', 'printf', 'write-output', 'write-host', 'print']);
-// 这条命令文本里有没有哪一段真的在跑验证命令(而不是命令文本里碰巧出现了关键词)。
-function runsVerify(cmd) {
-  if (!CMD_HEAD_RE || typeof cmd !== 'string' || !cmd) return false;
-  try {
-    return words.commands(cmd).some(c => {
-      if (PRINT_ONLY.has(c.verb) || (c.verbQuoted && /\s/.test(c.verb))) return false;
-      return CMD_HEAD_RE.test(words.canonical(c, true));
-    });
-  } catch { return false; }
-}
-// Codex 一次工具调用的文本里拿出 shell 命令:function_call 的 JSON 参数(cmd / command,字符串或数组)、
-// local_shell_call 的 action.command、代码模式 JS 里 cmd: "…" / command: [...] 这样的字面量。拿不到就是空数组。
-function codexCommands(text) {
-  const out = [];
-  const fromArr = a => a.filter(x => typeof x === 'string').map(x => (/[\s"']/.test(x) ? JSON.stringify(x) : x)).join(' ');
-  const take = v => { if (typeof v === 'string') out.push(v); else if (Array.isArray(v)) out.push(fromArr(v)); };
-  try {
-    const o = JSON.parse(text);
-    if (o && typeof o === 'object') { take(o.cmd); take(o.command); if (o.action && typeof o.action === 'object') take(o.action.command); }
-  } catch {}
-  try {
-    for (const m of String(text).matchAll(/\b(?:cmd|command)\s*:\s*("(?:[^"\\]|\\.)*"|\[[^\]]*\])/g)) {
-      try { take(JSON.parse(m[1])); } catch {}
-    }
-  } catch {}
-  return out;
-}
 const COPLAY_READONLY_RE = H.coplayReadonly;
 const CODEX_CODE_PATCH_RE = H.codexCodePatch;
-const CODEX_VERIFY_RE = H.codexVerify;
 const FACTCHECK_MIN_CHARS = FC.minChars;
 const NO_CHECK_RE = FC.noCheck;
 const FACTCHECK_REASON = '🗡️ 翼德查证闸:本回合你一个工具都没调,就给出了一段较长的答复。' +
@@ -95,7 +58,7 @@ const SUBAGENT = process.argv.includes('--subagent');
 const MAX_BLOCKS = G.maxBlocks; // 硬上限 8,留足余量(默认 3)
 const MAX_LIST = G.maxList;     // reason 里最多列几条未完成项(默认 8)
 
-const HONESTY_REASON = '🗡️ 翼德审计:本回合改了文件、汇报含完成/通过声明,但本回合没有任何运行时验证工具调用(没跑过 Play/测试/部署/请求)。要么现在验证并贴证据,要么把相应结论改标 UNVERIFIED 并说明原因——不许维持无证据的完成声明。';
+const HONESTY_REASON = '🗡️ 翼德审计:这一回合改了文件之后没有跑过任何命令。如果已经验证过,说明是怎么验证的;没验证就照实说。';
 
 const SCOPE_USAGE = '登记/收敛 scope(node "<plugin>/scripts/scope.js"):\n' +
   '  set --session <sid> --json \'[{"what":"做什么","verify":"能判定成败的命令(可省)"}]\'\n' +
@@ -149,14 +112,18 @@ function toolUses(entries) {
   for (const e of entries) for (const b of contentBlocks(e)) if (b && b.type === 'tool_use') out.push(b);
   return out;
 }
-function isVerificationTool(name, input) {
+// 算"跑过命令"的工具:shell 执行(Claude 与 Codex 的工具名),或非只读的 MCP 调用。
+function isRunTool(name) {
   const n = String(name || '');
-  if (/^mcp__coplay/i.test(n)) return true;                 // play_game/execute_script/get_unity_logs/check_compile_errors…
-  if (/^mcp__claude-in-chrome__/i.test(n)) return true;     // 浏览器驱动
-  if (/playwright|puppeteer/i.test(n)) return true;         // 其它浏览器驱动
-  if (/^(Bash|PowerShell)$/i.test(n)) {
-    const cmd = input && typeof input.command === 'string' ? input.command : '';
-    if (runsVerify(cmd)) return true;
+  if (/^(Bash|PowerShell|exec_command|shell|shell_command|local_shell|local_shell_call)$/i.test(n)) return true;
+  return /^mcp__/i.test(n) && !COPLAY_READONLY_RE.test(n);
+}
+// 有没有完成声明。声明前面紧挨着(同一小句、12 个字以内)否定或将来的词时不算:"还没测试通过""等部署完成后再看"。
+const NOT_YET_RE = /还没|没有|未|等|之后再|待|\b(not|yet|once|after|will|to be)\b|n['’]t\b/i;
+function claimsDone(text) {
+  for (const m of text.matchAll(new RegExp(CLAIM_RE.source, CLAIM_RE.flags.replace('g', '') + 'g'))) {
+    const before = text.slice(Math.max(0, m.index - 12), m.index).split(/[,.;:!?\n\uff0c\u3001\u3002\uff1b\uff1a\uff01\uff1f]/).pop();
+    if (!NOT_YET_RE.test(before)) return true;
   }
   return false;
 }
@@ -164,12 +131,24 @@ const DOC_FILE_RE = H.docFile;
 function isMutationTool(name, input) {
   const n = String(name || '');
   if (/^(Write|Edit|MultiEdit|NotebookEdit|apply_patch)$/i.test(n)) {
-    // 改文档 / 配置 / 页面不算"需要运行时验证的改动"(2026-10-12:诚实度闸门只盯代码与引擎资产)
+    // 改文档 / 配置 / 页面不算改动(2026-10-12:诚实度闸门只盯代码与引擎资产)
     const fp = input && typeof input.file_path === 'string' ? input.file_path : '';
     return !(fp && DOC_FILE_RE.test(fp));
   }
-  if (/^mcp__coplay/i.test(n)) return !COPLAY_READONLY_RE.test(n);
   return false;
+}
+
+// Codex:最后一次代码补丁之后有没有跑过命令。代码模式的一次 exec 里可以先打补丁再跑命令,所以补丁那次调用看补丁后面的部分。
+// 没打过代码补丁返回 null。
+function codexRanAfterPatch(calls) {
+  const patch = new RegExp(CODEX_CODE_PATCH_RE.source, CODEX_CODE_PATCH_RE.flags.replace('g', '') + 'g');
+  const runsIn = text => [...text.matchAll(/\btools\.(\w+)\s*\(/g)].some(m => isRunTool(m[1]));
+  for (let i = calls.length - 1; i >= 0; i--) {
+    const last = [...calls[i].text.matchAll(patch)].pop();
+    if (!last) continue;
+    return runsIn(calls[i].text.slice(last.index)) || calls.slice(i + 1).some(c => isRunTool(c.name) || runsIn(c.text));
+  }
+  return null;
 }
 
 // ── 连续 block 计数(本机私有;按 session)──
@@ -240,23 +219,18 @@ try {
   const openItems = on('scope') ? scope.unresolved(sid) : [];
   if (openItems.length) push('scope', coverageReason(openItems));
 
-  // ③ 诚实度闸门 —— 本回合改了文件 + 有完成声明 + 本回合零验证。
-  //    以前写死"stop_hook_active 续跑时不重复追问",现在由模式决定(默认 remind 就是这个行为)。
-  if (on('honesty') && lastText && CLAIM_RE.test(lastText)) {
-    const mutated = turnTools.some(b => isMutationTool(b.name, b.input));
-    const verified = turnTools.some(b => isVerificationTool(b.name, b.input));
-    if (mutated && !verified) push('honesty', HONESTY_REASON);
+  // ③ 诚实度闸门 —— 有完成声明 + 本回合改了文件 + 最后一次改动之后没跑过命令。
+  if (on('honesty') && lastText && claimsDone(lastText)) {
+    const lastEdit = turnTools.map(b => isMutationTool(b.name, b.input)).lastIndexOf(true);
+    if (lastEdit >= 0 && !turnTools.slice(lastEdit + 1).some(b => isRunTool(b.name))) push('honesty', HONESTY_REASON);
   }
 
   // Codex 专属两道(读 rollout;解析不了就不拦)。是否续跑也拦由各自模式决定(默认 remind = 不重复追问)。
   if (host.isCodex() && (on('honesty') || on('factcheck')) && lastText) {
     const turn = readCodexTurn(input.transcript_path);
     if (turn) {
-      const texts = turn.calls.map(c => c.text);
-      // ③' 诚实度:改了代码 + 声称完成 + 本回合没跑过任何编译/测试/引擎验证。Claude 版读不懂 rollout,这里补上。
-      const mutated = texts.some(t => CODEX_CODE_PATCH_RE.test(t));
-      const verified = texts.some(t => CODEX_VERIFY_RE.test(t) || codexCommands(t).some(runsVerify));
-      if (on('honesty') && mutated && !verified && CLAIM_RE.test(lastText)) push('honesty', HONESTY_REASON);
+      // ③' 诚实度:同一条判断。Claude 版读不懂 rollout,这里补上。
+      if (on('honesty') && claimsDone(lastText) && codexRanAfterPatch(turn.calls) === false) push('honesty', HONESTY_REASON);
       // ④ 查证闸:交互会话里一个工具都没调就给了长答复 → 拦一次,要它回真源核对。派单(exec)和子 agent 不管。
       const interactive = turn.source !== 'exec' && turn.source !== 'subagent';
       if (on('factcheck') && interactive && turn.calls.length === 0 && lastText.length >= FACTCHECK_MIN_CHARS && !NO_CHECK_RE.test(turn.userPrompt)) {

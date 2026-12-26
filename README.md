@@ -104,7 +104,7 @@ node scripts/install-codex.js
 
 阈值、关键词和模式的默认值在 `scripts/gate-defaults.json`。要改就在大脑里写 `.meta/gates.json`,只写想改的键，例如 `{"scope":{"mode":"remind"},"rewrite":{"lines":100}}`;正则写成 `{"source":"…","flags":"i"}`。文件缺失或写坏了就用默认值，单项写错只回落那一项(格式详见 `scripts/gates.js` 开头)。skill 闸的每条闸也可以自带 `"mode"`。
 
-诚实度闸的 `honesty.verifyCmd` 认的是真跑过的命令:命令先按 `&&`、`||`、`;`、`|`、换行拆段，剥掉 `cd`、`FOO=bar` 赋值、`env`/`time`/`npx` 和 `sh -c` 外壳，再从每段的命令词开头匹配(命令词取文件名、不分大小写，引号里的参数不算)。`echo npm test`、`# npm test` 这类只是文字里带关键词的不算跑过。覆盖时照样写正则，按同样的方式用。
+诚实度闸只看一件事:这一回合改了代码文件、汇报里说测试通过或已验证之类的话，而最后一次改动之后一条命令都没跑过。跑的是什么命令它不管。
 
 不可撤销操作(`irreversible`)分两类，规则随插件发在 `scripts/irreversible-defaults.json`,和大脑自己的 `hook-rules.json` 并存(后者照旧永远硬拦):
 
