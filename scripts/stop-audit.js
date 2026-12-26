@@ -36,7 +36,7 @@ try { require(path.join(__dirname, 'local-hooks.js')).fire('Stop'); } catch {}
 
 // 闸门参数(以前是本文件里的常量,原样搬进 gate-defaults.json):
 //   honesty.claim 完成/通过声明(保守强匹配,中英)。(?<!un)verified:UNVERIFIED 说的是没验证,不算完成声明。
-//   honesty.coplayReadonly coplay 只读工具(不算跑过命令);
+//   honesty.coplayReadonly coplay 只读工具(不算"改了东西");
 //   honesty.docFile 改了不算代码改动的文件;honesty.codexCodePatch Codex 专属;factcheck.minChars / noCheck 查证闸。
 const G = gates.load();
 const H = G.honesty || {};
@@ -112,11 +112,11 @@ function toolUses(entries) {
   for (const e of entries) for (const b of contentBlocks(e)) if (b && b.type === 'tool_use') out.push(b);
   return out;
 }
-// 算"跑过命令"的工具:shell 执行(Claude 与 Codex 的工具名),或非只读的 MCP 调用。
+// 算"跑过命令"的工具:shell 执行(Claude 与 Codex 的工具名),或任何 MCP 调用(查编译错误、读日志也是在验证)。
 function isRunTool(name) {
   const n = String(name || '');
   if (/^(Bash|PowerShell|exec_command|shell|shell_command|local_shell|local_shell_call)$/i.test(n)) return true;
-  return /^mcp__/i.test(n) && !COPLAY_READONLY_RE.test(n);
+  return /^mcp__/i.test(n);
 }
 // 有没有完成声明。声明前面紧挨着(同一小句、12 个字以内)否定或将来的词时不算:"还没测试通过""等部署完成后再看"。
 const NOT_YET_RE = /还没|没有|未|等|之后再|待|\b(not|yet|once|after|will|to be)\b|n['’]t\b/i;

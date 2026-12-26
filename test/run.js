@@ -859,6 +859,7 @@ t('9.2 改完文件后跑过 python3 a.py / 调过非只读 MCP → 放行', () 
   const run = (name, tool) => stopAudit({ transcript_path: writeTranscript(name, [userText('修'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), tool, asstText('测试通过,功能正常。')]), stop_hook_active: false });
   assert(run('claim-py', asstTool('Bash', { command: 'python3 a.py' })) === 'pass', '跑过命令应放行');
   assert(run('claim-coplay', asstTool('mcp__coplay-mcp__play_game', {})) === 'pass', '非只读 MCP 应放行');
+  assert(run('claim-coplay-ro', asstTool('mcp__coplay-mcp__check_compile_errors', {})) === 'pass', '只读的 MCP 检查(查编译错误)也算跑过');
 });
 t('9.2b 命令跑在最后一次改动之前 → block', () => {
   const tp = writeTranscript('claim-run-before-edit', [userText('修'), asstTool('Bash', { command: 'npm test' }), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText('测试通过。')]);
