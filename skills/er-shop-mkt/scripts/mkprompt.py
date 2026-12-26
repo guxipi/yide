@@ -64,9 +64,9 @@ KV = ("WHAT THIS IS: key art for {what} in our mobile game shop.\n\n"
 # template C: horizontal top-up card face (monthly card, ad-free, lifetime)
 CARD = ("WHAT THIS IS: the printed face of a horizontal prepaid gift card for our mobile game shop ({what}).\n\n"
         + KVSTY + "\n\n{roles}\n\n{body}"
-        "The right 40% of the card is left free for the big text the game adds later.")
+        "The right 40% of the card is left free for the big text the game adds later.\n\n" + AVOID)
 CARD_FIELDS = [('story', 'STORY'), ('comp', 'COMPOSITION'), ('prop', 'KEY PROP'), ('bg', 'BACKDROP'), ('light', 'TIME AND LIGHT'),
-               ('palette', 'PALETTE'), ('style', 'STYLE'), ('text', 'TEXT IN THE PICTURE')]
+               ('palette', 'PALETTE'), ('style', 'STYLE')]
 
 # template B: objects / packaging in er-icon-gen v4 style (packs, point cards, task icon grids); what it looks like is the job's desc
 ICON = ("Image 1 is our icon set: draw what is described below the way its icons are drawn.\n\n"
@@ -112,7 +112,7 @@ def build(job):
     f['roles'] = bible_role(job['hero']).format(**f)
     if k == 'card':
         f['body'] = ''.join(f'{label}: {job[key]}\n\n' for key, label in CARD_FIELDS if job.get(key))
-        return head(refs, n, SIZE['landscape']) + CARD.format(**f)
+        return head(refs, n, SIZE['landscape']) + allow_text(CARD.format(**f), job)
     if k == 'kv':
         if not job.get('light'):
             sys.exit(f"{n}: kv jobs must state TIME AND LIGHT ('light') from the story")
