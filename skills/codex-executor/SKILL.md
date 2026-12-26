@@ -42,6 +42,8 @@ codex exec --sandbox workspace-write --skip-git-repo-check --cd "<workdir>" \
 
 侦察工单:列输入源(文档+代码)、报告格式(总览表/逐项 file:line 证据/差距分级 P0-P2)、「每个结论给证据、不轻信文档与 commit message」、限 500 行。
 
+工作树是共用的,别的会话可能有没提交的改动,所以单子里写明只读不改,不 commit、不 push、不 stash(stash 会把别人的改动一起收走)。headless 下 Coplay MCP 的审批会被自动取消,单子里别让它调。
+
 ## 4. 大脑侧纪律(这些活不能转包)
 
 1. **设计裁决亲自做**:派施工单前亲读设计 SSOT 关键段。sol 盘点常把「设计上故意这样做」(比如数值烘进资产、不走运行时钩子)报成差距,不亲读就会派错工单。
