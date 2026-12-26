@@ -33,7 +33,7 @@
       "flags": "i"
     },
     "inspectOnly": {
-      "source": "^(ls|dir|cat|head|tail|less|more|grep|egrep|fgrep|rg|ag|find|fd|wc|stat|file|tree|du|df|pwd|cd|which|whereis|type|realpath|basename|dirname|diff|cmp|echo|printf|true|false|sleep|date|env|export|set|unset|alias|history|clear|read|test|\\[|mkdir|touch|cp|mv|rm|ln|chmod|chown|tar|zip|unzip|sed|awk|cut|sort|uniq|tr|jq|xargs|tee|git|get-childitem|gci|get-content|gc|select-string|sls|set-location|write-output|write-host|test-path|copy-item|move-item|remove-item|new-item|get-item|get-location|command|:|\\[\\[|for|case|esac|select|function|break|continue|return|exit)$",
+      "source": "^(ls|dir|cat|head|tail|less|more|grep|egrep|fgrep|rg|ag|find|fd|wc|stat|file|tree|du|df|pwd|cd|which|whereis|type|realpath|basename|dirname|diff|cmp|echo|printf|true|false|sleep|date|env|export|set|unset|alias|history|clear|read|test|\\[|mkdir|touch|cp|mv|rm|ln|chmod|chown|tar|zip|unzip|sed|awk|cut|sort|uniq|tr|jq|xargs|tee|git|get-childitem|gci|get-content|gc|select-string|sls|set-location|write-output|write-host|test-path|copy-item|move-item|remove-item|new-item|get-item|get-location|select-object|where-object|sort-object|measure-object|format-table|format-list|out-string|out-host|resolve-path|split-path|join-path|get-date|command|:|\\[\\[|for|case|esac|select|function|break|continue|return|exit)$",
       "flags": "i"
     },
     "docFile": {

@@ -103,13 +103,20 @@ function isAssistant(entry) {
   if (entry.type === 'assistant') return true;
   return !!(entry.message && entry.message.role === 'assistant');
 }
-// 真正的用户发言(tool_result、Stop 闸拦下后的反馈、加载 skill 时注入的正文也以 user role 出现,不算;后两种带 isMeta。
-// 不排除的话,被拦一次之后"本回合"就从反馈那条重新算起,之前的改动看不见,续跑时会直接放行)。
+// 真正的用户发言(tool_result、Stop 闸拦下后的反馈、加载 skill 时注入的正文也以 user role 出现,不算)。
+// 不排除的话,被拦一次之后"本回合"就从反馈那条重新算起,之前的改动看不见,续跑时会直接放行。
+// 反馈认两样:带 isMeta 的,或者正文里有收尾闸自己的抬头(GATE_MARK);后一样不依赖宿主怎么标记。
+// 只认收尾闸的抬头:发话时注入的提醒也以"🗡️ 翼德"开头,那是跟着真实发言一起来的,不能算。
+const GATE_MARK = /🗡️ 翼德(审计|查证闸)/;
 function isRealUserTurn(entry) {
   if (!entry || typeof entry !== 'object') return false;
   const isUser = entry.type === 'user' || (entry.message && entry.message.role === 'user');
   if (!isUser || entry.isMeta === true) return false;
-  return !contentBlocks(entry).some(b => b && b.type === 'tool_result');
+  const blocks = contentBlocks(entry);
+  if (blocks.some(b => b && b.type === 'tool_result')) return false;
+  const c = entry.message && entry.message.content;
+  const text = typeof c === 'string' ? c : blocks.map(b => (b && typeof b.text === 'string') ? b.text : '').join('\n');
+  return !GATE_MARK.test(text);
 }
 // 本回合 = 最后一条真实用户发言之后的 entries;找不到则退回全部(短 transcript / 测试场景)。
 function currentTurn(entries) {
@@ -142,7 +149,8 @@ function resultFailed(block, entry) {
 // "A、B 等三处已修复并验证""没有问题,测试通过"算。
 const NOT_YET_RE = new RegExp('(?:还没有|还没|没有|没|尚未|还未|并未|未能|未|不|无法|等到|等|待|如果|若|一旦|是否)\\s*(?:(?:完全|全部|真正|实际|能|all|fully)\\s*){0,2}$'
   + '|(?:\\b(?:not|never|to be|will be|should be|once|after|until|if|when|whether)|n[\'’]t)(?:\\s+[\\w\'’-]+){0,2}\\s*$', 'i');
-const QUESTION_RE = /^\s*(?:了\s*)?(?:吗|[?\uff1f])/;
+// 声明后面紧跟"吗 / ?"是问句;紧跟"后 / 之后 / 以后"是在说以后的事("等 CI 测试通过后再合")。
+const QUESTION_RE = /^\s*(?:了\s*)?(?:吗|[?\uff1f]|之后|以后|后(?!来))/;
 // 照实标了哪里没验证 → 放行。
 const SAID_UNVERIFIED_RE = /unverified|未验证|没验证|没有验证|未复核|没复核|没有复核|没有亲自|未亲自|not verified|haven['’]t verified|have not verified/i;
 function claimsDone(text) {
@@ -237,6 +245,7 @@ function claudeEvents(tools) {
   const out = [];
   for (const { name, input, failed } of tools) {
     if (EDIT_TOOL_RE.test(name)) {
+      if (failed) continue;                               // 没改成的不算改动
       // 改文档 / 配置 / 页面不算改动(2026-10-12:诚实度闸门只盯代码与引擎资产)
       const fp = typeof input.file_path === 'string' ? input.file_path : '';
       if (!(fp && DOC_FILE_RE.test(fp))) out.push({ kind: 'edit' });

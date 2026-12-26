@@ -910,7 +910,16 @@ t('9.17 没解决就再拦:续跑还是同样的话照拦,同一原因连拦两�
   const seq = [stop('a', base, false), stop('a', again, true), stop('a', again.concat([feedback, asstText('已验证。')]), true)];
   assert(seq.join(',') === 'block,block,pass', '实为 ' + seq.join(','));
   assert(stop('b', base.concat([feedback, ...hSh('npm test'), asstText('测试通过。')]), true) === 'pass', '补跑检查后应放行');
-  assert(stop('c', base.concat([feedback, asstText('改好了,没有验证。')]), true) === 'pass', '照实写应放行');
+  assert(stop('c', base.concat([feedback, asstText('改好了,没有验证。')]), true) === 'pass', '照实写应放行');  // 反馈不带 isMeta 也认得出(靠闸自己的抬头),续跑照样看得见之前的改动
+  const plain = { type: 'user', message: { role: 'user', content: 'Stop hook feedback:\n🗡️ 翼德审计:这一回合最后一次改动之后只看了文件或状态(ls),没有跑过检查。' } };
+  assert(stop('d', base.concat([plain, asstText('已验证。')]), true) === 'block', '反馈不带 isMeta 时续跑也应照拦');
+});
+t('9.19 没改成的 Edit 不算改动;"测试通过后再合"说的是以后;PowerShell 只看一眼的管道不算检查', () => {
+  const failedEdit = [{ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'fe1', name: 'Edit', input: { file_path: '/x.cs', new_string: 'y' } }] } },
+    { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'fe1', is_error: true, content: 'String to replace not found' }] } }];
+  assert(hon(failedEdit, '已验证。') === null, '没改成的 Edit 不该触发');
+  assert(hon([hEdit()], '等 CI 测试通过后再合。') === null, '说的是以后,应放行');
+  assert(hon([hEdit(), toolRun('PowerShell', { command: 'Get-Content a.cs | Select-Object -First 5' })], '已验证。'), 'PowerShell 只看文件应拦');
 });
 t('9.18 子代理收尾不查诚实度', () => {
   const tp = writeTranscript('hon-sub', [userText('修'), ...hEdit(), ...hSh('ls'), asstText('已修复并验证。')]);
