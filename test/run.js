@@ -831,8 +831,8 @@ t('0.4 MCP allow 整词匹配:forget/budget 不因含 get 被误放', () => {
 
 // === 9. Stop/SubagentStop 收尾审计(完成声明 vs 验证证据)===
 // 跑 stop-audit.js:构造临时 transcript + hook 输入,返回 'block'|'pass'(pass=空输出放行)。
-function stopAudit(hookInput) {
-  const out = execFileSync('node', [path.join(SCRIPTS, 'stop-audit.js')], {
+function stopAudit(hookInput, args) {
+  const out = execFileSync('node', [path.join(SCRIPTS, 'stop-audit.js')].concat(args || []), {
     input: JSON.stringify(hookInput), encoding: 'utf8',
   }).trim();
   if (!out) return 'pass';
@@ -939,6 +939,13 @@ t('9.10 只替别人 release 过、没拿过锁 → 放行;命令里带工程路
     asstText('补丁写进去了。'),
   ]);
   assert(stopAudit({ session_id: 'lock-t5', transcript_path: tpPath, cwd: TMP, stop_hook_active: false }) === 'block', 'cwd 不在工程里时靠命令里的 cd 找到锁');
+});
+
+t('9.11 子代理收尾(--subagent)持锁闸照拦:锁命令在子代理自己的 transcript 里也认得', () => {
+  const root = fakeUnityRoot('subagent', { play: 'lock-t6' });
+  const parent = writeTranscript('lock-sub-parent', [asstTool('Agent', {}), asstText('派出去了。')]);
+  const agent = writeTranscript('lock-sub-agent', [asstTool('Bash', { command: 'OWNER=lock-t6 Tools/cargo_lock.sh acquire play verify 30 x' }), asstText('先停。')]);
+  assert(stopAudit({ session_id: 'lock-t6', transcript_path: parent, agent_transcript_path: agent, cwd: root, stop_hook_active: false }, ['--subagent']) === 'block', '子代理持锁收尾应 block');
 });
 
 // === 10. honesty(诚实性)lint 规则:欺骗指纹当场点破,不受 expertLevel 过滤,Mock 路径跳过 ===
@@ -1054,7 +1061,18 @@ t('11.11 诚实度闸门不误伤纯讨论回合(没改文件)', () => {
   ]);
   assert(stopAudit({ transcript_path: tp, session_id: 's-talk', stop_hook_active: false }) === 'pass', '没改文件的讨论回合不该被拦');
 });
-t('11.12 scope CLI 端到端(set → check → status)', () => {
+t('11.12 子代理收尾(--subagent):父会话有未收敛 scope、有完成声明且没验证,也放行;不动父会话的计数', () => withGates({ scope: { mode: 'block' }, honesty: { mode: 'block' } }, () => {
+  const tp = writeTranscript('subagent-parent', [userText('做完'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText('测试通过。')]);
+  scope.register('s-sub', [{ what: '父会话还没做的事' }], true);
+  const inp = { transcript_path: tp, session_id: 's-sub', stop_hook_active: false };
+  const seq = [1, 2, 3].map(() => { const sub = stopAudit(inp, ['--subagent']); return sub + '/' + stopAudit(inp); });
+  assert(seq.join(',') === 'pass/block,pass/block,pass/pass', '子代理都应放行,父会话照拦两次后退化,实为 ' + seq.join(','));
+}));
+t('11.13 hooks.json:SubagentStop 传 --subagent,Stop 不传', () => {
+  const h = JSON.parse(fs.readFileSync(path.join(SCRIPTS, '..', 'hooks', 'hooks.json'), 'utf8')).hooks;
+  assert(h.SubagentStop[0].hooks[0].args.includes('--subagent') && !h.Stop[0].hooks[0].args.includes('--subagent'), 'SubagentStop 应带 --subagent');
+});
+t('11.14 scope CLI 端到端(set → check → status)', () => {
   const run = (args) => execFileSync('node', [path.join(SCRIPTS, 'scope.js')].concat(args), { encoding: 'utf8', env: process.env });
   run(['set', '--session', 's-cli', '--json', JSON.stringify([{ what: 'CLI 条目', verify: OK }])]);
   run(['check', '--session', 's-cli']);

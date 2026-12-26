@@ -16,6 +16,8 @@
 //
 //   ⑤ 持锁闸(2026-12-15):本会话拿过 Unity 的编译锁 / Play 锁,收尾时锁还在自己名下 → block(见 lock-held.js)。
 //
+// 子代理收尾(hooks.json 的 SubagentStop 传 --subagent)只跑持锁闸:其余几道读的是父会话的 transcript 和 scope,判的不是子代理自己干的活。
+//
 // 防死循环:Claude Code 对 Stop hook 有连续 8 次 block 的硬上限,撞满是最糟的失败形态。
 //   - 按 session 计数,连续 block 达 maxBlocks 次后放行(最后一次 block 的 reason 里预告"下次放行,如实报告卡在哪")。
 //   - 两次 block 之间未完成签名没变(= 空转)也提前退化。
@@ -89,6 +91,7 @@ const FACTCHECK_REASON = '🗡️ 翼德查证闸:本回合你一个工具都没
   '如果整段只是观点或建议、不涉及项目事实，就在开头说明这一点后收尾。';
 
 const BLOCKS_FILE = 'stop-blocks.json';
+const SUBAGENT = process.argv.includes('--subagent');
 const MAX_BLOCKS = G.maxBlocks; // 硬上限 8,留足余量(默认 3)
 const MAX_LIST = G.maxList;     // reason 里最多列几条未完成项(默认 8)
 
@@ -194,6 +197,7 @@ function coverageReason(items) {
 try {
   const input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}');
   const sid = input.session_id || 'nosid';
+  const blockKey = SUBAGENT ? sid + '#sub' : sid; // 子代理和父会话 session_id 相同,计数分开,免得子代理放行时清掉父会话的计数
 
   // Codex 的 Stop 直接给 last_assistant_message;它的 transcript 是 rollout 格式,下面按 Claude
   // 形状解析读不出 tool_use —— 诚实度闸门③在 Codex 下不触发(只会漏拦,不会误拦)。
@@ -229,7 +233,7 @@ try {
   const reasons = [];
   const active = input.stop_hook_active === true;
   // 按模式决定这道闸这次算不算:off 不算;remind 只在非续跑时算,并在 reason 后注明是提醒;block 照旧。
-  const on = id => { const m = (G[id] && G[id].mode) || 'off'; return m === 'block' || (m === 'remind' && !active); };
+  const on = id => { if (SUBAGENT && id !== 'lock') return false; const m = (G[id] && G[id].mode) || 'off'; return m === 'block' || (m === 'remind' && !active); };
   const push = (id, text) => reasons.push(G[id] && G[id].mode === 'remind' ? text + '\n' + gates.STOP_REMIND : text);
 
   // ① 覆盖度闸门 —— 登记过 scope 才生效。
@@ -273,14 +277,14 @@ try {
   } catch {}
 
   // 全过 → 清零计数,放行。
-  if (!reasons.length) { writeBlocks(sid, null); process.exit(0); }
+  if (!reasons.length) { writeBlocks(blockKey, null); process.exit(0); }
 
   // 退化保护:达上限、或两次之间毫无进展 → 放行,不再纠缠。
-  const st = readBlocks(sid);
+  const st = readBlocks(blockKey);
   const sig = scope.signature(sid) + '#' + reasons.length;
-  if (st.n >= MAX_BLOCKS || (st.n >= 2 && st.sig === sig)) { writeBlocks(sid, null); process.exit(0); }
+  if (st.n >= MAX_BLOCKS || (st.n >= 2 && st.sig === sig)) { writeBlocks(blockKey, null); process.exit(0); }
 
-  writeBlocks(sid, { n: st.n + 1, sig });
+  writeBlocks(blockKey, { n: st.n + 1, sig });
   let reason = reasons.join('\n\n');
   if (st.n + 1 >= MAX_BLOCKS) reason += '\n\n(这是最后一次拦截,下次收尾会放行。若确实做不完,如实说清卡在哪、还差什么,不许把没做完的说成做完了。)';
   process.stdout.write(JSON.stringify({ decision: 'block', reason }));
