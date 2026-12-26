@@ -1,11 +1,11 @@
 ---
 name: codex-executor
-description: 把活派给 OpenAI Codex CLI 执行的工作法:工单模板、串行调度、沙箱坑、验收。触发:让 sol 做、派给 codex、codex 执行、问 Astra、问 chatgpt。
+description: 把活派给 OpenAI Codex CLI 执行的工作法:串行调度、沙箱坑、验收。触发:让 sol 做、派给 codex、codex 执行、问 Astra、问 chatgpt。
 ---
 
 # Codex 执行手工作法
 
-核心分工:**主会话=大脑**(读设计 SSOT 做裁决、写工单、抽查报告、Unity Play 验收、commit/deploy);**codex=手**,哪类活派给它、用哪个模型,看 `ai-routing` 第 2 节。进工程的代码不派 codex(它爱写防御性代码);勾哥当次点名让 codex 写码时才用下面的施工单,单里写死「不加没要求的判空、try-catch 和 fallback」。美术工具分工见 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md`。想让一个 Claude 子 agent 代为调度和核对 diff,派项目里的 `codex-executor` agent。codex 和 Claude、Gemini 之间怎么分活,以及 sol / terra / Astra 每单吃多少周额度、额度紧了先停什么,看 `ai-routing`。
+核心分工:**主会话=大脑**(读设计 SSOT 做裁决、写工单、抽查报告、Unity Play 验收、commit/deploy);**codex=手**,哪类活派给它、用哪个模型,看 `ai-routing` 第 2 节。进工程的代码不派 codex(它爱写防御性代码);勾哥当次点名让 codex 写码时,单里写死「不加没要求的判空、try-catch 和 fallback」。美术工具分工见 vault `01 - 星际拓荒重构/013 美术/AI记忆/现行口径_参考与工具分工.md`。想让一个 Claude 子 agent 代为调度和核对 diff,派项目里的 `codex-executor` agent。codex 和 Claude、Gemini 之间怎么分活,以及 sol / terra / Astra 每单吃多少周额度、额度紧了先停什么,看 `ai-routing`。
 
 ## 1. 调用配方(踩坑后的正确姿势)
 
@@ -36,27 +36,11 @@ codex exec --sandbox workspace-write --skip-git-repo-check --cd "<workdir>" \
 - 炸过之后先清理:`Get-Process codex-windows-sandbox-setup | Stop-Process -Force`(桌面 App 的 codex 主进程别杀,看 StartTime 区分)。
 - sol 会自己 spawn 子 agent(session jsonl `thread_source:"subagent"`),进程数>agent 数是正常的。
 
-## 3. 工单模板(自包含,sol 不共享你的上下文)
-
-```
-# 施工工单 WO-N:<一句话目标>
-workdir = <路径>。共享工作树有别人 WIP——只改本工单列出的文件,绝不 git commit/push/stash。
-## 背景(已核实的事实,给 file:line)
-## 要做的事(分节,每节给范式源文件让它镜像,别让它自造)
-## 红线
-- 文件白名单;并行工地互斥文件列出来「读可以绝不能写」
-- 不发明数值/API;只用读源码确认存在的东西
-- 客户端序列化字段只加不删;DTO 全字段镜像 server
-## 交付报告(最终回复)
-1. 改动文件清单+每处一句话 2. 构建/测试结果 3. 指定调查项结论 4. 残留风险
-## 作业环境注意
-- 不要调用 Coplay MCP(headless 下 approval 自动取消,报 user cancelled)
-- 读文件一律 shell(cat/rg/sed);命令超时原样重试一次再换分段小命令
-```
+## 3. 咨询单和侦察单(自包含,sol 不共享你的上下文)
 
 **咨询单(问 Astra 要想法,不施工)**:勾哥要的创意点 / 解决方案 / 地编空间位置问题问 codex 的 Astra(叫几家、谁先发见 `ai-routing` 第 3 节;什么时候问见 vault `07 - AI上下文/AI记忆/工作法/feedback-creative-points-consult-astra-first-20261130.md`)。调法同侦察,`-m` 填 `~/.codex/config.toml` 里 Astra 的实际名字(先 grep,手打版本号报过 400 model_not_found),`-c model_reasoning_effort=medium --sandbox read-only`。单子自带背景、勾哥已拍的硬规矩(这些不拿去问,Astra 给的数和它冲突就按规矩做)、在别人底稿上干活时附底稿作者的脚本和数据路径;一单问全所有点,每点要 2–3 个方向带成本和风险。回勾哥时分清哪条借鉴 Astra、哪条是自己的、两边哪里不同,原文存进方案目录。咨询单也占唯一的 codex 槽:先发挡住最多人的那单,施工线先做不依赖答案的部分。
 
-侦察工单同理:列输入源(文档+代码)、报告格式(总览表/逐项 file:line 证据/差距分级 P0-P2)、「每个结论给证据、不轻信文档与 commit message」、限 500 行。
+侦察工单:列输入源(文档+代码)、报告格式(总览表/逐项 file:line 证据/差距分级 P0-P2)、「每个结论给证据、不轻信文档与 commit message」、限 500 行。
 
 ## 4. 大脑侧纪律(这些活不能转包)
 
@@ -73,7 +57,7 @@ workdir = <路径>。共享工作树有别人 WIP——只改本工单列出的�
 |---|---|---|
 | 挂起无输出 | stdin 等 EOF | 加 `< /dev/null` |
 | 400 requires newer version | CLI 旧 | npm 升级 codex |
-| 报告说"终端/文件访问失败请重派" | 并行沙箱拥堵 | 杀僵尸沙箱进程,串行重派(工单原文可直接重用,追加环境注意节) |
+| 报告说"终端/文件访问失败请重派" | 并行沙箱拥堵 | 杀僵尸沙箱进程,串行重派(工单原文可直接重用) |
 | user cancelled MCP tool call | headless 下 MCP approval 自动拒 | 工单里禁用该 MCP,让它用 shell |
 | 树上多了非白名单改动 | 多半是别人工地 | 对 snapshot 归因,别误删 |
 
