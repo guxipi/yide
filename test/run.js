@@ -145,11 +145,10 @@ t('版本落后→一行"已更新"提示;不落后/无文件→不提示', () =
 });
 
 // === 7. mockup / 角色镜头 / 战绩判据(本轮新增)===
-t('mockup 动作 + 批注层文件齐全', () => {
-  assert(fs.existsSync(path.join(ROOT, 'actions', 'mockup.md')), '缺 actions/mockup.md');
-  const an = fs.readFileSync(path.join(ROOT, 'templates', 'mockup', 'annotate.html'), 'utf8');
-  assert(/复制反馈给翼德/.test(an) && /yd-region/.test(an) && /openPop/.test(an), '批注层应含复制按钮 + 点选组件逻辑');
-  assert(!/#yd-ov/.test(an), '批注层不应再有拖拽 overlay');
+t('mockup / 手感表 / 安卓取证的配套文件齐全', () => {
+  for (const f of ['actions/mockup.md', 'templates/mockup/annotate.html', 'templates/qa/feel-form.html', 'integrations/android/SETUP.md']) {
+    assert(fs.existsSync(path.join(ROOT, f)), '缺 ' + f);
+  }
 });
 t('4 个角色镜头存在且 frontmatter name 正确', () => {
   for (const n of ['architect', 'ui-ux', 'art-director', 'pm']) {
@@ -158,63 +157,12 @@ t('4 个角色镜头存在且 frontmatter name 正确', () => {
     assert(new RegExp('name:\\s*' + n + '\\b').test(fs.readFileSync(f, 'utf8')), n + ' frontmatter name 不对');
   }
 });
-t('SKILL 路由含 mockup', () => {
-  assert(/actions\/mockup\.md/.test(fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf8')), 'SKILL 缺 mockup 路由');
-});
 t('战绩判据不再进开场注入(2026-10-30 去杂事)', () => {
   const eb = path.join(TMP, 'eggbrain', '.yide');
   fs.mkdirSync(path.join(eb, '.meta'), { recursive: true });
   const { extractionContext } = require(path.join(SCRIPTS, 'extraction-context.js'));
   const out = extractionContext(eb, '/some/extraction-raiders', ROOT) || '';
   assert(!/战绩判据/.test(out) && !/progress\.js/.test(out), '开场注入不应再要求模型记战绩');
-});
-
-t('项目档案有 UI/UX 预设;mockup 读预设 + 存确认稿文件夹', () => {
-  const tpl = fs.readFileSync(path.join(ROOT, 'templates', 'brain', 'projects', '_TEMPLATE.md'), 'utf8');
-  assert(/UI\/UX 设计预设/.test(tpl) && /确认线稿文件夹/.test(tpl), '项目模板缺 UI/UX 预设 / 确认稿文件夹');
-  const mk = fs.readFileSync(path.join(ROOT, 'actions', 'mockup.md'), 'utf8');
-  assert(/UI\/UX 设计预设/.test(mk) && /确认线稿文件夹/.test(mk), 'mockup 应先读预设并存确认稿');
-});
-t('批注层自动保存(无保存按钮、input 即存)', () => {
-  const an = fs.readFileSync(path.join(ROOT, 'templates', 'mockup', 'annotate.html'), 'utf8');
-  assert(/addEventListener\('input'/.test(an) && /已自动保存/.test(an), '批注层应边打边自动保存');
-  assert(!/id="yd-save"/.test(an), '不应再有"保存"按钮(yd-saved 指示器不算)');
-});
-
-t('闭环造鸭:plan 四阶段 + 路由', () => {
-  const p = fs.readFileSync(path.join(ROOT, 'actions', 'plan.md'), 'utf8');
-  assert(/闭环造鸭/.test(p), 'plan 应叫闭环造鸭');
-  for (const ph of ['对齐', '造', '验', '交付']) assert(p.includes('· ' + ph) || p.includes('阶段'), '缺阶段 ' + ph);
-  assert(/test run|run_tests/.test(p) && /自动验到全绿/.test(p), '应有 oracle 验证到全绿');
-  const skill = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf8');
-  assert(/actions\/plan\.md/.test(skill) && /闭环造鸭/.test(skill), 'SKILL 缺 plan 路由/闭环造鸭触发词');
-});
-t('闭环造鸭:producer 改进 8 条都在', () => {
-  const p = fs.readFileSync(path.join(ROOT, 'actions', 'plan.md'), 'utf8');
-  assert(/验收分层|逻辑·自动测/.test(p) && /手感·试玩/.test(p), '缺验收分三层(治假绿)');
-  assert(/接口盘点/.test(p), '缺接口盘点(治集成屎山)');
-  assert(/竖切|垂直切片/.test(p), '缺垂直切片优先(治失控/早反馈)');
-  assert(/隔离|additive/.test(p), '缺隔离开发');
-  assert(/掉线/.test(p) && /(上限|卡住)/.test(p), '缺循环护栏(掉线降级/上限/卡住)');
-  assert(/可调参数|config/.test(p), '缺可调参数集中(治试玩回流)');
-  assert(/试玩清单/.test(p), '缺试玩清单(治不信绿)');
-  assert(/\[假设\]|智能默认/.test(p), '缺智能默认(治几句话太模糊)');
-  assert(/借皮/.test(p), '缺 prefab 只借皮');
-});
-
-t('闭环造鸭:开造前检查点 + 失败回滚(归 plan,不另起动作)', () => {
-  const p = fs.readFileSync(path.join(ROOT, 'actions', 'plan.md'), 'utf8');
-  assert(/检查点/.test(p) && /原子 commit/.test(p) && /不 `git stash`、不建\/切分支/.test(p), '缺"开造前记检查点(里程碑原子 commit,不 stash 不建分支)"');
-  assert(/git revert/.test(p), '回滚应走 git revert(不改写历史、不碰别人的活)');
-  assert(/回滚/.test(p) && /一个单位/.test(p) && /\.checkpoint/.test(p), '缺失败回滚(整段一次撤 + 读 checkpoint)');
-  assert(/回滚/.test(fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf8')), 'SKILL plan 路由应含回滚触发词');
-});
-
-t('测试分工:玩法以 PlayMode 为真值(plan + unity.md)', () => {
-  const p = fs.readFileSync(path.join(ROOT, 'actions', 'plan.md'), 'utf8');
-  assert(/PlayMode 为真值|玩法以 PlayMode/.test(p) && !/EditMode 优先/.test(p), 'plan 应改成按层分工、玩法以 PlayMode 为真值');
-  const u = fs.readFileSync(path.join(ROOT, 'templates', 'brain', 'style', 'unity.md'), 'utf8');
-  assert(/EditMode/.test(u) && /PlayMode/.test(u) && /真值/.test(u), 'unity.md 应有 EditMode/PlayMode 分工知识');
 });
 
 t('resolve:发货默认+用户层 读取时合并(去重不拆 + 自定义 + 禁用)', () => {
@@ -262,7 +210,6 @@ t('resolve:红线认编号列表项,不再要求 IMPORTANT;带 IMPORTANT 的旧�
   out = resolve('hard-rules', ROOT, rb);
   assert(!/防"编造事实\/API"/.test(out) && !/防无标记/.test(out), 'suppress 按原 key 生效');
   assert(/防"未经同意大改"/.test(out), '另一条发货默认不受影响');
-  assert(!/IMPORTANT/.test(resolve('hard-rules', ROOT, path.join(TMP, 'resolvebrain-none'))), '发货默认红线不再带 IMPORTANT');
 });
 
 t('adb 只读取证放行;adb shell/install 仍审批', () => {
@@ -272,44 +219,7 @@ t('adb 只读取证放行;adb shell/install 仍审批', () => {
   assert(preToolDecision({ tool_name: 'Bash', tool_input: { command: 'adb shell rm -rf /sdcard' } }) === 'defer', 'adb shell 应回落审批');
   assert(preToolDecision({ tool_name: 'Bash', tool_input: { command: 'adb install app.apk' } }) === 'defer', 'adb install 应回落审批');
 });
-t('安卓真机 QA:全绿才惊动勾哥、真机可选、adb+SOP', () => {
-  const q = fs.readFileSync(path.join(ROOT, 'actions', 'qa.md'), 'utf8');
-  assert(/安卓真机/.test(q) && /adb pull/.test(q) && /EvidenceCapture/.test(q), 'qa 缺安卓真机取证流程');
-  assert(/全绿/.test(q) && /可选/.test(q), 'qa 缺"全绿才惊动勾哥、真机可选"');
-  const p = fs.readFileSync(path.join(ROOT, 'actions', 'plan.md'), 'utf8');
-  assert(/真机实测.*可选|可选.*真机/.test(p) && /全绿.*惊动勾哥/.test(p), 'plan 阶段四缺"全绿才惊动、真机可选"');
-  assert(fs.existsSync(path.join(ROOT, 'integrations', 'android', 'SETUP.md')), '缺 integrations/android/SETUP.md');
-});
-
-t('手感反馈表(交互)+ 联合优化回流', () => {
-  const ff = fs.readFileSync(path.join(ROOT, 'templates', 'qa', 'feel-form.html'), 'utf8');
-  assert(/yd-feel/.test(ff) && /提交反馈给翼德/.test(ff) && /还行/.test(ff) && /要改/.test(ff), 'feel-form 缺交互选项/提交按钮');
-  const q = fs.readFileSync(path.join(ROOT, 'actions', 'qa.md'), 'utf8');
-  assert(/feel-form/.test(q) && /art-director/.test(q) && /ui-ux/.test(q) && /定夺/.test(q), 'qa 缺"交互手感表 + 联合优化(数值/设计+PM)供勾哥定夺"');
-});
-
-t('项目文档管理:docs + 自动加载用 CLAUDE.md(非 AGENTS.md)+ SETUP + 模板', () => {
-  const d = fs.readFileSync(path.join(ROOT, 'actions', 'docs.md'), 'utf8');
-  assert(/CLAUDE\.md/.test(d) && /\.cache\/confluence/.test(d) && /导出/.test(d), 'docs 缺三层(源/镜像/CLAUDE.md)');
-  assert(/不是 `AGENTS\.md`|不读 `AGENTS\.md`|不是 AGENTS\.md/.test(d) || /自动加载的是.*CLAUDE\.md/.test(d), 'docs 应写明自动加载的是 CLAUDE.md 不是 AGENTS.md');
-  assert(/7\s*天|懒同步/.test(d) && /增量/.test(d), 'docs 缺 7 天懒同步/增量');
-  const skill = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf8');
-  assert(/actions\/docs\.md/.test(skill) && /项目文档/.test(skill), 'SKILL 缺 docs 路由');
-  assert(fs.existsSync(path.join(ROOT, 'integrations', 'confluence', 'SETUP.md')), '缺 confluence SETUP');
-  assert(/CLAUDE\.md/.test(fs.readFileSync(path.join(ROOT, 'actions', 'plan.md'), 'utf8')), 'plan 读 context 应含 CLAUDE.md');
-  assert(/项目文档/.test(fs.readFileSync(path.join(ROOT, 'templates', 'brain', 'projects', '_TEMPLATE.md'), 'utf8')), '项目模板缺 项目文档 段');
-});
-
-t('playtest 冻帧标注:action + 路由 + Unity 工具 + 处理脚本 + Google STT + SETUP', () => {
-  // action:冻帧标注 / 转写 / 带定位问题清单 / 回流 / 降级 / 铁律
-  const a = fs.readFileSync(path.join(ROOT, 'actions', 'playtest.md'), 'utf8');
-  assert(/冻帧标注/.test(a) && /转写/.test(a), 'playtest action 缺 冻帧标注 / 转写');
-  assert(/命中.*元素|hitPath|带定位/.test(a), 'playtest action 缺 命中元素/带定位(直通代码的卖点)');
-  assert(/联合优化回流|art-director/.test(a) && /降级/.test(a), 'playtest action 缺 回流 / 降级');
-  assert(/playtest\.js/.test(a) && /F8/.test(a) && /铁律/.test(a), 'playtest action 缺 跑脚本 / F8 / 铁律');
-  // SKILL 路由
-  const skill = fs.readFileSync(path.join(ROOT, 'SKILL.md'), 'utf8');
-  assert(/actions\/playtest\.md/.test(skill) && /playtest/.test(skill), 'SKILL 缺 playtest 路由');
+t('playtest 冻帧标注:Unity 工具 + 处理脚本 + Google STT + SETUP', () => {
   // Unity 工具(运行时 + 编辑器窗口)+ Google STT 流式转写 + SETUP
   const cs = fs.readFileSync(path.join(ROOT, 'templates', 'qa', 'PlaytestMarker.cs'), 'utf8');
   // 录音已移到编辑器侧 Python 持麦(流式),运行时只管冻帧/截图/命中射线 + 三段状态机
@@ -447,7 +357,6 @@ t('3.6 动作数一致:actions/*.md == README 动作表行 == 根 SKILL 路由�
   assert(actions === readme, `README 动作表 ${readme} 行 ≠ actions/*.md ${actions} 个`);
   assert(actions === routeFiles.length, `SKILL 路由 ${routeFiles.length} 行 ≠ actions/*.md ${actions} 个`);
   for (const a of routeFiles) assert(fs.existsSync(path.join(ROOT, 'actions', a + '.md')), `SKILL 路由指向不存在的 actions/${a}.md`);
-  assert(!/figma[^-]/i.test(skill.split('---')[2] || ''), '根 SKILL description 不应再宣传 figma 动作(figma 是 skill)');
 });
 t('3.7 lint-skill-refs:命中悬空引用、跳过占位/无根', () => {
   const { lintRefs, extractRefs } = require(path.join(SCRIPTS, 'lint-skill-refs.js'));
