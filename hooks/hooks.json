@@ -71,7 +71,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/stop-audit.js"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/stop-audit.js", "--subagent"],
             "timeout": 15,
             "statusMessage": "翼德收尾审计中…"
           }

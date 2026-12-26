@@ -721,8 +721,8 @@ t('0.4 MCP allow 整词匹配:forget/budget 不因含 get 被误放', () => {
 
 // === 9. Stop/SubagentStop 收尾审计(完成声明 vs 验证证据)===
 // 跑 stop-audit.js:构造临时 transcript + hook 输入,返回 'block'|'pass'(pass=空输出放行)。
-function stopAudit(hookInput) {
-  const out = execFileSync('node', [path.join(SCRIPTS, 'stop-audit.js')], {
+function stopAudit(hookInput, args) {
+  const out = execFileSync('node', [path.join(SCRIPTS, 'stop-audit.js')].concat(args || []), {
     input: JSON.stringify(hookInput), encoding: 'utf8',
   }).trim();
   if (!out) return 'pass';
@@ -745,19 +745,21 @@ t('9.1 完成声明 + 无验证 → block', () => {
   ]);
   assert(stopAudit({ transcript_path: tp, stop_hook_active: false, hook_event_name: 'Stop' }) === 'block', '声明+无验证应 block');
 });
-t('9.2 完成声明 + coplay tool_use → 放行', () => {
-  const tp = writeTranscript('claim-coplay', [
-    asstTool('mcp__coplay-mcp__play_game', {}),
-    asstText('测试通过,功能正常。'),
-  ]);
-  assert(stopAudit({ transcript_path: tp, stop_hook_active: false }) === 'pass', '有 coplay 验证应放行');
+t('9.2 改完文件后跑过 python3 a.py / 调过非只读 MCP → 放行', () => {
+  const run = (name, tool) => stopAudit({ transcript_path: writeTranscript(name, [userText('修'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), tool, asstText('测试通过,功能正常。')]), stop_hook_active: false });
+  assert(run('claim-py', asstTool('Bash', { command: 'python3 a.py' })) === 'pass', '跑过命令应放行');
+  assert(run('claim-coplay', asstTool('mcp__coplay-mcp__play_game', {})) === 'pass', '非只读 MCP 应放行');
+  assert(run('claim-coplay-ro', asstTool('mcp__coplay-mcp__check_compile_errors', {})) === 'pass', '只读的 MCP 检查(查编译错误)也算跑过');
 });
-t('9.2b 完成声明 + Bash npm test → 放行', () => {
-  const tp = writeTranscript('claim-npmtest', [
-    asstTool('Bash', { command: 'npm test' }),
-    asstText('all tests passed.'),
-  ]);
-  assert(stopAudit({ transcript_path: tp, stop_hook_active: false }) === 'pass', 'npm test 应算验证放行');
+t('9.2b 命令跑在最后一次改动之前 → block', () => {
+  const tp = writeTranscript('claim-run-before-edit', [userText('修'), asstTool('Bash', { command: 'npm test' }), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText('测试通过。')]);
+  assert(stopAudit({ transcript_path: tp, stop_hook_active: false }) === 'block', '改动之后没跑过命令应提醒');
+});
+t('9.2c 完成声明前面是否定或将来的词 → 放行;否定词在另一小句里的声明照算', () => {
+  const say = (text, i) => stopAudit({ transcript_path: writeTranscript('claim-neg-' + i, [userText('修'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText(text)]), session_id: 's-neg-' + i, stop_hook_active: false });
+  ['改好了,还没测试通过。', '等部署完成后再看。', '尚未全部通过。', 'Not verified yet.', "It hasn't been verified.", 'Check again once all tests pass.', 'It will be deployed successfully later.']
+    .forEach((x, i) => assert(say(x, i) === 'pass', '不是完成声明,应放行:' + x));
+  ['还没改 B。A 这块测试通过。', '没有报错，测试通过。', '修改后测试通过。'].forEach((x, i) => assert(say(x, 'mix' + i) === 'block', '是完成声明,应提醒:' + x));
 });
 t('9.3 无完成声明 → 放行', () => {
   const tp = writeTranscript('noclaim', [
@@ -773,7 +775,7 @@ t('9.5 transcript 不存在 → 放行不抛错', () => {
   assert(stopAudit({ transcript_path: path.join(TMP, 'no-such-transcript.jsonl'), stop_hook_active: false }) === 'pass', '读不到应静默放行');
   assert(stopAudit({}) === 'pass', '缺 transcript_path 也应放行');
 });
-t('9.6 标 UNVERIFIED 是合规出口 → 放行', () => {
+t('9.6 说 UNVERIFIED 不算完成声明 → 放行', () => {
   const tp = writeTranscript('unverified', [
     asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }),
     asstText('改动完成,但编译验证做不了,标 UNVERIFIED:Coplay MCP 不可用。'),
@@ -829,6 +831,13 @@ t('9.10 只替别人 release 过、没拿过锁 → 放行;命令里带工程路
     asstText('补丁写进去了。'),
   ]);
   assert(stopAudit({ session_id: 'lock-t5', transcript_path: tpPath, cwd: TMP, stop_hook_active: false }) === 'block', 'cwd 不在工程里时靠命令里的 cd 找到锁');
+});
+
+t('9.11 子代理收尾(--subagent)持锁闸照拦:锁命令在子代理自己的 transcript 里也认得', () => {
+  const root = fakeUnityRoot('subagent', { play: 'lock-t6' });
+  const parent = writeTranscript('lock-sub-parent', [asstTool('Agent', {}), asstText('派出去了。')]);
+  const agent = writeTranscript('lock-sub-agent', [asstTool('Bash', { command: 'OWNER=lock-t6 Tools/cargo_lock.sh acquire play verify 30 x' }), asstText('先停。')]);
+  assert(stopAudit({ session_id: 'lock-t6', transcript_path: parent, agent_transcript_path: agent, cwd: root, stop_hook_active: false }, ['--subagent']) === 'block', '子代理持锁收尾应 block');
 });
 
 // === 10. honesty(诚实性)lint 规则:欺骗指纹当场点破,不受 expertLevel 过滤,Mock 路径跳过 ===
@@ -930,12 +939,12 @@ t('11.9 留尾闸门不误伤正常汇报', () => {
   const tp = writeTranscript('tail-clean', [userText('改一下'), asstText('三处都改完了,顺带发现 Foo 有个旧 bug,记在这里没动它。')]);
   assert(stopAudit({ transcript_path: tp, session_id: 's-clean', stop_hook_active: false }) === 'pass', '正常汇报不该被拦');
 });
-t('11.10 诚实度闸门收窄到本回合:不能白嫖上一回合的验证', () => {
+t('11.10 诚实度闸门只看本回合:上一回合跑过的不算', () => {
   const tp = writeTranscript('turn-scoped', [
     userText('先做第一件'), asstTool('mcp__coplay-mcp__play_game', {}), asstText('第一件验证过了。'),
     userText('再改一处'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText('已修复并验证。'),
   ]);
-  assert(stopAudit({ transcript_path: tp, session_id: 's-turn', stop_hook_active: false }) === 'block', '本回合无验证应 block(旧逻辑会白嫖上回合的 play_game)');
+  assert(stopAudit({ transcript_path: tp, session_id: 's-turn', stop_hook_active: false }) === 'block', '本回合改完没跑过命令应提醒');
 });
 t('11.11 诚实度闸门不误伤纯讨论回合(没改文件)', () => {
   const tp = writeTranscript('turn-talk', [
@@ -944,7 +953,18 @@ t('11.11 诚实度闸门不误伤纯讨论回合(没改文件)', () => {
   ]);
   assert(stopAudit({ transcript_path: tp, session_id: 's-talk', stop_hook_active: false }) === 'pass', '没改文件的讨论回合不该被拦');
 });
-t('11.12 scope CLI 端到端(set → check → status)', () => {
+t('11.12 子代理收尾(--subagent):父会话有未收敛 scope、有完成声明且没验证,也放行;不动父会话的计数', () => withGates({ scope: { mode: 'block' }, honesty: { mode: 'block' } }, () => {
+  const tp = writeTranscript('subagent-parent', [userText('做完'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstText('测试通过。')]);
+  scope.register('s-sub', [{ what: '父会话还没做的事' }], true);
+  const inp = { transcript_path: tp, session_id: 's-sub', stop_hook_active: false };
+  const seq = [1, 2, 3].map(() => { const sub = stopAudit(inp, ['--subagent']); return sub + '/' + stopAudit(inp); });
+  assert(seq.join(',') === 'pass/block,pass/block,pass/pass', '子代理都应放行,父会话照拦两次后退化,实为 ' + seq.join(','));
+}));
+t('11.13 hooks.json:SubagentStop 传 --subagent,Stop 不传', () => {
+  const h = JSON.parse(fs.readFileSync(path.join(SCRIPTS, '..', 'hooks', 'hooks.json'), 'utf8')).hooks;
+  assert(h.SubagentStop[0].hooks[0].args.includes('--subagent') && !h.Stop[0].hooks[0].args.includes('--subagent'), 'SubagentStop 应带 --subagent');
+});
+t('11.14 scope CLI 端到端(set → check → status)', () => {
   const run = (args) => execFileSync('node', [path.join(SCRIPTS, 'scope.js')].concat(args), { encoding: 'utf8', env: process.env });
   run(['set', '--session', 's-cli', '--json', JSON.stringify([{ what: 'CLI 条目', verify: OK }])]);
   run(['check', '--session', 's-cli']);
@@ -1044,12 +1064,9 @@ t('13.2 闸门默认值与搬出前的常量逐字相同(含 (?<!un)verified 后
   same(g.rewrite.codeExt, /\.(cs|shader|hlsl|cginc|compute|js|mjs|cjs|ts|tsx|py|uss|uxml)$/i);
   same(g.rewrite.okPrompt, /重构|重写|推倒|重做|删|移除|替换|换成|整个|全部改|精简|简化|清理|清空|拆掉|合并|rewrite|refactor|remove|delete|replace|simplify|clean ?up|同意|批准|go ahead/i);
   same(g.honesty.claim, /(已接通|接通了|部署完成|部署成功|已部署|测试通过|全部通过|验证通过|验收通过|已验证|修复完成|已修复并验证|(?<!un)verified|all tests pass(ed)?|tests? pass(ed)?|deployed successfully|works as expected)/i);
-  // verifyCmd / codexVerify 在 fix-gates 改过:前者改成从命令词开头匹配并补了 jest 等,后者只留工具名(shell 命令交给 verifyCmd)
-  same(g.honesty.verifyCmd, /((npm|pnpm|yarn) (run )?test|(npm|pnpm|yarn) run [^ ]*(test|deploy)|node .*test|dotnet (test|build)|pytest|python3? -m pytest|go test|cargo test|jest|vitest|mocha|ugs |unity (cmd|test|status)|[^ ]*deploy|curl |Invoke-RestMethod|Invoke-WebRequest)/i);
   same(g.honesty.coplayReadonly, /^mcp__coplay[^_]*__(get_|list_|search_|read_|check_|capture_)/i);
   same(g.honesty.docFile, /\.(md|markdown|txt|json|ya?ml|html?|css|csv|tsv|xml|svg)$/i);
   same(g.honesty.codexCodePatch, /\*\*\*\s+(Update|Add|Delete)\s+File:\s+[^\n"\\]*\.(cs|shader|hlsl|cginc|compute|js|mjs|cjs|ts|tsx|py|uss|uxml)\b/i);
-  same(g.honesty.codexVerify, /check_compile_errors|get_unity_logs|play_game|execute_script/i);
   same(g.factcheck.noCheck, /不用查|不要查|别查|不要调用|不要读|不用读|凭印象|随便聊|闲聊|只凭(你)?(此刻)?上下文/);
   assert(g.rewrite.lines === 60 && g.factcheck.minChars === 200 && g.maxBlocks === 3 && g.maxList === 8, '数字阈值应与旧常量相同');
   assert(g.honesty.claim.test('verified on device') && !g.honesty.claim.test('UNVERIFIED: no device'), '后顾 (?<!un) 应照旧生效');
@@ -1152,7 +1169,7 @@ t('13.9 查证闸 minChars 可覆盖;默认 remind 续跑不拦', () => {
   assert(stopBlock(inp(true), env) === null, 'remind 续跑不拦');
 });
 
-// 13.10–13.15 fix-gates:自动放行收紧、不可撤销操作规则、诚实度闸按真跑过的命令算。
+// 13.10–13.15 fix-gates:自动放行收紧、不可撤销操作规则、诚实度闸在 Codex 下的判断。
 const IR_OFF = { irreversible: { secrets: { mode: 'off' }, destructive: { mode: 'off' } } };
 t('13.10 自动放行:读密钥文件、env 带命令、git -c / --output 不再放行;其余只读命令照旧', () => {
   const env = { YIDE_HOME: gatesBrain(IR_OFF) }; // 关掉不可撤销规则,单看放行层
@@ -1224,31 +1241,27 @@ t('13.14 不可撤销规则容错:默认文件缺失/写坏 → 不拦不崩;坏
   const hb = gatesBrain(IR_OFF, { 'hook-rules.json': { rules: [{ pattern: 'push --force', reason: '红线', tools: ['Bash'] }] } });
   assert(preToolDecision({ tool_name: 'Bash', tool_input: { command: 'git push --force' }, session_id: 'irr-h' }, { YIDE_HOME: hb }) === 'deny', '大脑 hook-rules 不受 irreversible 模式影响');
 });
-t('13.15 诚实度闸:只认真跑过的验证命令,echo/注释/引号里的关键词不算;Codex 调用同样按命令算', () => {
-  const env = { YIDE_HOME: gatesBrain(null) };
-  let n = 0;
-  const audit = cmd => {
-    const tp = writeTranscript('hon-cmd-' + (n++), [userText('修'), asstTool('Edit', { file_path: '/x.cs', new_string: 'y' }), asstTool('Bash', { command: cmd }), asstText('测试通过。')]);
-    return stopBlock({ transcript_path: tp, session_id: 'hon-c' + n, stop_hook_active: false }, env);
-  };
-  for (const c of ['echo npm test', 'echo deploy', 'printf "npm test"', '# npm test', 'git commit -m "npm test passes"', 'cat test.log']) {
-    const r = audit(c);
-    assert(r && r.includes('翼德审计'), '只有 echo/文字不算跑过,应提醒:' + c);
-  }
-  for (const c of ['npm test', 'cd foo && npm test', 'HOME=/tmp/x node test/run.js', 'npx jest', 'dotnet test', 'bash -lc "npm test"', 'npm test 2>&1 | tail -20',
-    './deploy.sh prod', 'curl https://example.invalid/health']) assert(audit(c) === null, '真跑过验证应放行:' + c);
-  const ro = (name, call) => {
+t('13.15 诚实度闸(Codex):补丁之后跑过任何命令就放行,没跑过提醒', () => {
+  const env = Object.assign({ YIDE_HOME: gatesBrain(null) }, CODEX);
+  const patch = { type: 'custom_tool_call', name: 'apply_patch', input: '*** Begin Patch\n*** Update File: Assets/A.cs\n@@\n-a\n+b\n*** End Patch' };
+  const exec = cmd => ({ type: 'function_call', name: 'exec_command', arguments: JSON.stringify({ cmd }) });
+  const js = input => ({ type: 'custom_tool_call', name: 'exec', input });
+  const ro = (name, calls) => {
     const fp = path.join(TMP, 'rollout-hon-' + name + '.jsonl');
-    fs.writeFileSync(fp, [{ type: 'session_meta', payload: { source: 'exec' } }, { type: 'event_msg', payload: { type: 'user_message', message: '修' } },
-      { type: 'response_item', payload: { type: 'custom_tool_call', name: 'apply_patch', input: '*** Begin Patch\n*** Update File: Assets/A.cs\n@@\n-a\n+b\n*** End Patch' } },
-      { type: 'response_item', payload: call }].map(e => JSON.stringify(e)).join('\n') + '\n');
-    return stopBlock({ session_id: 'hon-x-' + name, transcript_path: fp, last_assistant_message: '已修复并验证。', stop_hook_active: false }, Object.assign({}, env, CODEX));
+    fs.writeFileSync(fp, [{ type: 'session_meta', payload: { source: 'exec' } }, { type: 'event_msg', payload: { type: 'user_message', message: '修' } }]
+      .concat(calls.map(payload => ({ type: 'response_item', payload }))).map(e => JSON.stringify(e)).join('\n') + '\n');
+    return stopBlock({ session_id: 'hon-x-' + name, transcript_path: fp, last_assistant_message: '已修复并验证。', stop_hook_active: false }, env);
   };
-  assert(ro('echo', { type: 'function_call', name: 'exec_command', arguments: JSON.stringify({ cmd: 'echo npm test' }) }), 'Codex:echo 不算跑过');
-  assert(ro('npm', { type: 'function_call', name: 'exec_command', arguments: JSON.stringify({ cmd: 'npm test' }) }) === null, 'Codex:npm test 算跑过');
-  assert(ro('arr', { type: 'local_shell_call', action: { type: 'exec', command: ['bash', '-lc', 'cd app && dotnet test'] } }) === null, 'Codex:命令数组里的 bash -lc 也认');
-  assert(ro('code', { type: 'custom_tool_call', name: 'exec', input: 'await tools.exec_command({ cmd: "node test/run.js" })' }) === null, 'Codex 代码模式:cmd 字面量也认');
-  assert(ro('mcp', { type: 'custom_tool_call', name: 'exec', input: 'await tools.mcp__coplay__check_compile_errors({})' }) === null, 'Codex:验证类工具照旧算');
+  assert(ro('none', [patch]), '补丁之后什么都没跑,应提醒');
+  assert(ro('before', [exec('npm test'), patch]), '命令在补丁之前,应提醒');
+  assert(ro('nopatch', [exec('ls')]) === null, '没打过代码补丁不提醒');
+  assert(ro('any', [patch, exec('python3 a.py')]) === null, '任何命令都算');
+  assert(ro('arr', [patch, { type: 'local_shell_call', action: { type: 'exec', command: ['bash', '-lc', 'make check'] } }]) === null, 'local_shell_call 也算');
+  assert(ro('code', [patch, js('await tools.exec_command({ cmd: "node a.js" })')]) === null, '代码模式里的 exec_command 也算');
+  assert(ro('mcp', [patch, js('await tools.mcp__coplay__play_game({})')]) === null, '非只读 MCP 也算');
+  const patchJs = 'await tools.apply_patch("*** Begin Patch\\n*** Update File: Assets/A.cs\\n@@\\n+b\\n*** End Patch");';
+  assert(ro('same', [js(patchJs + ' await tools.exec_command({ cmd: "make" })')]) === null, '同一次调用里先补丁后命令,算跑过');
+  assert(ro('same-before', [js('await tools.exec_command({ cmd: "ls" }); ' + patchJs)]), '同一次调用里命令在补丁前,应提醒');
 });
 
 // === 14. 专家卡同步:按内容比,不看 mtime(2026-11-05)===
