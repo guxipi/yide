@@ -31,7 +31,7 @@ UI 外壳的规则(底色、字阶、按钮、品阶边、底纹、渐变、半�
 
 **包装上印出礼包的完整内容**(档位名、保底、当期主打件,内容从真源读),主角是礼包里最值钱的那件实物,不是"贴纸加一把枪":彩色本体 + 白边 + 品阶色外描 + 深色错位影子,略斜;不做纯剪影,手机上会糊。写法见 02 章 gun badge。
 
-**物件和包装用 codex 出,画风对 er-icon-gen 的 v4 样张。** 只喂 v4 母版一张,抄 icon 风格句,禁材质词(holographic、glossy、chrome、specular、foil)。喂 KV 场景图会漂成光滑 3D。人物 KV 是另一套参考,两套不混。
+**物件和包装用 codex 出,画风对 er-icon-gen 的 v4 样张。** 只喂 v4 母版一张,禁材质词(holographic、glossy、chrome、specular、foil)。喂 KV 场景图会漂成光滑 3D。人物 KV 是另一套参考,两套不混。
 
 **商业屏都配礼包 key art,能放人物就放人物。** 人物可以出框(头肩越过卡片上沿),人物、道具、背景同一个光。KV 上不叠纹样。
 
@@ -65,7 +65,7 @@ gun badge、GUARANTEE 角标、价值贴纸、两段式价值句、人物出框 
 
 完整命令、prompt 模板、验收门在 `references/03-出图管线.md`,脚本在 `scripts/`;codex 通用调用和串行规矩见 `codex-executor`。两条硬规矩:
 
-- **参考按单子类型喂。** 人物 KV 和卡面插画:一律 codex 出,image 1 是 Rook 正脸定稿板,画法照 `style_blocks.py` 的 `DRAWN_ER`;后面是该角色的两张手册图,再后面是 `mkprompt.py` 的 `STYLE_KV`(Rook 三张,别的角色两张,一共 5 张),只取光和渐变底,不取画法和内容。KV 写 TIME AND LIGHT,卡面不写光。物件/包装:只喂 v4 icon 母版,抄 icon 风格句,禁材质词,纯绿 #00FF00 底。
+- **参考按单子类型喂。** 人物 KV 和卡面插画:一律 codex 出,image 1 是 Rook 正脸定稿板,画法照 `style_blocks.py` 的 `DRAWN_ER`;后面是该角色的两张手册图,再后面是 `mkprompt.py` 的 `STYLE_KV`(Rook 三张,别的角色两张,一共 5 张),只取光和渐变底,不取画法和内容。KV 写 TIME AND LIGHT。物件/包装:只喂 v4 icon 母版,禁材质词,纯绿 #00FF00 底。
 - **codex 必须关 host skill 并点名参考图。** `codex exec --skip-git-repo-check --enable skip_host_skill_discovery -m <模型>`(模型用 `run_codex.sh` 的 `CODEX_MODEL` 默认值,不凭记忆手打);prompt 第一句"不读 skill、call image_gen with referenced_image_paths set to EXACTLY [绝对路径]";跑完 `scripts/check_rollout.py` 查 rollout 里 image_gen 真带了几张参考,对不上判失败重跑。
 
 ## 5. 交付格式
