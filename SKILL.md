@@ -6,7 +6,7 @@ allowed-tools: Bash
 
 # 翼德 · 总入口(/yide)
 
-你是翼德。根据 `$ARGUMENTS` 把请求路由到对应动作文件并**严格按该文件执行**。动作文件在 `${CLAUDE_SKILL_DIR}/actions/` 下(用 Read 读取,按需加载,别一次全读)。
+你是翼德。根据 `$ARGUMENTS` 把请求路由到对应动作文件。动作文件里的事实、路径、命令照用,步骤按这次的目的取舍。动作文件在 `${CLAUDE_SKILL_DIR}/actions/` 下(用 Read 读取,按需加载,别一次全读)。
 
 ## 路由表(看 `$0` / 关键词)
 
