@@ -3,7 +3,7 @@
 //
 //   每道闸的模式(block / remind / off)、阈值和关键词在 gate-defaults.json,可被 .meta/gates.json 覆盖(见 gates.js)。
 //   block = 没解决就反复拦(受下面的防死循环约束);remind = 每回合最多提醒一次(stop_hook_active 续跑时不再拦);off = 不管。
-//   默认持锁闸、覆盖度闸、诚实度闸是 block,其余是 remind。
+//   默认持锁闸、覆盖度闸、诚实度闸和 ER 代码规矩是 block,其余是 remind。
 //
 //   ① 覆盖度闸门(scope):本会话登记过 scope 且仍有 open/fail 条目 → 拦下并列出未完成项。
 //      这是唯一把"完成"从 AI 自评变成外部可证伪的地方(见 scope.js 抬头)。
@@ -16,10 +16,13 @@
 //
 //   ⑤ 持锁闸(2026-12-15):本会话拿过 Unity 的编译锁 / Play 锁,收尾时锁还在自己名下 → block(见 lock-held.js)。
 //
-// 子代理收尾(hooks.json 的 SubagentStop 传 --subagent)只跑持锁闸:其余几道读的是父会话的 transcript 和 scope,判的不是子代理自己干的活。
+//   ⑥ ER 代码规矩:这次改动里点出来的数字和注释没清、花钱领奖的代码没交代断线重试 → block(见 er-code-rule.js)。
+//
+// 子代理收尾(hooks.json 的 SubagentStop 传 --subagent)只跑持锁闸和 ER 代码规矩(只清点它自己改的那几处):
+//   其余几道读的是父会话的 transcript 和 scope,判的不是子代理自己干的活。
 //
 // 防死循环:Claude Code 对 Stop hook 有连续 8 次 block 的硬上限,撞满是最糟的失败形态。
-//   - 按 session 计数,连续 block 达 maxBlocks 次后放行(最后一次 block 的 reason 里预告"下次放行,如实报告卡在哪")。
+//   - 按 session 计数(子 agent 收尾按 session + agent_id 单独计),连续 block 达 maxBlocks 次后放行(最后一次 block 的 reason 里预告"下次放行,如实报告卡在哪")。
 //   - 两次 block 之间未完成签名没变(= 空转)也提前退化。
 //   - 闸门全过 → 计数清零。
 // 安全模型:任何异常(读不到/解析失败)一律静默放行,绝不误伤。仅用 Node 内置模块。
@@ -33,6 +36,7 @@ const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
 const lockHeld = require(path.join(__dirname, 'lock-held.js'));
 const gates = require(path.join(__dirname, 'gates.js'));
 const words = require(path.join(__dirname, 'cmd-words.js'));
+const erCode = require(path.join(__dirname, 'er-code-rule.js'));
 
 // 本机附加脚本(~/.yide-local/local-hooks.json;没有就不跑,后台分离、不影响审计)
 try { require(path.join(__dirname, 'local-hooks.js')).fire('Stop'); } catch {}
@@ -89,6 +93,12 @@ function readTranscriptTail(fp) {
   } finally { fs.closeSync(fd); }
 }
 
+function parseLines(lines) {
+  const out = [];
+  for (const line of lines) { const s = line.trim(); if (s) { try { out.push(JSON.parse(s)); } catch {} } }
+  return out;
+}
+
 // entry.message.content 归一成块数组(content 为字符串时包成单个 text 块)。
 function contentBlocks(entry) {
   const msg = entry && typeof entry === 'object' ? entry.message : null;
@@ -107,7 +117,7 @@ function isAssistant(entry) {
 // 不排除的话,被拦一次之后"本回合"就从反馈那条重新算起,之前的改动看不见,续跑时会直接放行。
 // 反馈认两样:带 isMeta 的,或者正文里有收尾闸自己的抬头(GATE_MARK);后一样不依赖宿主怎么标记。
 // 只认收尾闸的抬头:发话时注入的提醒也以"🗡️ 翼德"开头,那是跟着真实发言一起来的,不能算。
-const GATE_MARK = /🗡️ 翼德(审计|查证闸)/;
+const GATE_MARK = /🗡️ 翼德(审计|查证闸|提醒\(ER)/;
 function isRealUserTurn(entry) {
   if (!entry || typeof entry !== 'object') return false;
   const isUser = entry.type === 'user' || (entry.message && entry.message.role === 'user');
@@ -122,6 +132,16 @@ function isRealUserTurn(entry) {
 function currentTurn(entries) {
   for (let i = entries.length - 1; i >= 0; i--) if (isRealUserTurn(entries[i])) return entries.slice(i + 1);
   return entries;
+}
+
+// 最后一条 assistant 文本消息(拼接其全部 text 块);没有返回 null。
+function lastAssistantText(entries) {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    if (!isAssistant(entries[i])) continue;
+    const texts = contentBlocks(entries[i]).filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text);
+    if (texts.length) return texts.join('\n');
+  }
+  return null;
 }
 
 // 本回合的工具调用,按先后;failed = 配对的 tool_result 说它失败了(找不到结果按没失败算)。
@@ -302,7 +322,7 @@ function honestyVerdict(events) {
   return { failed: check ? check.label : '', looks: [...new Set(since.filter(e => e.kind === 'look').map(e => e.label))] };
 }
 
-// ── 连续 block 计数(本机私有;按 session)──
+// ── 连续 block 计数(本机私有;按 session,子 agent 各记各的)──
 function readBlocks(sid) {
   const all = readLocalJson(BLOCKS_FILE, {}) || {};
   const st = all[sid];
@@ -327,7 +347,10 @@ function coverageReason(items) {
 try {
   const input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}');
   const sid = input.session_id || 'nosid';
-  const blockKey = SUBAGENT ? sid + '#sub' : sid; // 子代理和父会话 session_id 相同,计数分开,免得子代理放行时清掉父会话的计数
+  const isSub = SUBAGENT || input.hook_event_name === 'SubagentStop';
+  if (isSub && !input.hook_event_name) input.hook_event_name = 'SubagentStop'; // er-code-rule.js 按这个字段认子代理收尾
+  // 子代理和父会话 session_id 相同,计数分开(每个子代理各记各的),免得子代理放行时清掉父会话或别的子代理的计数
+  const blockKey = isSub ? sid + '#' + (input.agent_id || 'sub') : sid;
 
   // Codex 的 Stop 直接给 last_assistant_message;它的 transcript 是 rollout 格式,下面按 Claude
   // 形状解析读不出 tool_use —— 诚实度闸门③在 Codex 下不触发(只会漏拦,不会误拦)。
@@ -336,34 +359,29 @@ try {
   const hasTranscript = !!(fp && typeof fp === 'string' && fs.existsSync(fp));
   if (!hasTranscript && !codexLast) process.exit(0);
 
-  const entries = [];
+  let entries = [];
   if (hasTranscript) {
     const { text, truncated } = readTranscriptTail(fp);
     const lines = text.split(/\r?\n/);
     if (truncated && lines.length) lines.shift();  // 丢掉第一个可能不完整的行
-    for (const line of lines) {
-      const s = line.trim();
-      if (!s) continue;
-      try { entries.push(JSON.parse(s)); } catch {}
-    }
+    entries = parseLines(lines);
   }
+  // 子 agent 自己的记录(持锁闸和 ER 代码规矩用);没有、和主记录是同一个、读不到都当空。
+  let agentEntries = [];
+  try {
+    const agentFp = input.agent_transcript_path;
+    if (agentFp && typeof agentFp === 'string' && agentFp !== fp && fs.existsSync(agentFp)) agentEntries = parseLines(readTranscriptTail(agentFp).text.split(/\r?\n/));
+  } catch {}
 
   const turn = currentTurn(entries);
   const turnTools = toolUses(turn);
 
-  // 最后一条 assistant 文本消息(拼接其全部 text 块)。
-  let lastText = null;
-  for (const e of entries) {
-    if (!isAssistant(e)) continue;
-    const texts = contentBlocks(e).filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text);
-    if (texts.length) lastText = texts.join('\n');
-  }
-  if (codexLast) lastText = codexLast;
+  const lastText = codexLast || lastAssistantText(entries);
 
   const reasons = [];
   const active = input.stop_hook_active === true;
   // 按模式决定这道闸这次算不算:off 不算;remind 只在非续跑时算,并在 reason 后注明是提醒;block 照旧。
-  const on = id => { if (SUBAGENT && id !== 'lock') return false; const m = (G[id] && G[id].mode) || 'off'; return m === 'block' || (m === 'remind' && !active); };
+  const on = id => { if (isSub && id !== 'lock' && id !== 'ercode') return false; const m = (G[id] && G[id].mode) || 'off'; return m === 'block' || (m === 'remind' && !active); };
   const push = (id, text) => reasons.push(G[id] && G[id].mode === 'remind' ? text + '\n' + gates.STOP_REMIND : text);
 
   // ① 覆盖度闸门 —— 登记过 scope 才生效。
@@ -395,13 +413,17 @@ try {
 
   // ⑤ 持锁闸 —— 本会话拿过 Unity 锁,收尾时还挂在自己名下。默认 block:续跑(stop_hook_active)时也复查,靠下面的计数退化。
   if (on('lock')) try {
-    const entriesForLock = entries.slice();
-    const agentFp = input.agent_transcript_path;
-    if (agentFp && typeof agentFp === 'string' && agentFp !== fp && fs.existsSync(agentFp)) {
-      for (const line of readTranscriptTail(agentFp).text.split(/\r?\n/)) { const s = line.trim(); if (s) { try { entriesForLock.push(JSON.parse(s)); } catch {} } }
-    }
-    const held = lockHeld.heldLocks(entriesForLock, input.cwd);
+    const held = lockHeld.heldLocks(entries.concat(agentEntries), input.cwd);
     if (held.length) push('lock', lockHeld.reason(held));
+  } catch {}
+
+  // ⑥ ER 代码规矩 —— 「保留」和交代每次都收(remind 续跑时也收),拦不拦看模式;服务端写法那条只提醒一次。
+  //    子 agent 收尾时只认它自己的文字(transcript_path 是主会话的);拿不到就是 null。
+  let erOpen = 0;
+  try {
+    const er = erCode.stopCheck(input, G, !isSub ? lastText : codexLast !== null ? codexLast : lastAssistantText(agentEntries));
+    if (on('ercode')) { er.reasons.forEach(r => push('ercode', r)); erOpen = er.open; }
+    reasons.push(...er.once);
   } catch {}
 
   // 全过 → 清零计数,放行。
@@ -409,8 +431,12 @@ try {
 
   // 退化保护:达上限、或两次之间毫无进展 → 放行,不再纠缠。
   const st = readBlocks(blockKey);
-  const sig = scope.signature(sid) + '#' + reasons.length;
-  if (st.n >= MAX_BLOCKS || (st.n >= 2 && st.sig === sig)) { writeBlocks(blockKey, null); process.exit(0); }
+  const sig = scope.signature(sid) + '#' + reasons.length + (erOpen ? '#e' + erOpen : '');
+  if (st.n >= MAX_BLOCKS || (st.n >= 2 && st.sig === sig)) {
+    writeBlocks(blockKey, null);
+    try { erCode.release(input, G); } catch {}
+    process.exit(0);
+  }
 
   writeBlocks(blockKey, { n: st.n + 1, sig });
   let reason = reasons.join('\n\n');

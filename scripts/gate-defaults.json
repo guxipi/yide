@@ -60,5 +60,33 @@
       "source": "不用查|不要查|别查|不要调用|不要读|不用读|凭印象|随便聊|闲聊|只凭(你)?(此刻)?上下文",
       "flags": ""
     }
+  },
+  "ercode": {
+    "mode": "block",
+    "maxPreDenies": 2,
+    "okNumber": {
+      "source": "^(0|1|2|100|0\\.5)$",
+      "flags": ""
+    },
+    "mapEvidence": {
+      "source": "er-reuse-first|CapabilityMap",
+      "flags": "i"
+    },
+    "serverCall": {
+      "source": "\\b(CallEndpointAsync|CallModuleEndpointAsync|CallLenientAsync|CallOrNullAsync|CloudCodeManager\\.|CloudCodeService\\.)",
+      "flags": ""
+    },
+    "money": {
+      "source": "\\b(SpendBundleAsync|GrantBundleAsync|GrantItemsAsync|ConsumeAndGrantAsync|PlayerItemGrantService|PlayerItemConsumeService|LedgerService|EndpointLedger|LedgerTxStartedAsync|requestId|RequestId|ClanIntent|IntentKey|ServerAnswer)\\b",
+      "flags": ""
+    },
+    "moneyStated": {
+      "source": "断线|重试|重放|重发|requestId|幂等|idempot|replay|retry",
+      "flags": "i"
+    },
+    "serverStated": {
+      "source": "server\\.md|server-templates|五种|改自己的|花和领|改大家的|顺手报|CallOrNullAsync|CallLenientAsync|ServerAnswer|不合适|别的写法|其[它他]写法",
+      "flags": "i"
+    }
   }
 }
