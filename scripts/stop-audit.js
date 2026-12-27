@@ -3,7 +3,7 @@
 //
 //   每道闸的模式(block / remind / off)、阈值和关键词在 gate-defaults.json,可被 .meta/gates.json 覆盖(见 gates.js)。
 //   block = 没解决就反复拦(受下面的防死循环约束);remind = 每回合最多提醒一次(stop_hook_active 续跑时不再拦);off = 不管。
-//   默认持锁闸和覆盖度闸是 block,其余是 remind。
+//   默认持锁闸、覆盖度闸和 ER 代码规矩是 block,其余是 remind。
 //
 //   ① 覆盖度闸门(scope):本会话登记过 scope 且仍有 open/fail 条目 → 拦下并列出未完成项。
 //      这是唯一把"完成"从 AI 自评变成外部可证伪的地方(见 scope.js 抬头)。
@@ -15,6 +15,8 @@
 //       后面每个回合都白嫖那次证据直接放行。)
 //
 //   ⑤ 持锁闸(2026-12-15):本会话拿过 Unity 的编译锁 / Play 锁,收尾时锁还在自己名下 → block(见 lock-held.js)。
+//
+//   ⑥ ER 代码规矩:这次改动里点出来的数字和注释没清、花钱领奖的代码没交代断线重试 → block(见 er-code-rule.js)。
 //
 // 防死循环:Claude Code 对 Stop hook 有连续 8 次 block 的硬上限,撞满是最糟的失败形态。
 //   - 按 session 计数,连续 block 达 maxBlocks 次后放行(最后一次 block 的 reason 里预告"下次放行,如实报告卡在哪")。
@@ -31,6 +33,7 @@ const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
 const lockHeld = require(path.join(__dirname, 'lock-held.js'));
 const gates = require(path.join(__dirname, 'gates.js'));
 const words = require(path.join(__dirname, 'cmd-words.js'));
+const erCode = require(path.join(__dirname, 'er-code-rule.js'));
 
 // 本机附加脚本(~/.yide-local/local-hooks.json;没有就不跑,后台分离、不影响审计)
 try { require(path.join(__dirname, 'local-hooks.js')).fire('Stop'); } catch {}
@@ -272,13 +275,25 @@ try {
     if (held.length) push('lock', lockHeld.reason(held));
   } catch {}
 
+  // ⑥ ER 代码规矩 —— 「保留」和交代每次都收(remind 续跑时也收),拦不拦看模式;服务端写法那条只提醒一次。
+  let erOpen = 0;
+  try {
+    const er = erCode.stopCheck(input, G, lastText);
+    if (on('ercode')) { er.reasons.forEach(r => push('ercode', r)); erOpen = er.open; }
+    reasons.push(...er.once);
+  } catch {}
+
   // 全过 → 清零计数,放行。
   if (!reasons.length) { writeBlocks(sid, null); process.exit(0); }
 
   // 退化保护:达上限、或两次之间毫无进展 → 放行,不再纠缠。
   const st = readBlocks(sid);
-  const sig = scope.signature(sid) + '#' + reasons.length;
-  if (st.n >= MAX_BLOCKS || (st.n >= 2 && st.sig === sig)) { writeBlocks(sid, null); process.exit(0); }
+  const sig = scope.signature(sid) + '#' + reasons.length + (erOpen ? '#e' + erOpen : '');
+  if (st.n >= MAX_BLOCKS || (st.n >= 2 && st.sig === sig)) {
+    writeBlocks(sid, null);
+    try { erCode.release(input, G); } catch {}
+    process.exit(0);
+  }
 
   writeBlocks(sid, { n: st.n + 1, sig });
   let reason = reasons.join('\n\n');

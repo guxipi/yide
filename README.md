@@ -100,11 +100,13 @@ node scripts/install-codex.js
 
 ### 闸门模式(提醒为主，只在防事故和客观未完成处硬拦)
 
-翼德的闸门分三种模式:`block`(没解决就拦,Stop 闸反复拦但有次数上限)、`remind`(只提醒一次:动手前的闸拦一次，原样再提交同一个调用就放行;收尾的闸每回合最多拦一次，回应后就能收尾)、`off`(不管)。默认硬拦三处:`hook-rules.json` 里记下的红线规则、收尾时还挂着 Unity 锁(持锁闸)、本会话自己登记的 scope 还有没收敛的条目(覆盖度闸:check 过没过是客观的，拦到过为止，最多连拦 `maxBlocks` 次);改写闸、skill 闸、诚实度闸、查证闸默认都是 `remind`。
+翼德的闸门分三种模式:`block`(没解决就拦,Stop 闸反复拦但有次数上限)、`remind`(只提醒一次:动手前的闸拦一次，原样再提交同一个调用就放行;收尾的闸每回合最多拦一次，回应后就能收尾)、`off`(不管)。默认硬拦四处:`hook-rules.json` 里记下的红线规则、收尾时还挂着 Unity 锁(持锁闸)、本会话自己登记的 scope 还有没收敛的条目(覆盖度闸:check 过没过是客观的，拦到过为止，最多连拦 `maxBlocks` 次)、改 ER 游戏代码时的代码规矩(见下);改写闸、skill 闸、诚实度闸、查证闸默认都是 `remind`。
 
 阈值、关键词和模式的默认值在 `scripts/gate-defaults.json`。要改就在大脑里写 `.meta/gates.json`,只写想改的键，例如 `{"scope":{"mode":"remind"},"rewrite":{"lines":100}}`;正则写成 `{"source":"…","flags":"i"}`。文件缺失或写坏了就用默认值，单项写错只回落那一项(格式详见 `scripts/gates.js` 开头)。skill 闸的每条闸也可以自带 `"mode"`。
 
 诚实度闸的 `honesty.verifyCmd` 认的是真跑过的命令:命令先按 `&&`、`||`、`;`、`|`、换行拆段，剥掉 `cd`、`FOO=bar` 赋值、`env`/`time`/`npx` 和 `sh -c` 外壳，再从每段的命令词开头匹配(命令词取文件名、不分大小写，引号里的参数不算)。`echo npm test`、`# npm test` 这类只是文字里带关键词的不算跑过。覆盖时照样写正则，按同样的方式用。
+
+ER 代码规矩(`ercode`,脚本是 `scripts/er-code-rule.js`)只对带 `er-reuse-first` skill 的项目里 `Assets/Scripts`、`CloudCode/src` 下的 `.cs` 生效，一个 mode 管三处:改之前没查过能力地图就拦(最多 `maxPreDenies` 次);改之后点出这次改动的行里没名字的数和注释，带编号;收尾时没清的拦下，清掉或在回复里写「保留 n3: 原因」就放行，花钱领奖的代码还要交代断线重试。调服务端用哪种写法只提醒一次，不拦。不要就写 `{"ercode":{"mode":"off"}}`。
 
 不可撤销操作(`irreversible`)分两类，规则随插件发在 `scripts/irreversible-defaults.json`,和大脑自己的 `hook-rules.json` 并存(后者照旧永远硬拦):
 
