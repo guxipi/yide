@@ -1723,5 +1723,111 @@ t('16.16 容错:状态文件写坏不崩、不拦死', () => {
   }
 });
 
+// 16.17 起:复核发现的问题,一条一个
+const erRemind = () => ({ YIDE_HOME: gatesBrain({ ercode: { mode: 'remind' } }) });
+t('16.17 子 agent 写的「保留」要认:先看 last_assistant_message,没有就读它自己的记录;都没有就不叫它写', () => {
+  const f = erFile('Assets/Scripts/SubKeep.cs', 'void F() {\nMARK\n}\n');
+  erEdit(f, 'MARK', 'x = 360;\nMARK', 'sk', { agent_id: 'A' });
+  erEdit(f, 'MARK', 'y = 48;\nMARK', 'sk', { agent_id: 'B' });
+  erEdit(f, 'MARK', 'z = 49;\nMARK', 'sk', { agent_id: 'C' });
+  const sub = (id, extra) => erStop('sk', '保留 n1、n2、n3: 主会话写的不算', Object.assign({ hook_event_name: 'SubagentStop', agent_id: id }, extra));
+  const no = sub('A');
+  assert(no && /\[n1\]/.test(no) && !/「保留/.test(no), '拿不到它的文字就不提保留:' + no);
+  assert(/「保留 n1: 原因」/.test(sub('A', { last_assistant_message: '改好了。' }) || ''), '拿得到就提,编号是真的');
+  assert(/「保留/.test(sub('C', { last_assistant_message: '' }) || ''), '空文字不能退回去认主会话的');
+  assert(sub('A', { last_assistant_message: '改好了。\n保留 n1、n2: 产品定的窗口' }) === null, '写了就放行');
+  assert(!erState('sk').items.find(i => i.id === 'n2').kept, '不能替别的 agent 保留');
+  const own = writeTranscript('er-sk-own', [userText('改'), asstText('保留 n2: 产品定的窗口'), asstTool('Read', {})]);
+  assert(sub('B', { agent_transcript_path: own }) === null, '读它自己的记录');
+  assert(/\[n3\]/.test(erStop('sk', '好了。') || ''), '主会话照旧看到剩下的');
+});
+t('16.18 structuredPatch 里只变缩进的旧行不算改动', () => {
+  const f = erFile('Assets/Scripts/Indent.cs', 'void F() {\nif (ok) {\n  t = 0.35f; // 老注释\n  Wait(48);\n}\n}\n');
+  const p = postTool({ session_id: 'in', tool_name: 'Edit', tool_input: { file_path: f, old_string: 'a', new_string: 'b' },
+    tool_response: { structuredPatch: [{ lines: [' void F() {', '-t = 0.35f; // 老注释', '-Wait(360);', '+if (ok) {', '+  t = 0.35f; // 老注释', '+  Wait(48);', '+}'] }] } }, ER_ENV);
+  assert(/有 1 处要清/.test(p) && /:48/.test(p) && !/0\.35|老注释/.test(p), p);
+});
+t('16.19 remind:没清的和花钱领奖各只提醒一次,以后的回合不再说;新的照样提醒', () => {
+  const f = erFile('Assets/Scripts/Rem.cs', 'void F() {\nMARK\n}\n'), env = erRemind();
+  erEdit(f, 'MARK', 'x = 360; Buy(requestId);\nMARK', 'rm', null, env);
+  const r = erStop('rm', '好', null, env);
+  assert(r && /1 处没清/.test(r) && /花钱领奖/.test(r) && /这是提醒/.test(r), r);
+  assert(erStop('rm', '好', { stop_hook_active: true }, env) === null, '续跑不拦');
+  assert(erStop('rm', '聊天', null, env) === null && erStop('rm', '聊天', null, env) === null, '以后的回合不再说');
+  erEdit(f, 'MARK', 'y = 48;\nMARK', 'rm', null, env);
+  const n = erStop('rm', '好', null, env);
+  assert(n && /48/.test(n) && !/360|花钱领奖/.test(n), '新的只提新的:' + n);
+});
+t('16.20 不误报:自动属性初值、表达式体成员、「特性和声明同一行」上面的说明', () => {
+  const lint = c => er.lintSource('public class A {\n' + c + '\n}\n').map(f => f.kind + ':' + f.detail).join('|');
+  for (const c of ['public long X { get; set; } = 5000;', 'public int MaxHp { get; private set; } = 250;', 'public float Y { get; } = -3f;', 'public override int Priority => 10;', '[Tag] protected override float D => 0.35f;',
+    '// 移动速度\n[SerializeField] private float _speed;', '// 说明\n[Header("x")] public int Hp;']) assert(lint(c) === '', c + ' → ' + lint(c));
+  const bad = { 'list.Sort(x => 10);': 'num:10', 'f = () => 10;': 'num:10', 'public int P => Q(10);': 'num:10', 'void F() { x = 5000; }': 'num:5000', '// 说明\n[Tag] Do();': 'comment:// 说明' };
+  for (const [c, d] of Object.entries(bad)) assert(lint(c) === d, c + ' → ' + lint(c));
+});
+t('16.21 收尾连拦次数子 agent 各记各的:别人放行不会把它的计数清零,也不占主会话的', () => {
+  const f = erFile('Assets/Scripts/Cnt.cs', 'void F() {\nMARK\n}\n');
+  const ids = ['B', 'C0', 'C1', 'C2', 'C3'];
+  ids.forEach((id, i) => erEdit(f, 'MARK', `v${i} = ${40 + i};\nMARK`, 'cn', { agent_id: id }));
+  erEdit(f, 'MARK', 'w = 99;\nMARK', 'cn');
+  const sub = (id, active) => erStop('cn', '好', { hook_event_name: 'SubagentStop', agent_id: id, stop_hook_active: active });
+  let b = sub('B', false) ? 1 : 0;
+  for (const c of ids.slice(1)) { assert(sub(c, false) && sub(c, true), c + ' 自己的前两次都该拦'); sub(c, true); if (sub('B', true)) b++; }
+  assert(b === 2, 'B 该拦 2 次后放行,实际 ' + b);
+  assert(erStop('cn', '好') && erStop('cn', '好', { stop_hook_active: true }), '主会话的次数没被子 agent 用掉');
+});
+t('16.22 超长行、几万行连续注释不拖慢扫描', () => {
+  const timed = src => { const t0 = Date.now(); const n = er.lintSource(src).length; return [n, Date.now() - t0]; };
+  const nums = Array.from({ length: 1500 }, (_, i) => i + 3).join(',');
+  const [a, ta] = timed('class A {\nvoid F() {\nFoo(' + nums + ');\n}\n}\n');
+  assert(a === 0 && ta < 1000, '超长行跳过:' + a + ' 条 ' + ta + 'ms');
+  const [b, tb] = timed('class A {\nvoid F() {\n' + '// x = old();\n'.repeat(50000) + 'Do();\n}\n}\n');
+  assert(b === 50000 && tb < 1000, '5 万行注释:' + b + ' 条 ' + tb + 'ms');
+  assert(timed('class A {\n' + '// 说明\n\n'.repeat(3) + '[Tag]\npublic int X;\n}\n')[0] === 0, '一段说明每行都不报');
+});
+t('16.23 「保留」单独成行才认,编号可以带标记;复述示例、否定句、没原因不认;示例用真编号', () => {
+  const f = erFile('Assets/Scripts/Keep.cs', 'void F() {\nMARK\n}\n');
+  const why = '产品定的窗口时长';
+  const p = erEdit(f, 'MARK', 'a = 31;\nb = 32;\nMARK', 'kp');
+  assert(/「保留 n1: 原因」/.test(p), p);
+  const kept = text => {
+    const st = erState('kp'); st.items.forEach(i => { delete i.kept; delete i.let; }); er.saveState('kp', st);
+    const r = erStop('kp', text);
+    return [erState('kp').items.filter(i => i.kept).map(i => i.id + '=' + i.kept).join(), r];
+  };
+  for (const s of [`保留 n1: ${why}`, `- 保留 n1：${why}`, `**保留 n1**: ${why}`, `* **保留 n1:** ${why}`, '保留 `n1`: ' + why, `好了。\r\n  • 保留 [n1]：${why}\r\n`]) assert(kept(s)[0] === 'n1=' + why, s + ' → ' + kept(s)[0]);
+  assert(kept(`- 保留 n1,n2：${why}`)[0] === `n1=${why},n2=${why}`, '一行两个');
+  for (const s of ['我没有保留 n1: 已经改成常量了', '钩子说:在收尾回复里单独写一行「保留 n1: 原因」。', '保留 n1: 原因', '保留 n1: 原因」这一条就放行', '保留 n1: **好的**', '保留 n1:\n' + why]) assert(kept(s)[0] === '', s + ' → ' + kept(s)[0]);
+  assert(/「保留 n2: 原因」/.test(kept(`保留 n1: ${why}`)[1] || ''), '收尾的示例用没清的第一个');
+});
+t('16.24 改之前:把查地图交给子 agent 算查过;Codex 只删文件不拦,同一补丁还改别的照拦', () => {
+  const f = erFile('Assets/Scripts/Look.cs');
+  const ev = (sid, tool, input) => ({ session_id: sid, tool_name: 'Edit', tool_input: { file_path: f }, transcript_path: writeTranscript('erlook-' + sid, [asstTool(tool, input)]) });
+  for (const n of ['Task', 'Agent']) assert(erPre(ev('lk' + n, n, { prompt: '在 .claude/skills/er-reuse-first/map 里找体力条' })) === null, n);
+  assert(erPre(ev('lkx', 'Task', { prompt: '写测试' })), '派了别的活不算');
+  const env = Object.assign({ CLAUDE_PROJECT_DIR: '' }, CODEX);
+  const cx = (sid, body) => erPre({ session_id: sid, cwd: ER, tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n' + body + '\n*** End Patch' }, transcript_path: path.join(TMP, 'nope') }, env);
+  const del = '*** Delete File: Assets/Scripts/Look.cs';
+  assert(cx('dl1', del) === null, '纯删除不拦');
+  assert(/New\.cs/.test(cx('dl2', del + '\n*** Add File: Assets/Scripts/New.cs\n+x') || ''), '还有新增的照拦');
+  assert(cx('dl3', del + '\n*** Update File: Docs/a.md\n+x') === null, '另外只改文档也不拦');
+});
+t('16.25 列表里一条最多 60 个字符;超过 500 字符的行不报不记', () => {
+  const nums = n => Array.from({ length: n }, (_, i) => i + 10).join(', ');
+  const f = erFile('Assets/Scripts/Long.cs', 'void F() {\nMARK\n}\n');
+  const p = erEdit(f, 'MARK', `Foo(${nums(60)});\nMARK`, 'lg');
+  const d = (/没名字的数:(.*)/.exec(p) || [])[1] || '';
+  assert(d.length === 61 && d.endsWith('…'), d.length + ' ' + d);
+  assert(erEdit(f, 'MARK', `Foo(${nums(200)});\nMARK`, 'lg') === '' && erState('lg').items.length === 1, '超长行不报不记');
+});
+t('16.26 ER 代码范围不分大小写', () => {
+  for (const r of ['assets/scripts/Core/A.cs', 'Assets/Scripts/A.CS', 'cloudcode/SRC/A.cs']) assert(er.isErCode(path.join(ER, r)), r);
+  for (const r of ['Assets/Scripts/x.G.CS', 'assets/plugins/x.cs']) assert(!er.isErCode(path.join(ER, r)), r);
+  assert(er.isTest(path.join(ER, 'Assets/Scripts/FooTests.CS')), '测试文件后缀大写也算测试');
+  const f = erFile('cloudcode/src/Low.cs', 'MARK\n');
+  erEdit(f, 'MARK', 'Do();', 'cs');
+  assert(erState('cs').server === 1, '服务端目录也不分大小写');
+});
+
 console.log(`\n结果:${pass} 过 / ${fail} 败` + (fail ? '  →  ' + fails.join(', ') : ''));
 process.exit(fail ? 1 : 0);

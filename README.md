@@ -106,7 +106,7 @@ node scripts/install-codex.js
 
 诚实度闸的 `honesty.verifyCmd` 认的是真跑过的命令:命令先按 `&&`、`||`、`;`、`|`、换行拆段，剥掉 `cd`、`FOO=bar` 赋值、`env`/`time`/`npx` 和 `sh -c` 外壳，再从每段的命令词开头匹配(命令词取文件名、不分大小写，引号里的参数不算)。`echo npm test`、`# npm test` 这类只是文字里带关键词的不算跑过。覆盖时照样写正则，按同样的方式用。
 
-ER 代码规矩(`ercode`,脚本是 `scripts/er-code-rule.js`)只对带 `er-reuse-first` skill 的项目里 `Assets/Scripts`、`CloudCode/src` 下的 `.cs` 生效，一个 mode 管三处:改之前没查过能力地图就拦(最多 `maxPreDenies` 次);改之后点出这次改动的行里没名字的数和注释，带编号;收尾时没清的拦下，清掉或在回复里写「保留 n3: 原因」就放行，花钱领奖的代码还要交代断线重试。调服务端用哪种写法只提醒一次，不拦。不要就写 `{"ercode":{"mode":"off"}}`。
+ER 代码规矩(`ercode`,脚本是 `scripts/er-code-rule.js`)只对带 `er-reuse-first` skill 的项目里 `Assets/Scripts`、`CloudCode/src` 下的 `.cs` 生效，一个 mode 管三处:改之前没查过能力地图就拦(最多 `maxPreDenies` 次);改之后点出这次改动的行里没名字的数和注释，带编号;收尾时没清的拦下，清掉或在回复里单独写一行「保留 n3: 原因」(编号换成实际的，原因至少 4 个字)就放行，花钱领奖的代码还要交代断线重试。子 agent 收尾只管它自己改的那几处，连拦次数也各记各的。调服务端用哪种写法只提醒一次，不拦。改成 `remind` 后，同一批没清的收尾只提醒一次，以后的回合不再提。不要就写 `{"ercode":{"mode":"off"}}`。
 
 不可撤销操作(`irreversible`)分两类，规则随插件发在 `scripts/irreversible-defaults.json`,和大脑自己的 `hook-rules.json` 并存(后者照旧永远硬拦):
 
