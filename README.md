@@ -67,19 +67,15 @@ node scripts/install-codex.js
 | `note` | 笔记 / 随手记 / 想法 | 随手记:录入 / 整理手机扔来的笔记 / 查询 |
 | `gaotapi` | 搞他皮 / 蒸馏 / distill | 把某人/某块蒸馏成能召唤的**命名专家**(如 maxim),含 IP/诚实护栏 |
 | `experts` | 专家 / 用 <名> / 会诊 | 列出/召唤专家(`use maxim`)/ 推荐 / 多专家会诊 |
-| `prompt` | 提示词 / 存这条 | prompt 库:存 / 看 / 召回 / 升级成命令 |
-| `plan` | 计划 / 闭环造鸭 / 造鸭 / 回滚 | 闭环造鸭:几句话 → 对齐(镜头+线稿)→ 造 → 引擎验到全绿 → 交付可玩切片;失败一键回滚 |
 | `mockup` | 线稿 / wireframe / 画界面 | 出可批注 HTML 线稿确认布局(点区域→弹框→一键「复制反馈给翼德」) |
-| `ui` | 摆UI / 调界面 / 对齐 | 在 Unity 里摆 / 对齐 / 搭 uGUI(已接 Coplay/Unity MCP,引擎里直接摆):截图自检循环 + 锚点纪律 + 事件接线(通用,自动读项目约定) |
 | `storyboard` | 分镜 / 运镜 / 分镜头 | 从描述出俯视分镜 HTML(取景框+运镜箭头+空间元素)确认运镜/空间/时序,可手绘批注导出 PNG |
-| `docs` | 项目文档 / 吸收文档 / 文档管理 | Confluence 导出/增量 → 蒸成精简 `CLAUDE.md`(每次会话自动读)→ 7 天懒同步 |
 | `playtest` | 冻帧标注 / 标注 / 试玩反馈 | Unity 按 F8 冻帧 + 抓命中元素/上下文 + 录音/打字 → 本地转写 → 带定位问题清单 → 联合优化回流 |
 | `voice` | 语音 / 语音输入 / 听写 / 口述 | Rider 终端全局热键(默认 Ctrl+F9)说中文 → 复用 Google STT 流式转写 → 自动键入当前光标(Claude Code 输入框),审一眼再回车(Windows) |
 | `zhanji` | 战绩 / stats | 看连斩 / 打卡链 / 三国称号(extraction 个人项目彩蛋) |
 | `polish` | 打磨 / 打磨一屏 / refine / 精修 | 把一屏推到成品级:竞品调研 → 写表 → 弹窗拍板 → 方案 → 分片施工 → 亲眼验收 → 回填 |
 | `doctor` | 体检 / 诊断 / 自检 | 一屏自诊断(大脑指针 / hook / skill 预算 / Unity SmartMerge)+ 每项修复指引 |
 
-说"翼德 记一下…/简报/整理/测试/蒸馏/用 maxim/起个计划"等自然语言也能触发。单入口 + 按需加载 = 不占上下文。
+说"翼德 记一下…/简报/整理/测试/蒸馏/用 maxim"等自然语言也能触发。单入口 + 按需加载 = 不占上下文。
 
 ## 数据安全:代码 / 数据分离
 
@@ -100,13 +96,13 @@ node scripts/install-codex.js
 
 ### 闸门模式(提醒为主，只在防事故和客观未完成处硬拦)
 
-翼德的闸门分三种模式:`block`(没解决就拦,Stop 闸反复拦但有次数上限)、`remind`(只提醒一次:动手前的闸拦一次，原样再提交同一个调用就放行;收尾的闸每回合最多拦一次，回应后就能收尾)、`off`(不管)。默认硬拦四处:`hook-rules.json` 里记下的红线规则、收尾时还挂着 Unity 锁(持锁闸)、本会话自己登记的 scope 还有没收敛的条目(覆盖度闸:check 过没过是客观的，拦到过为止，最多连拦 `maxBlocks` 次)、改 ER 游戏代码时的代码规矩(见下);改写闸、skill 闸、诚实度闸、查证闸默认都是 `remind`。
+翼德的闸门分三种模式:`block`(没解决就拦,Stop 闸反复拦但有次数上限)、`remind`(只提醒一次:动手前的闸拦一次，原样再提交同一个调用就放行;收尾的闸每回合最多拦一次，回应后就能收尾)、`off`(不管)。默认硬拦五处:`hook-rules.json` 里记下的红线规则、收尾时还挂着 Unity 锁(持锁闸)、本会话自己登记的 scope 还有没收敛的条目(覆盖度闸:check 过没过是客观的，拦到过为止，最多连拦 `maxBlocks` 次)、改过代码又没有检查支持的完成声明(诚实度闸)、改 ER 游戏代码时的代码规矩(见下);改写闸、skill 闸、查证闸默认都是 `remind`。
 
 阈值、关键词和模式的默认值在 `scripts/gate-defaults.json`。要改就在大脑里写 `.meta/gates.json`,只写想改的键，例如 `{"scope":{"mode":"remind"},"rewrite":{"lines":100}}`;正则写成 `{"source":"…","flags":"i"}`。文件缺失或写坏了就用默认值，单项写错只回落那一项(格式详见 `scripts/gates.js` 开头)。skill 闸的每条闸也可以自带 `"mode"`。
 
-诚实度闸的 `honesty.verifyCmd` 认的是真跑过的命令:命令先按 `&&`、`||`、`;`、`|`、换行拆段，剥掉 `cd`、`FOO=bar` 赋值、`env`/`time`/`npx` 和 `sh -c` 外壳，再从每段的命令词开头匹配(命令词取文件名、不分大小写，引号里的参数不算)。`echo npm test`、`# npm test` 这类只是文字里带关键词的不算跑过。覆盖时照样写正则，按同样的方式用。
+诚实度闸只看一件事：这一回合改过代码、最后一段话又说测试通过或已验证之类，那么最后一次改动之后要有一条检查，而且最近的那条没有失败，否则拦。`ls`、`cat`、`git status` 这类看一眼的命令和派子代理不算检查，其余命令都算；也可以照实写哪部分没有验证，写了就放行。
 
-ER 代码规矩(`ercode`,脚本是 `scripts/er-code-rule.js`)只对带 `er-reuse-first` skill 的项目里 `Assets/Scripts`、`CloudCode/src` 下的 `.cs` 生效，一个 mode 管三处:改之前没查过能力地图就拦(最多 `maxPreDenies` 次);改之后点出这次改动的行里没名字的数和注释，带编号;收尾时没清的拦下，清掉或在回复里单独写一行「保留 n3: 原因」(编号换成实际的，原因至少 4 个字)就放行，花钱领奖的代码还要交代断线重试。子 agent 收尾只管它自己改的那几处，连拦次数也各记各的。调服务端用哪种写法只提醒一次，不拦。改成 `remind` 后，同一批没清的收尾只提醒一次，以后的回合不再提。不要就写 `{"ercode":{"mode":"off"}}`。
+ER 代码规矩(`ercode`,脚本是 `scripts/er-code-rule.js`)只对带 `er-reuse-first` skill 的项目里 `Assets/Scripts`、`CloudCode/src` 下的 `.cs` 生效，一个 mode 管三处:改之前没查过能力地图就拦(最多 `maxPreDenies` 次);改之后点出这次改动的行里没名字的数和注释，带编号;收尾时没清的拦下，清掉或在回复里单独写一行「保留 n3: 原因」(编号换成实际的，原因至少 4 个字)就放行，花钱领奖的代码还要交代断线重试。子 agent 收尾只跑持锁闸和这一道，只管它自己改的那几处，连拦次数也各记各的。调服务端用哪种写法只提醒一次，不拦。改成 `remind` 后，同一批没清的收尾只提醒一次，以后的回合不再提。不要就写 `{"ercode":{"mode":"off"}}`。
 
 不可撤销操作(`irreversible`)分两类，规则随插件发在 `scripts/irreversible-defaults.json`,和大脑自己的 `hook-rules.json` 并存(后者照旧永远硬拦):
 
@@ -138,12 +134,12 @@ yide/
 ├── .claude-plugin/{plugin.json, marketplace.json}
 ├── SKILL.md                 # 单一 /yide 入口(派发)
 ├── skills/                  # 翼德托管的项目层 skill(自动发现,/yide:<名> 命名空间;v0.30.0 起)
-├── actions/                 # 按需加载:onboard/record/brief/consolidate/update/qa/review/note/distill/experts/prompts/plan/mockup/ui/storyboard/docs/playtest/voice/zhanji/polish/doctor
+├── actions/                 # 按需加载:onboard/record/brief/consolidate/update/qa/review/note/distill/experts/mockup/storyboard/playtest/voice/zhanji/polish/doctor
 ├── hooks/hooks.json         # exec 形式(Windows-safe)
 ├── scripts/*.js             # 全 Node,无第三方依赖
 ├── templates/brain/         # onboard 时复制到 ~/.yide
 ├── templates/qa/            # bug SOP / 报告模板 / EvidenceCapture.cs
-└── integrations/            # 可选:telegram(随手记)/ unity-mcp(看 Editor)/ android(真机取证)/ confluence(项目文档)/ playtest-capture(冻帧标注+本地转写)/ voice-prompt(语音喂 prompt)/ unity-smartmerge(场景和 prefab 合并)
+└── integrations/            # 可选:telegram(随手记)/ unity-mcp(看 Editor)/ android(真机取证)/ playtest-capture(冻帧标注+本地转写)/ voice-prompt(语音喂 prompt)/ unity-smartmerge(场景和 prefab 合并)
 ```
 
 ## 跨平台 / Windows
@@ -155,14 +151,11 @@ yide/
 ---
 
 ## ✅ 验证状态(诚实)
-**已验证**(`npm test` 全套回归 / 实跑 / 渲染截图 / 查官方文档):PreToolUse 放行·拦截·adb 门控·换行切分·危险 flag·PowerShell·MCP 整词匹配、resolve 分层去重·软上限、索引自愈、charter 注入、注入体量(`npm run audit` / `audit:real`)、migrate 加文件·清理·打戳、大脑完整性哨兵·冲突副本巡检、本机私有状态·原子写、session-health 阈值、线稿/QA 报告 HTML 渲染与交互、`CLAUDE.md` 自动加载机制、skill 描述触发安全、文档一致性。
+**已验证**(`npm test` 全套回归 / 实跑 / 渲染截图 / 查官方文档):PreToolUse 放行·拦截·adb 门控·换行切分·危险 flag·PowerShell·MCP 整词匹配、resolve 分层去重·软上限、charter 注入、注入体量(`npm run audit` / `audit:real`)、migrate 加文件·清理·打戳、大脑完整性哨兵·冲突副本巡检、本机私有状态·原子写、session-health 阈值、线稿/QA 报告 HTML 渲染与交互、`CLAUDE.md` 自动加载机制、skill 描述触发安全、文档一致性。
 
 **⚠️ 尚未在真实环境端到端验证**(需勾哥在真机/真项目各跑一遍,验一项划一项):
-- 闭环造鸭:几句话 → 引擎里可玩切片(需真 Unity + Coplay)
 - 安卓真机 QA:EvidenceCapture + `adb pull` + SOP 报告(需真安卓设备)
-- 项目文档管理:Confluence 导出 → 解压 → 蒸成 `CLAUDE.md` → 自动读(需真 Confluence)
 - 角色镜头 `use architect` 在真会话能否召唤(需真 Claude Code 会话)
-- 一键回滚"整段撤"(需真闭环跑一次)
 - Playtest 冻帧标注:F8 冻帧+抓命中元素/上下文+marker 落盘、非 Play 截窗、Google Cloud STT(Chirp 3)流式转写**均已真机验证通过**;仅"扫 marker → 联合优化修复回流"整链待一次真实 session 端到端验
 - 语音喂 prompt(`voice`):Rider 终端全局热键说中文 → 复用 Google STT 流式转写 → SendInput 自动键入 Claude Code 输入框。**整链需勾哥真 Windows 端到端验**(全局热键捕获 / 麦克风 / 出中文 / Unicode 注入打进终端这四环);代码逻辑就绪,翼德未在真机跑过
 

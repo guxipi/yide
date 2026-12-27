@@ -13,7 +13,6 @@
 //     覆盖时只写要改的那一类,例如 {"irreversible":{"destructive":{"mode":"off"}}}。规则本身在 irreversible-defaults.json。
 //   - 数字阈值:非负有限数。
 //   - 正则:{"source": "<JS 正则源码,反斜杠按 JSON 转义写两遍>", "flags": "i"};覆盖时也可只写一个字符串,flags 沿用默认。
-//     honesty.verifyCmd 例外地从每段命令的开头匹配(stop-audit.js 先拆段、剥外壳,引号里的参数不算),写的时候不用加 ^。
 //   - ercode(ER 代码规矩,见 er-code-rule.js)一个 mode 管改之前、改之后、收尾三处。
 // 容错:覆盖文件缺失/读不了/不是合法 JSON → 全用默认;单个正则编译不过、数字不合法 → 只这一项回落默认;
 //   mode 不合法 → 回落默认 mode。默认文件本身读不了(装坏了)→ 所有闸门当 off(只会漏拦,不会误拦)。永不抛错。

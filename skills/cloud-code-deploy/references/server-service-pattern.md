@@ -1,16 +1,14 @@
 # Server-Integrated Service Pattern
 
-This skill documents the standard pattern for creating Unity services that integrate with UGS CloudCode for server-validated operations with offline support.
+This skill documents the standard pattern for creating Unity services that integrate with UGS CloudCode for server-validated operations.
 
 ## Overview
 
 When building game services that require server validation (e.g., inventory, economy, progression), use this pattern to:
 - Maintain server authority for critical operations (currency, item deletion)
-- Provide optimistic updates for UX-critical operations (equipment changes)
-- Queue optimistic operations and sync them on reconnect
-- Handle conflicts gracefully with rollback capabilities
+- Treat server data as authoritative on conflict
 
-> **ER 现行规矩以 vault 为准**:`01 - 星际拓荒重构/025_服务器运维手册/AI记忆/现行口径_服务端与发版.md`(「玩家数据安全」「服务端权威和防作弊」两节)。和本文冲突时照它:服务端写入一律 `context.ServiceToken`,客户端不直连写存档 / 货币;背包、任务 / 成就这类以服务端为真源,客户端只发请求和证据;主页 / 基地 / 商店 / 背包断网时全屏转圈挡操作,不做离线排队(下面的 OperationQueue 只适用于已有的乐观路径,新服务别靠它支持离线玩)。部署和验证步骤见 `cloud-code-deploy`。
+> **ER 现行规矩以 vault 为准**:`01 - 星际拓荒重构/025_服务器运维手册/AI记忆/现行口径_服务端与发版.md`(「玩家数据安全」「服务端权威和防作弊」两节)。和本文冲突时照它:服务端写入一律 `context.ServiceToken`,客户端不直连写存档 / 货币;背包、任务 / 成就这类以服务端为真源,客户端只发请求和证据;主页 / 基地 / 商店 / 背包断网时全屏转圈挡操作,不做离线排队。部署和验证步骤见 `cloud-code-deploy`。
 
 ## Architecture
 
@@ -21,13 +19,7 @@ When building game services that require server validation (e.g., inventory, eco
 │  [YourService]                                              │
 │    ├── Local state (runtime cache)                          │
 │    ├── UnityEvents for UI binding                           │
-│    ├── Server-first methods (async, requires online)        │
-│    └── Optimistic methods (local + queue for sync)          │
-├─────────────────────────────────────────────────────────────┤
-│  [OperationQueue]                                           │
-│    ├── Persisted to PlayerPrefs                             │
-│    ├── Survives app restarts                                │
-│    └── Batched sync on reconnect                            │
+│    └── Server-first methods (async, requires online)        │
 ├─────────────────────────────────────────────────────────────┤
 │  [CloudCodeManager]                                         │
 │    ├── Wrapper methods for CloudCode calls                  │
@@ -79,29 +71,6 @@ public async Task<ResultType> OperationAsync(params)
 }
 ```
 
-### Optimistic Operations
-Use for UX-critical operations that can be rolled back:
-- Equipment changes
-- UI preferences
-- Non-economic state changes
-
-```csharp
-public void OperationOptimistic(params)
-{
-    // 1. Store rollback data
-    var previousState = CaptureState();
-
-    // 2. Apply immediately (no await)
-    ApplyLocalChanges();
-
-    // 3. Queue for server sync
-    _operationQueue.Enqueue(operation);
-
-    // 4. Fire events
-    OnOperationComplete?.Invoke();
-}
-```
-
 ## Data Version Tracking
 
 Track server data versions to detect conflicts:
@@ -119,11 +88,6 @@ if (serverVersion > localVersion)
 {
     // Accept server data
     ApplyServerState(response);
-}
-else if (localVersion > serverVersion && hasPendingOps)
-{
-    // Sync pending operations
-    await SyncPendingOperationsAsync();
 }
 ```
 
@@ -197,12 +161,9 @@ public async Task<ResultType> Operation(IExecutionContext context, params)
 ### Network Errors
 - Show network popup via CloudCodeManager.EnsureOnlineAsync()
 - User can retry or cancel
-- Queue operations for later if appropriate
 
 ### Conflict Resolution
 - Server data is authoritative
-- Client state rolls back on conflict
-- Fire OnOperationRolledBack event for UI feedback
 
 ### Validation Errors
 - Return descriptive error messages
@@ -216,7 +177,6 @@ When implementing a new server-integrated service:
 | File | Location | Purpose |
 |------|----------|---------|
 | `[Service].cs` | `Assets/Scripts/Core/Services/[Domain]/` | Main service with sync methods |
-| `[Service]OperationQueue.cs` | Same folder | Operation queue (existing optimistic paths only, see the ER note at the top) |
 | `[Domain]Endpoints.cs` | `CloudCode/src/ExtractionCloudCode/Endpoints/` | Server endpoints |
 | `[Domain]Models.cs` | `CloudCode/src/ExtractionCloudCode/Models/` | Request/response types |
 | `CloudCodeManager.cs` | Modify | Add wrapper methods |
@@ -228,6 +188,5 @@ When implementing a new server-integrated service:
 
 Reference implementation:
 - `Assets/Scripts/Core/Services/Items/PersistentInventoryService.cs`
-- `Assets/Scripts/Core/Services/Items/InventoryOperationQueue.cs`
 - `CloudCode/src/ExtractionCloudCode/Endpoints/InventoryEndpoints.cs`
 - `CloudCode/src/ExtractionCloudCode/Models/InventoryModels.cs`

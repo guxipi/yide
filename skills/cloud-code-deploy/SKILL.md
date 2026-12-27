@@ -7,7 +7,7 @@ description: 改和部署 Extraction 的 UGS Cloud Code 服务端模块,动 Clou
 
 把服务端代码改对、编对、部署上,且知道"怎么和服务器代码协作"。"端点有响应"**只证明端点跑了、没证明 CloudSave 真持久化**(详见下「血泪前提」),先读那一节,它是 cloud 到底有没有真工作的根。
 
-> 架构怎么设计(server-first / optimistic / operation queue / version tracking)读 `references/server-service-pattern.md`。本 skill 只管:**改了之后怎么编、怎么部、怎么确认部上了(且没在假成功)。** 服务端这块勾哥定的规矩(部署红线和部署树、玩家数据安全、禁写策略、服务端权威和防作弊、发版热更)全文在 vault `01 - 星际拓荒重构/025_服务器运维手册/AI记忆/现行口径_服务端与发版.md`,改服务端前读全文;下面只写操作步骤,规矩只留一句加指针。
+> 架构怎么设计(server-first / version tracking)读 `references/server-service-pattern.md`。本 skill 只管:**改了之后怎么编、怎么部、怎么确认部上了(且没在假成功)。** 服务端这块勾哥定的规矩(部署红线和部署树、玩家数据安全、禁写策略、服务端权威和防作弊、发版热更)全文在 vault `01 - 星际拓荒重构/025_服务器运维手册/AI记忆/现行口径_服务端与发版.md`,改服务端前读全文;下面只写操作步骤,规矩只留一句加指针。
 
 ---
 
