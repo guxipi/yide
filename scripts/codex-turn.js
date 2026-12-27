@@ -67,4 +67,4 @@ function readCodexTurn(fp) {
   } catch { return null; }
 }
 
-module.exports = { readCodexTurn };
+module.exports = { readCodexTurn, readTail };

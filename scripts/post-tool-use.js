@@ -2,6 +2,7 @@
 // 翼德 PostToolUse hook(把关):写/改文件后,
 //   ① 若是 .cs:按 Unity best practice lint;
 //   ② 改到通用件(很多地方在用的代码):告诉模型谁在用,见 shared-remind.js;
+//   ③ 改到 ER 游戏代码:点出这次改动里没名字的数和注释,见 er-code-rule.js;
 //   (已退役 2026-07-25)按 scope 浮现 lessons —— 实测几乎从不命中,见 CHANGELOG v0.57.0;
 // 都作为 advisory 喂给模型(非阻断)。带去重,避免刷屏。仅用 Node 内置模块。
 'use strict';
@@ -13,6 +14,8 @@ const host = require(path.join(__dirname, 'host.js'));
 const { readLocalJson, writeLocalJson } = require(path.join(__dirname, 'store.js'));
 const { lint } = require(path.join(__dirname, 'lint-unity.js'));
 const { sharedRemind, RULE: SHARED_RULE } = require(path.join(__dirname, 'shared-remind.js'));
+const erCode = require(path.join(__dirname, 'er-code-rule.js'));
+const gates = require(path.join(__dirname, 'gates.js'));
 
 function out(ctx) {
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: ctx } }));
@@ -37,6 +40,10 @@ try {
   const base = host.projectDir(input);
   const touched = (input.tool_input._yideFiles || [fp]).map(f => path.resolve(base, f));
   const shared = sharedRemind(input, touched.filter(f => !muted(SHARED_RULE, f.replace(/\\/g, '/'))));
+
+  // ③ ER 代码规矩
+  let er = '';
+  try { er = erCode.postCheck(input, touched, gates.load()); } catch {}
 
   // ① Unity lint(仅 .cs;带 Unity 版本 gating 过时 API;按 expertLevel 过滤;只看本次改动的行)
   let findings = [];
@@ -64,7 +71,7 @@ try {
     }
     findings = findings.filter(f => !muted(f.rule, fpn));
   }
-  const done = msg => { const all = [shared, msg].filter(Boolean).join('\n\n'); if (all) out(all); process.exit(0); };
+  const done = msg => { const all = [shared, msg, er].filter(Boolean).join('\n\n'); if (all) out(all); process.exit(0); };
   if (!findings.length) done('');
 
   // 去重:同文件、同一组 findings 只提醒一次
