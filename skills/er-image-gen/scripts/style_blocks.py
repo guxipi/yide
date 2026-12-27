@@ -4,8 +4,8 @@
 
 两种单子(SKILL.md 第 1 节):
   定稿 = job 里有 anchor:画法锚当 image 1,套画法段(有人的图 DRAWN_ER,硬物 DRAWN_HARD),palette、light 必填。
-  探索 = job 里不写 anchor:不套画法段,palette、light 可省(省了就不出那一段),
-        方向写在 "style" 里原样成段;refs 照样可以喂,角色句不提画法锚。
+  探索 = job 里不写 anchor:不套画法段,除了 name,内容字段全部可省(省了就不出那一段);
+        整段正文可以自己写在 "style" 里,原样进工单;refs 的 kind 和说明、size 也可以自己写。
 
 用法一(别的脚本取句子):
     sys.path.insert(0, <yide>/skills/er-image-gen/scripts); from style_blocks import DRAWN_ER, role, head
@@ -14,7 +14,7 @@
     job.json = [{"name": "S4-a", "size": "portrait",
                  "what": "一句话:这张图是什么、画面里在发生什么",
                  "anchor": "<画法锚图的绝对路径>",                     # 定稿写,永远是 image 1;探索不写。有 ER 角色的图 = Rook 正脸定稿板(ANCHOR_ER),画谁都是它;硬物 = mo.co 官方 KV
-                 "style": "探索时自己提的方向,用自己的话写",            # 只对探索,可省;原样成一段
+                 "style": "探索时自己写的方向或整段正文",               # 只对探索,可省;原样进工单
                  "refs": [["<路径>", "film", "只取什么"],               # kind: film / model / bible / sheet / base / finish / backdrop
                           ["<路径>", "model", "这是谁、有哪些部件和本色"]],
                  "layout": "机位、主体位置和大小、安全带",
@@ -99,8 +99,9 @@ def head(refs, out, size):
 
 
 def role(kind, k, note="", a=1, hard=False):
-    # a=None:探索单,没有画法锚
-    return (ROLE_FREE if not a else ROLE_HARD if hard else ROLE)[kind].format(k=k, a=a, note=note.strip()).replace("  ", " ")
+    # a=None:探索单,没有画法锚;不认识的种类用一句中性的角色句
+    line = ROLE_FREE.get(kind, "Image {k}: reference. {note}") if not a else (ROLE_HARD if hard else ROLE)[kind]
+    return line.format(k=k, a=a, note=note.strip()).replace("  ", " ")
 
 
 def build(job):
@@ -127,22 +128,21 @@ def build(job):
 
 
 def build_free(job):
-    # 探索单:方向由模型自己提,这里只拼工具要的头和用户给的内容,不加画法段
+    # 探索单:方向由模型自己提,这里只拼工具要的头和 job 里写了的内容
     refs = [r[0] for r in job.get("refs", [])]
     check_refs(job, refs)
-    roles = "\n".join(role(kind, i + 1, note, a=None) for i, (_, kind, note) in enumerate(job.get("refs", [])))
-    parts = [job["what"].strip()]
-    if job.get("style"):
-        parts.append(job["style"].strip())
-    if roles:
-        parts.append("WHAT EACH IMAGE GIVES:\n" + roles)
-    parts.append("LAYOUT: " + job["layout"].strip())
-    if job.get("palette"):
-        parts.append("PALETTE: " + job["palette"].strip())
-    if job.get("light"):
-        parts.append("LIGHT: " + job["light"].strip())
-    parts.append(leave_out(job))
-    return head([r.replace("\\", "/") for r in refs], job["name"], SIZE[job.get("size", "portrait")]) + "\n\n".join(parts) + "\n"
+    roles = []
+    for i, r in enumerate(job.get("refs", [])):
+        _, kind, note = (list(r) + ["", ""])[:3]
+        roles.append(role(kind, i + 1, note, a=None).strip())
+    parts = [job.get("what", "").strip(), job.get("style", "").strip(), "WHAT EACH IMAGE GIVES:\n" + "\n".join(roles) if roles else ""]
+    for key in ("layout", "palette", "light"):
+        if job.get(key):
+            parts.append(key.upper() + ": " + job[key].strip())
+    if job.get("leave_out"):
+        parts.append(leave_out(job))
+    size = job.get("size", "portrait")
+    return head([r.replace("\\", "/") for r in refs], job["name"], SIZE.get(size, size)) + "\n\n".join(p for p in parts if p) + "\n"
 
 
 def check_refs(job, refs):

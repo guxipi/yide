@@ -63,26 +63,16 @@ KV = ("WHAT THIS IS: key art for {what} in our mobile game shop.\n\n"
 
 # template C: horizontal top-up card face (monthly card, ad-free, lifetime)
 CARD = ("WHAT THIS IS: the printed face of a horizontal prepaid gift card for our mobile game shop ({what}).\n\n"
-        + KVSTY + "\n\n{roles}\n\n"
-        "STORY: {story}\n\n"
-        "COMPOSITION: {name} in the LEFT 55%, framed from the waist up, turned toward image right. The RIGHT 40% stays calm, because big UI text goes there. "
-        "The background is a simple {bg} backdrop with a few wide soft diagonal light bands, not a detailed scene.\n\n" + AVOID)
+        + KVSTY + "\n\n{roles}\n\n{body}"
+        "The right 40% of the card is left free for the big text the game adds later.\n\n" + AVOID)
+CARD_FIELDS = [('story', 'STORY'), ('comp', 'COMPOSITION'), ('prop', 'KEY PROP'), ('bg', 'BACKDROP'), ('light', 'TIME AND LIGHT'),
+               ('palette', 'PALETTE'), ('style', 'STYLE')]
 
-# template B: objects / packaging in er-icon-gen v4 style (packs, point cards, task icon grids)
-ICON = ("The provided reference image is the STYLE reference: match its exact art style (palette, outline weight, gloss, shading): "
-        "thick clean dark outline, soft inner shading, vibrant highly-saturated super-casual mobile-game icon rendering. "
-        "IGNORE its blue frames, its grid layout and its objects; draw only what is described below.\n\n"
+# template B: objects / packaging in er-icon-gen v4 style (packs, point cards, task icon grids); what it looks like is the job's desc
+ICON = ("Image 1 is our icon set: draw what is described below the way its icons are drawn.\n\n"
         "{desc}\n\n"
-        "Flat even lighting. Absolutely NO glow, NO sparkles, NO stars, NO particles, NO rim light, NO lens flare, NO motion blur, NO drop shadow.\n"
-        "PHONE READABILITY (very important): it must read instantly at 64 px on a phone. One bold main silhouette, at most two or three "
-        "large secondary parts, big flat color areas. NO fine patterns, NO mesh or grid textures, NO circuit lines, NO tiny screws, bolts "
-        "or rivets, NO small engraved details.\n"
-        "ABSOLUTELY NO TEXT ANYWHERE: no letters, numbers, logos, glyphs or fake writing. Blank areas stay plain single-color surfaces.\n"
-        "Background: one flat solid pure green #00FF00, no gradient, no floor, no frame.")
-PACK = ("OBJECT: a sealed booster card pack, front view, upright, filling about 85% of the image height with clean margin. "
-        "A puffy foil wrapper with zigzag crimped seals along the top and bottom edges, and a small round hang hole punched in the top seal. "
-        "Front face: {base} background printed with a few wide diagonal bands in {rays}, big simple shapes, "
-        "plus one wide plain {band} band across the lower fifth of the face left blank for a name. The center of the face has no object on it.")
+        "Each item is one clear subject that reads at small size on a phone. "
+        "The background is flat pure green #00FF00, keyed out later, and there is no text in the picture.")
 
 # template D: edits of an approved image (same file is the only reference, so the edit keeps identity)
 EDIT_HEAD = ("Use the built-in image_gen tool (not a CLI fallback) to EDIT the attached image. One image_gen call. Keep the exact same size ({size}), "
@@ -105,7 +95,7 @@ def allow_text(body, job):
 def build(job):
     k, n = job['kind'], job['name']
     if k == 'object':
-        desc = PACK.format(**job['pack']) if 'pack' in job else job['desc']
+        desc = job['desc']
         low = desc.lower()
         bad = [w for w in BANNED if w in low]
         if bad:
@@ -121,10 +111,8 @@ def build(job):
     f.setdefault('keep', 'same face, hair, outfit and gear')
     f['roles'] = bible_role(job['hero']).format(**f)
     if k == 'card':
-        body = CARD.format(**f)
-        if job.get('prop'):  # the product must read at a glance: key prop centred, ~45% card height, overlapping the hero
-            body = body.replace('not a detailed scene.', 'not a detailed scene. ' + job['prop'] + ' This key prop sits near the centre of the card, about 45% of the card height, overlapping the character.')
-        return head(refs, n, SIZE['landscape']) + allow_text(body, job)
+        f['body'] = ''.join(f'{label}: {job[key]}\n\n' for key, label in CARD_FIELDS if job.get(key))
+        return head(refs, n, SIZE['landscape']) + allow_text(CARD.format(**f), job)
     if k == 'kv':
         if not job.get('light'):
             sys.exit(f"{n}: kv jobs must state TIME AND LIGHT ('light') from the story")
