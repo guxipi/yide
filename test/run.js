@@ -1401,5 +1401,88 @@ t('local-hooks:没配置不跑;配了就后台拉起;脚本不存在跳过', () 
   } finally { try { fs.unlinkSync(cfg); } catch {} }
 });
 
+// === 15. 通用件提醒(shared-remind.js):项目里有名单脚本才查,同一会话同一个文件只说一次 ===
+// 假项目:名单脚本对名字带 Shared 的文件报一句,别的不出声;每跑一次在 runs.txt 记一行。
+const SHARED_PROJ = path.join(TMP, 'shared-proj');
+function sharedProj(body) {
+  fs.mkdirSync(path.join(SHARED_PROJ, 'Tools', 'CapabilityMap'), { recursive: true });
+  fs.mkdirSync(path.join(SHARED_PROJ, 'Assets'), { recursive: true });
+  fs.writeFileSync(path.join(SHARED_PROJ, 'Tools', 'CapabilityMap', 'who_uses.py'), body || [
+    'import os, sys',
+    'open(os.path.join(os.path.dirname(__file__), "runs.txt"), "a").write(sys.argv[2] + "\\n")',
+    'n = os.path.basename(sys.argv[2])',
+    'if sys.argv[1] == "--remind" and "Shared" in n: sys.stdout.buffer.write((n + " 是通用件").encode("utf-8"))',
+  ].join('\n'));
+}
+const sharedRuns = () => { try { return fs.readFileSync(path.join(SHARED_PROJ, 'Tools', 'CapabilityMap', 'runs.txt'), 'utf8').trim().split('\n').length; } catch { return 0; } };
+function postTool(input, env) {
+  const raw = execFileSync('node', [path.join(SCRIPTS, 'post-tool-use.js')], { input: JSON.stringify(input), env: Object.assign({}, process.env, { CLAUDE_PROJECT_DIR: SHARED_PROJ }, env || {}), encoding: 'utf8' }).trim();
+  return raw ? JSON.parse(raw).hookSpecificOutput.additionalContext : '';   // 输出两段 JSON 会在这里解析失败
+}
+function editOf(name, sid, extra) {
+  const f = path.join(SHARED_PROJ, 'Assets', name);
+  if (!fs.existsSync(f)) fs.writeFileSync(f, 'class A { }\n');
+  return Object.assign({ session_id: sid, tool_name: 'Edit', tool_input: { file_path: f, old_string: 'a', new_string: 'class A { }' } }, extra || {});
+}
+t('15.1 通用件提醒:第一次改到就说,同会话同文件不重复查;换会话、换子 agent 各说一次;普通文件不出声也不重复查', () => {
+  sharedProj();
+  assert(/SharedA\.cs 是通用件/.test(postTool(editOf('SharedA.cs', 's1'))), '第一次应提醒');
+  assert(postTool(editOf('SharedA.cs', 's1')) === '', '同会话第二次不该再说');
+  assert(sharedRuns() === 1, '第二次不该再跑脚本');
+  assert(/通用件/.test(postTool(editOf('SharedA.cs', 's1', { agent_id: 'sub1' }))), '子 agent 应自己收到一次');
+  assert(/通用件/.test(postTool(editOf('SharedA.cs', 's2'))), '新会话应再说一次');
+  const n = sharedRuns();
+  assert(postTool(editOf('Plain.cs', 's1')) === '' && postTool(editOf('Plain.cs', 's1')) === '', '普通文件不出声');
+  assert(sharedRuns() === n + 1, '普通文件一个会话也只查一次');
+  assert(postTool(editOf('SharedNote.md', 's1')) === '' && sharedRuns() === n + 1, '不是 .cs 不查');
+});
+t('15.2 通用件提醒和 Unity lint 同时有:合成一段;lint 已经说过也不吞掉提醒', () => {
+  sharedProj();
+  const bad = 'async void Boot() { Do(); }';   // 默认档位会报的一条;吞异常那条对 test 路径不报
+  const f = path.join(SHARED_PROJ, 'Assets', 'SharedLint.cs');
+  fs.writeFileSync(f, 'using UnityEngine;\npublic class SharedLint : MonoBehaviour {\n' + bad + '\n}\n');
+  const ev = sid => ({ session_id: sid, tool_name: 'Edit', tool_input: { file_path: f, old_string: 'x', new_string: bad } });
+  const one = postTool(ev('l1'));
+  assert(/通用件/.test(one) && /翼德把关/.test(one), '两样都该在:' + one);
+  const two = postTool(ev('l2'));
+  assert(/通用件/.test(two) && !/翼德把关/.test(two), 'lint 去重后仍该有提醒:' + two);
+});
+t('15.3 通用件提醒:Codex 一个补丁改几个文件,每个都查', () => {
+  sharedProj();
+  editOf('SharedB.cs', 'c'); editOf('SharedC.cs', 'c'); editOf('PlainD.cs', 'c');
+  const command = '*** Begin Patch\n*** Update File: Assets/PlainD.cs\n+x\n*** Update File: Assets/SharedB.cs\n+x\n*** Update File: Assets/SharedC.cs\n+x\n*** End Patch';
+  const text = postTool({ session_id: 'c1', cwd: SHARED_PROJ, tool_name: 'apply_patch', tool_input: { command } }, { YIDE_HOST: 'codex', CLAUDE_PROJECT_DIR: '' });
+  assert(/SharedB/.test(text) && /SharedC/.test(text) && !/PlainD/.test(text), text);
+});
+t('15.4 通用件提醒:第一次查超时,下次改到再查一次;又超时就不再查', () => {
+  sharedProj();
+  const good = fs.readFileSync(path.join(SHARED_PROJ, 'Tools', 'CapabilityMap', 'who_uses.py'), 'utf8');
+  const slow = 'import time\n' + good.replace('n = os', 'time.sleep(20)\nn = os');
+  const fast = { YIDE_SHARED_BUDGET_MS: '900' };
+  sharedProj(slow);
+  assert(postTool(editOf('SharedA.cs', 'z1'), fast) === '', '超时不出声');
+  sharedProj(good);
+  assert(/通用件/.test(postTool(editOf('SharedA.cs', 'z1'))), '超时过一次,下次应再查');
+  sharedProj(slow);
+  postTool(editOf('SharedA.cs', 'z2'), fast); postTool(editOf('SharedA.cs', 'z2'), fast);
+  sharedProj(good);
+  assert(postTool(editOf('SharedA.cs', 'z2')) === '', '连着两次超时后不再查');
+});
+t('15.5 通用件提醒容错:没有名单脚本、脚本报错、没有会话 id → 不出声不崩;gatekeeper 可按路径静音', () => {
+  const f = path.join(TMP, 'SharedElsewhere.cs'); fs.writeFileSync(f, 'class A { }\n');
+  assert(postTool({ session_id: 'e0', tool_name: 'Edit', tool_input: { file_path: f, new_string: 'class A { }' } }) === '', '没有脚本的项目不该出声');
+  sharedProj('import sys\nprint("半句")\nsys.exit(3)');
+  assert(postTool(editOf('SharedA.cs', 'e1')) === '', '脚本失败不该把半截输出给模型');
+  sharedProj();
+  assert(postTool(editOf('SharedA.cs', undefined)) === '', '没有会话 id 没法去重,不出声');
+  const gk = path.join(BRAIN, '.meta', 'gatekeeper.json');
+  const old = fs.existsSync(gk) ? fs.readFileSync(gk, 'utf8') : null;
+  fs.writeFileSync(gk, JSON.stringify({ suppressed: [{ rule: 'shared-part', glob: '**/SharedA.cs' }] }));
+  try {
+    assert(postTool(editOf('SharedA.cs', 'e2')) === '', '静音的路径不该出声');
+    assert(/通用件/.test(postTool(editOf('SharedB.cs', 'e2'))), '别的路径照常');
+  } finally { if (old === null) fs.unlinkSync(gk); else fs.writeFileSync(gk, old); }
+});
+
 console.log(`\n结果:${pass} 过 / ${fail} 败` + (fail ? '  →  ' + fails.join(', ') : ''));
 process.exit(fail ? 1 : 0);
