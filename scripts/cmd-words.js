@@ -196,4 +196,4 @@ function canonical(cmd, dropQuoted) {
   return parts.join(' ');
 }
 
-module.exports = { split, commands, canonical, skipLaunchers, verbName, isSecretPath, SECRET_FILE_SRC, LAUNCHERS, OPAQUE };
+module.exports = { split, commands, canonical, shellScript, skipLaunchers, verbName, isSecretPath, SECRET_FILE_SRC, LAUNCHERS, OPAQUE };

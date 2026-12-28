@@ -4,6 +4,10 @@
   "lock": {
     "mode": "block"
   },
+  "wait": {
+    "mode": "block",
+    "seconds": 30
+  },
   "rewrite": {
     "mode": "remind",
     "lines": 60,

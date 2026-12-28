@@ -1850,5 +1850,47 @@ t('17.1 干活、干等、后台、等别的会话、等勾哥各归各的;等�
   assert(l.includes('后台任务完了:codex exec') && l.includes('派单') && !l.includes('abcdefgh12345') && !l.includes('复制进来的历史'), '账');
 });
 
+console.log('\n[18] 轮询闸:前台干等改成后台跑');
+const waitGate = require(path.join(SCRIPTS, 'wait-gate.js'));
+const waitOut = (command, extra, env) => { const o = hookOut('pre-tool-use.js', Object.assign({ session_id: 'w' + Math.random(), tool_name: 'Bash', tool_input: { command } }, extra), Object.assign({ YIDE_HOME: gatesBrain(null) }, env)); return (o && o.hookSpecificOutput) || {}; };
+t('18.1 算得出最多会睡多久', () => {
+  const S = (c, want, tool) => { const g = waitGate.longestWait(tool || 'Bash', c); assert(g === want, c + ' → ' + g + ',应为 ' + want); };
+  S('sleep 45; cat a', 45); S('sleep 1m', 60); S('tap 1; sleep 2; shot 1; sleep 3', 3);
+  S('for i in $(seq 1 30); do grep -q OK a.log && break; sleep 5; done', 150);
+  S('for i in $(seq 12); do sleep 1.5; done', 18); S('for i in {1..10}; do sleep 5; done', 50); S('for i in 1 2 3; do sleep 5; done', 15);
+  S('until [ -f a ]; do sleep 2; done', Infinity); S('while true; do sleep 5; done', Infinity);
+  S('n=0; until grep -q x a || [ $n -ge 28 ]; do sleep 6; n=$((n+1)); done', 168);
+  S("timeout 115 bash -c \"until grep -q DONE a; do sleep 2; done\"", 115);
+  S('while read l; do echo "$l"; sleep 0.5; done < a', 10);
+  S("cat > w.sh <<'E'\nwhile true; do sleep 60; done\nE\nls", 0); S('git commit -m "sleep 600"', 0); S('grep -rn "sleep 60" .', 0);
+  const P = (c, want) => S(c, want, 'PowerShell');
+  P('Start-Sleep 45', 45); P('Start-Sleep -Milliseconds 500', 0.5); P('while ($true) { Start-Sleep -Seconds 5 }', Infinity);
+  P('1..20 | % { if (Test-Path a) { break }; Start-Sleep 5 }', 100); P('Start-Sleep 5; Get-Process | ForEach-Object { $_.Id }', 5);
+  P('while ((Get-Date) -lt $end) { Start-Sleep 5 }', 100); P("Get-Process | ? { $_.CommandLine -match 'bash|sleep 60' }", 0);
+});
+t('18.2 干等原样改成后台,只多一个字段、不带放行;短等、已在后台、子 agent、Codex、关掉的不动', () => {
+  const c = 'for i in $(seq 30); do sleep 5; done; echo OK';
+  const o = waitOut(c, { tool_input: { command: c, description: 'd', timeout: 9 } });
+  assert(JSON.stringify(o.updatedInput) === JSON.stringify({ command: c, description: 'd', timeout: 9, run_in_background: true }), JSON.stringify(o));
+  assert(!('permissionDecision' in o) && /自动叫醒/.test(o.additionalContext), '不能顺手放行权限');
+  for (const x of [waitOut('sleep 20 && echo ok'), waitOut(c, { tool_input: { command: c, run_in_background: true } }), waitOut(c, { agent_id: 'a1' }), waitOut(c, {}, { YIDE_HOST: 'codex' }), waitOut(c, {}, { YIDE_HOME: gatesBrain({ wait: { mode: 'off' } }) })]) assert(!x.updatedInput && x.permissionDecision !== 'deny', JSON.stringify(x));
+});
+t('18.3 没写上限、或只是去看自己后台任务的:先打回,原样再提交就改成后台;不可撤销的命令照旧先拦', () => {
+  for (const c of ['until [ -f a ]; do sleep 2; done', 'for i in $(seq 30); do grep -q E "C:/t/wsid/tasks/b12.output" && break; sleep 5; done']) {
+    const env = { YIDE_HOME: gatesBrain(null) }, ex = { session_id: 'wsid' };
+    assert(waitOut(c, ex, env).permissionDecision === 'deny', '第一次应打回:' + c);
+    assert(waitOut(c, ex, env).updatedInput.run_in_background === true, '第二次应转后台:' + c);
+  }
+  assert(waitOut('sleep 60; git push --force origin main').permissionDecision === 'deny', '强推不能借着改写溜过去');
+});
+t('18.4 持锁闸:有在等的后台命令没跑完就放行,常驻服务不算', () => {
+  const root = fakeUnityRoot('bgwait', { play: 'lock-bg' });
+  const tp = writeTranscript('lock-bg', [asstTool('Bash', { command: 'OWNER=lock-bg Tools/cargo_lock.sh acquire play verify 30 x' }), asstText('等编辑器。')]);
+  const run = (sid, bt) => stopAudit({ session_id: sid, transcript_path: tp, cwd: root, stop_hook_active: false, background_tasks: bt });
+  const sh = (command, status) => [{ id: 'b1', type: 'shell', status: status || 'running', command }];
+  assert(run('bg1', sh('for i in $(seq 60); do sleep 5; done')) === 'pass', '有人叫醒就不拦');
+  for (const [i, bt] of [undefined, [], sh('npm run dev'), sh('sleep 60', 'completed')].entries()) assert(run('bgx' + i, bt) === 'block', '应拦:' + JSON.stringify(bt));
+});
+
 console.log(`\n结果:${pass} 过 / ${fail} 败` + (fail ? '  →  ' + fails.join(', ') : ''));
 process.exit(fail ? 1 : 0);

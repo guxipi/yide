@@ -2,6 +2,13 @@
 
 > 精选高亮日志(非逐版本穷举)。最新在上。
 
+### v0.80.54 — 2026-12-28 轮询闸:会话在前台干等,钩子直接改成后台跑(勾哥:「我需要你在 harness level 就解决轮询这个问题，一劳永逸，永久提升效率」)
+- 新增 `scripts/wait-gate.js`,接在 PreToolUse:主会话的 Bash / PowerShell 命令最多会睡 30 秒以上的,原样改成 `run_in_background`,条件到了宿主会叫醒会话。不带放行,权限照常审。
+- 循环没写次数上限的,第一次打回让它带上限重写(后台命令不认 timeout 参数,没上限会一直挂着);只是去看自己后台任务输出的,第一次打回。原样再提交就转后台。
+- 持锁闸放宽一处:还有在等或在用编辑器的后台命令没跑完,回合可以结束。
+- 子 agent 和 Codex 不管。关掉或改秒数:`.meta/gates.json` 写 `{"wait":{"mode":"off"}}` 或 `{"wait":{"seconds":60}}`。
+- 没有 sleep 的长命令(编译、测试)归 Claude Code 自带的 `CLAUDE_CODE_AUTO_BACKGROUND_TIMEOUT_MS`,在 settings.json 的 env 里设 60000。
+
 ### v0.80.53 — 2026-12-28 删掉过度测试的规矩:测多少按改动定,一件事只验一次(勾哥:「哪里是 over testing 的 prompt 把他们删掉但是又不影响 delivery 的质量」)
 - `playmode-verify-iterate` 加「测多少」一节,别处都指过来:小修只走改的那一屏,新功能走两轮,交易 / 经济 / 存档 / 服务端不减。第二轮从「全量复测」改成只复测修过的加主流程。
 - 删掉或改掉:`feature-development` 的「迭代到满分」、总控把子会话测过的再测一遍、反手搓审的第二次和复审。

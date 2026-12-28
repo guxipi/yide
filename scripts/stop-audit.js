@@ -31,6 +31,7 @@ const { readLocalJson, writeLocalJson } = require(path.join(__dirname, 'store.js
 const host = require(path.join(__dirname, 'host.js'));
 const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
 const lockHeld = require(path.join(__dirname, 'lock-held.js'));
+const waitGate = require(path.join(__dirname, 'wait-gate.js'));
 const gates = require(path.join(__dirname, 'gates.js'));
 const words = require(path.join(__dirname, 'cmd-words.js'));
 const erCode = require(path.join(__dirname, 'er-code-rule.js'));
@@ -278,7 +279,8 @@ try {
   }
 
   // ⑤ 持锁闸 —— 本会话拿过 Unity 锁,收尾时还挂在自己名下。默认 block:续跑(stop_hook_active)时也复查,靠下面的计数退化。
-  if (on('lock')) try {
+  //    例外:还有在等或在用编辑器的后台命令没跑完,它退出时会叫醒会话接着干,不算没人管(轮询闸把前台等待改成后台之后,这是正常状态)。
+  if (on('lock') && !(!isSub && waitGate.pendingWake(input.background_tasks))) try {
     const held = lockHeld.heldLocks(entries.concat(agentEntries), input.cwd);
     if (held.length) push('lock', lockHeld.reason(held));
   } catch {}

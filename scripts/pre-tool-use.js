@@ -4,6 +4,7 @@
 //   1a) 不可撤销操作(随插件发的默认规则 irreversible-defaults.json):打印密钥文件默认硬拦,
 //       强推/reset --hard/删分支/合 PR/发包等默认提醒一次(原样再提交就放行)。模式见 gate-defaults.json 的 irreversible。
 //   1d) ER 代码规矩:改 ER 游戏代码前要先查过能力地图,没查过拦下(有次数上限,见 er-code-rule.js)。
+//   1e) 轮询闸:会话在前台 sleep 干等的命令,原样改成后台跑(见 wait-gate.js)。只改 run_in_background,不带放行,权限照常审。
 //   2) 自动放行(allow):只读/导航类安全操作免审批,治"勾哥每天开 Claude 一堆 approval"。
 // 安全模型:
 //   - deny 永远先跑;且 settings.json 里的 deny 规则也优先于本 hook 的 allow(deny-first,谁都盖不过)。
@@ -22,6 +23,7 @@ const { readCodexTurn } = require(path.join(__dirname, 'codex-turn.js'));
 const gates = require(path.join(__dirname, 'gates.js'));
 const words = require(path.join(__dirname, 'cmd-words.js'));
 const erCode = require(path.join(__dirname, 'er-code-rule.js'));
+const waitGate = require(path.join(__dirname, 'wait-gate.js'));
 
 // 数 apply_patch 信封里对代码文件删掉的旧行:Update 块里 - 开头的行;Delete File 按现有文件行数算。
 // codeExtRe 来自 gates.json 的 rewrite.codeExt(默认就是以前的 CODE_EXT_RE)。
@@ -304,6 +306,15 @@ try {
   let erDeny = '';
   try { erDeny = erCode.preCheck(input, G); } catch {}
   if (erDeny) emit('deny', erDeny);
+
+  // 1e) 轮询闸:前台干等改成后台跑。不带 permissionDecision,改写后的命令照常走权限审批。
+  let wait = null;
+  try { wait = waitGate.check(input, G, host, gates); } catch {}
+  if (wait && wait.deny) emit('deny', wait.deny);
+  if (wait) {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: wait.updatedInput, additionalContext: wait.note } }));
+    process.exit(0);
+  }
 
   // 2) 自动放行(只读/导航;拿不准就 defer)
   let allowConf = DEFAULT_ALLOW;
