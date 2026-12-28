@@ -26,6 +26,7 @@ description: 三家 AI(Claude、codex 的 sol / terra / Astra、Antigravity 的 
 | 定方向、判断、验收、和勾哥对话、写工单 | Fable 主会话(effort high),不外包 |
 | 长任务的调度(开会话、盯锁、巡查、施工板) | 一个 Opus 会话,总控判断是长任务就自己开,不等勾哥提(`lead-orchestration` 第 0 节) |
 | 成品交给勾哥之前挑一次错 | Astra(medium),只给勾哥原话和成品图(`lead-orchestration` 第 7c 节);codex 跑不了时换一个没参与过这件活的 Opus |
+| 执行会话跑过一小时,查为什么慢 | Astra(medium),只读时间账和会话记录(`lead-orchestration` 第 5b 节);codex 跑不了时换一个没参与过这件活的 Opus |
 | 找解决方案的创意点 | Fable 自己出一份,Astra(medium)出一份对撞 |
 | 要「没见过」的创意(新玩法、新模式、视觉方向),或勾哥嫌雷同 | 上一行之外再加 Gemini 盲问一份 |
 | 地编里的空间、位置、visual 问题 | Astra |
@@ -78,7 +79,7 @@ Claude 的额度脚本读不到,在桌面 app 里用 `get_usage` 工具看。cod
 
 | 情况 | 怎么降 |
 |---|---|
-| codex 周额度已用过 60% | Astra 只留给勾哥点名的和地编里的;创意对撞改成 Fable 加 Gemini;交付前挑错换成没参与过的 Opus;额度留给出图 |
+| codex 周额度已用过 60% | Astra 只留给勾哥点名的、慢审和地编里的;创意对撞改成 Fable 加 Gemini;交付前挑错换成没参与过的 Opus;额度留给出图 |
 | codex 周额度已用过 85% | 只出图,别的都不派 codex,并告诉勾哥 |
 | Gemini 周额度剩不到 30% | 只在勾哥点名或说雷同时叫 |
 | Gemini 平时 | 一天不超过 5 题,不追问闲聊 |

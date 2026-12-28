@@ -1829,5 +1829,26 @@ t('16.26 ER 代码范围不分大小写', () => {
   assert(erState('cs').server === 1, '服务端目录也不分大小写');
 });
 
+console.log('\n[17] 慢审:会话时间账');
+t('17.1 干活、干等、后台、等别的会话、等勾哥各归各的;等勾哥不计入时长', () => {
+  const { analyze, ledger } = require(path.join(ROOT, 'skills/lead-orchestration/scripts/session_slow.js'));
+  const T0 = Date.parse('2026-12-28T00:00:00Z'), at = m => new Date(T0 + m * 60e3).toISOString();
+  const user = (m, content, kind) => ({ type: 'user', timestamp: at(m), message: { content }, ...(kind ? { origin: { kind } } : {}) });
+  const call = (m, id, command, extra) => ({ type: 'assistant', timestamp: at(m), message: { stop_reason: 'tool_use', content: [{ type: 'tool_use', id, name: 'Bash', input: { command, ...extra } }] } });
+  const ret = (m, id) => user(m, [{ type: 'tool_result', tool_use_id: id, content: 'ok' }]);
+  const end = m => ({ type: 'assistant', timestamp: at(m), message: { stop_reason: 'end_turn', content: [{ type: 'text', text: '好了' }] } });
+  const file = path.join(TMP, 'slow.jsonl');
+  fs.writeFileSync(file, [user(-30, '创建之前复制进来的历史'), user(0, '派单 token=abcdefgh12345'), call(1, 'a', 'dotnet test'), ret(11, 'a'),
+    call(12, 'b', 'for i in 1 2; do sleep 5; done'), ret(32, 'b'), call(33, 'c', 'codex exec', { run_in_background: true }), ret(33, 'c'), end(34),
+    user(44, '<task-notification><tool-use-id>c</tool-use-id></task-notification>', 'task-notification'), end(45),
+    user(50, '接着做', 'peer'), end(51), user(171, '怎么样了', 'human'), end(172)].map(x => JSON.stringify(x)).join('\n') + '\n{"type":"user","timestamp":"半截');
+  const a = analyze({ id: 'x', title: '甲', file, created: T0 }, T0 + 180 * 60e3);
+  const m = Object.fromEntries(Object.entries(a.spent).map(([k, v]) => [k, Math.round(v / 60e3)]));
+  assert(JSON.stringify(m) === JSON.stringify({ work: 10, wait: 20, model: 7, compact: 0, bgwait: 10, msgwait: 13, user: 120 }), JSON.stringify(m));
+  assert(Math.round(a.ran / 60e3) === 60, '计入时长 ' + a.ran / 60e3);
+  const l = ledger(a);
+  assert(l.includes('后台任务完了:codex exec') && l.includes('派单') && !l.includes('abcdefgh12345') && !l.includes('复制进来的历史'), '账');
+});
+
 console.log(`\n结果:${pass} 过 / ${fail} 败` + (fail ? '  →  ' + fails.join(', ') : ''));
 process.exit(fail ? 1 : 0);
