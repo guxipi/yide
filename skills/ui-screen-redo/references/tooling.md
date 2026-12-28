@@ -17,6 +17,32 @@
 - 功能图标走 codex:`er-shop-mkt/scripts/run_codex.sh <工作目录> <名字> 5`,参考图喂资源图标,不拿 tab 图标当参考(`er-icon-gen`;codex 最多带 5 张)。prompt 要求 3×3 网格、纯白底、每个图标有闭合的粗墨紫描边,一行一个图标、每行 3 个方向。
 - 切图:`scripts/cut_grid.py <网格图> <输出目录> 名1,…,名9`。从每格边缘往里漫填白色,描边能护住图标里的白;输出 160px 透明 webp。切完拼到墨紫底上看一遍有没有白边。
 
+## 物品贴纸和品阶门(第 0、2 步)
+
+- **真值表每次重新生成**,品阶会改,旧表不能接着用:`node scripts/rarity_truth.js <Extraction 工程根> <屏>_redo/rarity_map.json <屏>_redo/rarity_truth.json`。`rarity_map.json` 是「稿里的 data-ic 名 → GameContentCatalog 的 Id」,格式见脚本文件头;它还会打印每件现行图标的路径,稿里用的不是那张就是旧图。读一遍约一分钟。
+- **画物品只用这一个写法**(1080 设计像素;`EDGE` 六色和检查脚本里的一致,`tier` 从真值表取,没有品阶传 `null`):
+
+```html
+<style>
+/* 八个方向叠,切边才是圆角;只叠上下左右四向会描成方角。偏移取整像素,不然两边粗细不一 */
+.stk{position:relative;--a:round(var(--w)*.414,1px);--b:round(var(--w)*.293,1px);--na:calc(var(--a)*-1);--nb:calc(var(--b)*-1);
+  filter:drop-shadow(var(--a) 0 0 var(--e)) drop-shadow(var(--na) 0 0 var(--e)) drop-shadow(0 var(--a) 0 var(--e)) drop-shadow(0 var(--na) 0 var(--e)) 
+    drop-shadow(var(--b) var(--b) 0 var(--e)) drop-shadow(var(--nb) var(--nb) 0 var(--e)) drop-shadow(var(--b) var(--nb) 0 var(--e)) drop-shadow(var(--nb) var(--b) 0 var(--e)) 
+    drop-shadow(0 0 1px #1C1440) drop-shadow(9px 12px 0 rgba(28,20,64,.42))}
+.stk i{display:block;width:100%;height:100%;background:center/contain no-repeat}
+</style>
+<script>
+const EDGE={common:'#C9D6E6',uncommon:'#4CC26B',rare:'#3B8BEA',epic:'#9A3CF5',legendary:'#FC6520',mythic:'#E5333D'};
+const item=(ic,tier,size,url)=>`<div class="stk" data-ic="${ic}" style="--e:${EDGE[tier]||'#FFF'};--w:${Math.min(12,size*.06)}px;width:${size}px;height:${size}px"><i style="background-image:url(${url})"></i></div>`;
+</script>
+```
+
+- 不是物品的贴纸(人物立绘、纸片)写 `data-noitem="人物"`,不写会被当成漏标。
+- **跑门**:`node scripts/check_rarity.js <稿.html> <屏>_redo/rarity_truth.json --state "#shot&st=default" --state "#shot&st=full"`,每个有物品的状态写一个 `--state`,后缀按这份稿自己的写法。退出码 0 才算过。一件都没核到也算不过;这屏确实没有物品才加 `--no-items`。
+- `--allow "<选择器>"` 只给勾哥批过的品阶色面用,会打印出来;不许拿它放行物品底板。
+- 脚本查 CSS 画的底板、边框、光晕;画进位图或 canvas 的查不到,看图时自己查。
+- 样例:vault `013 美术/UI_CARGO/mock/reward_stage_zzz_redo/领奖界面_总稿C10_20261219.html`,30 件物品的切边全对。结算页 12-26 到 12-28 三版是反例。
+
 ## 可点击稿和截新稿状态(第 2、3 步)
 
 - 单文件体积有上限(现行口径「流程」一节)。图片压成 webp 用 `content:url(data:…)` 嵌一次,只嵌用到的类;整屏大底图约 720 宽、q60 左右就够(三十几 KB);方向板里没选中的图标放进评审页,不放可点击稿。

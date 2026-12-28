@@ -34,9 +34,11 @@ description: 把 Extraction 已在引擎里的 UI 屏提到成品级视觉,或�
 4. 进 Play 走真入口打开,每个变体都开一遍(单格 / 多格 / 不同礼包),state dump(文本、`characterCount`、active、屏上 rect)+ 截图;关闭键走真 `onClick`。测完停 Play,只提交本单文件。
 5. **遮挡检查是交付硬门**:每屏两道都过才算完。① 脚本:关键元素(标题 / 副标题 / 内容行 / 按钮 / 倒计时 / 角标 / info)屏上矩形两两求交,TMP 按**可见字形轮廓**(`characterInfo` 的 bottomLeft/topRight)算,别用 `textBounds`(含整行行高,Saira ≈1.57em,会大量误报),重叠 >3% 或出卡/出窗即红;有意的叠放(贴纸角标压按钮沿)显式豁免。脚本在 vault `013 美术/工具/ui_occlusion_check.cs`。② 肉眼:人物的脸、手、主道具不许被任何 UI 压住,压插画的元素优先放插画空景一侧。
 
+6. **品阶只在切边颜色上**:物品图标挂 `CargoIconRim`,有品阶的用 `SetItem` / `SetTier` 或 `Set(ItemRarityVisuals.For…)`;`SetPlain(Color.white)` 只给货币和无品阶物品。底板、格子、边框、光晕不拿 `ItemRarityVisuals` 的颜色上色;整格用 `Core/UIUniversalItemWidget_CargoCell`(中性格面)。交件前在实机截图上逐件看。批过的稿画成了品阶色底板,先报勾哥,不照搬。
+
 **旧屏(SuperCasual)的硬口径**
 - 组件默认用 SuperCasual kit 现成 prefab(少用大圆角),不用粉色;自己画 / 代码渲按钮和底板可以试,结果过总纲、和 kit 件实拍并排判(见下文「底图优先用美术资产」)。已验证可直接嵌套的件:`Popup09_Topbar_Divided_Label_*` 壳(顶栏放大到 ~170)、`Button01_l_BtnText_Yellow`(价格直接写在按钮上)、`BorderFrame_Oval58_Dark`(倒计时套件 = 深底 + `Icon_Timer`,倒计时不在正中就用它)、`Label_Parallelogram_Yellow`(ONE-TIME / PICK ONE 角标)、`Title_LIne03_Divider`(YOU GET / PICK ONE 分隔)、`CardFrame04_FocusBorder`(选中框)。
-- 物品格 = 背包同款 `UIUniversalItemWidget`(颜色按真实稀有度,数量右下);不要另造格子。多于一行的内容分行居中、整窗加高,不缩格子(缩了字会低于下限)。
+- 物品格 = 背包同款 `UIUniversalItemWidget`(CARGO 屏用 `_CargoCell` 那个,品阶在图标切边上;带品阶色格子的老彩框只留在还没改版的旧屏,数量右下);不要另造格子。多于一行的内容分行居中、整窗加高,不缩格子(缩了字会低于下限)。
 - 每个功能 / 礼包一套主题色,进配置不进代码(范式:`OfferBannerLibrary` 条目的 Theme 四色)。内容面的暗纹、渐变遮罩怎么用以现行口径_UI视觉kit「面、暗纹和 KV」为准。
 - 字体 Saira,字号下限见 Extraction 工程 CLAUDE.md UI 字体铁规第 4 条(1080 屏 32px / 标签 40 / 按钮 48 / 标题 64);每段字对比度量完再交。
 - 头图要讲这个功能的故事并放英雄(礼包类出图按 `er-shop-mkt`);避开 UI 压条的安全区(顶部倒计时 / 渐变、底部渐变);已定稿 KV 构图不合优先往外扩画,不重画;人物按角色手册修。头图下沿渐变融进正文底色。
