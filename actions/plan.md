@@ -41,7 +41,7 @@
 - **按层分工(玩法以 PlayMode 为真值)**:纯逻辑(掉率/伤害/计时/状态机)用 **EditMode**(快);**真玩法 / 集成(Boss 关核心)用 PlayMode——这才是真值,以它为准**,别为省时间用 EditMode 假装测了玩法。PlayMode 慢就**批量跑**(一次进 Play 多验几条),靠下面的护栏控时间。
 - 跑测试(EditMode/PlayMode 套件走 Unity CLI `unity command test run` 或无头 `unity test`)/ 编译状态(`unity command console status`,MCP 兜底 `check_compile_errors`)/ 读 Console(`unity command console get`)/ 必要时进 Play + 驱动脚本模拟操作 → 没过就**自己定位、纠错、重跑**。
 - **护栏**(治又慢又脆/失控):设**迭代次数与时间上限**;**卡住就停下,报"卡在哪、试过什么"**,别空转烧时间/token;**引擎通道掉线/超时 → 降级为"交付 + 让勾哥自己跑测"**,不假装跑过。
-- 收尾跑 **`翼德 评审`**:新上下文 subagent 只看 diff、只挑正确性/耦合/暗坑;有非琐碎的新代码,再对产物过一次「反手搓审」。
+- 收尾跑 **`翼德 评审`**:新上下文 subagent 只看 diff、只挑正确性/耦合/暗坑;方案没过反手搓审的新代码,这时补一次。
 
 ## 阶段四 · 交付 + 试玩
 - **先全绿,才惊动勾哥**:阶段三 `[逻辑]`+`[集成]` 全绿之前**不要**喊勾哥手测/试玩——别把半成品丢给他。
