@@ -19,8 +19,8 @@ ART = VAULT + '/013 美术'
 V4_ICON = VAULT + '/011_基地星/art/基地星icon_v4_style_reference.png'
 # Three finished key arts (two store feature graphics + official mo.co KV): the light and the backdrop come from them, the drawing manner does not.
 ASO = os.path.dirname(VAULT) + '/06 - 发行/0604 - 商店页ASO/'
-STYLE_KV = [ASO + 'icon_FG重做_2026-11-25/第八版_黄昏加奖励/expedition_GP_feature_看守者指人_黄昏_1024x500.png',
-            ASO + 'StoreListing/feature/expedition_FeatureGraphic_驾驶舱送行_1024x500.png',
+STYLE_KV = [ASO + 'StoreListing/预注册版本/!old/icon和banner_11-25重做九轮/第八版_黄昏加奖励/expedition_GP_feature_看守者指人_黄昏_1024x500.png',
+            ASO + 'StoreListing/预注册版本/!old/banner/10-13_StoreListing候选/expedition_FeatureGraphic_驾驶舱送行_1024x500.png',
             ART + '/mo.co截图/KV/moco_KV_城市天台三人_勾哥给_20261130.webp']
 B = ART + '/角色手册/img/'
 BIBLE = {  # finalized sheets only: who the hero is
