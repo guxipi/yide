@@ -10,8 +10,8 @@ import argparse, os, re, sys
 import numpy as np
 from PIL import Image
 
-MIN_PX, DIFF, SOLID = 120, 18, 60
-LIMIT = {"white": 0.002, "flat": 0.10, "line": 0.40}
+MIN_PX, DIFF, SOLID, DARK = 120, 18, 60, 95   # 比 DARK 暗的是黑烟,明暗差本来就小,不算平涂
+LIMIT = {"white": 0.002, "flat": 0.16, "line": 0.40}
 LOOK = {"line": 0.10}
 NAME = {"white": "白色", "flat": "实色平涂", "line": "描边 / 套色"}
 TINT = {"white": (255, 0, 255), "flat": (0, 90, 255), "line": (255, 0, 0)}
@@ -42,7 +42,7 @@ def judge(base, fx):
     white = mask & ((lo >= 225) | ((hi >= 217) & ((hi - lo) <= hi * 0.12)))
 
     spread = (box(fx, 3, np.maximum) - box(fx, 3, np.minimum)).max(2)
-    flat = box(box(mask & (diff > SOLID), 3, np.minimum) & (spread <= 5), 3, np.maximum)
+    flat = box(box(mask & (diff > SOLID) & (hi > DARK), 3, np.minimum) & (spread <= 5), 3, np.maximum)
 
     lum = (fx @ np.array([0.299, 0.587, 0.114]))
     line, rim = np.zeros_like(mask), 0
@@ -62,9 +62,11 @@ def judge(base, fx):
 
 
 def image(args):
-    base, bad, sheets = load(args.base), False, []
-    for path in args.fx:
-        fx = load(path)
+    if len(args.base) not in (1, len(args.fx)):
+        print("--base 给一张,或者和 --fx 一样多"); return 2
+    bad, sheets = False, []
+    for i, path in enumerate(args.fx):
+        fx, base = load(path), load(args.base[i if len(args.base) > 1 else 0])
         if fx.shape != base.shape:
             print(f"{path}: 和 base 尺寸不同,不能比"); return 2
         r = judge(base, fx)
@@ -125,7 +127,7 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    a = sub.add_parser("image"); a.add_argument("--base", required=True); a.add_argument("--fx", nargs="+", required=True); a.add_argument("--out"); a.set_defaults(run=image)
+    a = sub.add_parser("image"); a.add_argument("--base", required=True, nargs="+"); a.add_argument("--fx", nargs="+", required=True); a.add_argument("--out"); a.set_defaults(run=image)
     b = sub.add_parser("code"); b.add_argument("paths", nargs="+"); b.set_defaults(run=code)
     args = ap.parse_args()
     sys.exit(args.run(args))
